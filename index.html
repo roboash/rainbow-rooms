@@ -174,7 +174,7 @@
     <span class="bars"><i></i><i></i></span>
   </button>
   <button id="quitBtn" type="button">Quit</button>
-  <div id="verLabel">ver.2.069</div>
+  <div id="verLabel">ver.2.07</div>
   <div id="touch" aria-hidden="true">
     <button class="tbtn" id="btnL" tabindex="-1">←</button>
     <button class="tbtn" id="btnR" tabindex="-1">→</button>
@@ -1031,19 +1031,24 @@
     {
       name: 'Lilac', mode: 'pale',
       spawn: { x: 70, foot: 460 },
-      // A low-ceiling run: one long slab leaves only a narrow gap to pass under,
-      // with a spike to hop before and after it.
+      // A low-ceiling run: one long slab leaves only a narrow gap to pass under.
+      // Triple spikes sit before and after it, and a wall of spikes hangs
+      // upside-down from the slab's underside - so you duck through, never jump.
       solids: [
         floor(0, 960),
         block(380, 300, 320, 84)       // ceiling slab: 76px of headroom beneath
       ],
       spikes: [
-        { x: 280, w: 48, base: 460 },
-        { x: 760, w: 56, base: 460 }
+        { x: 262, w: 78, base: 460 },                    // triple spike, before
+        { x: 760, w: 78, base: 460 },                    // triple spike, after
+        // upside-down wall hanging from the slab underside (y 384).
+        // 26px spikes reach y 410; a walking player's head is at 428, so you can
+        // pass under safely - but jumping beneath the slab is fatal.
+        { x: 440, w: 200, base: 384, flip: true }
       ],
       movers: [],
       exit: { x: 890, base: 460 },
-      hint: 'DUCK UNDER THE SLAB'
+      hint: 'DUCK UNDER · NEVER JUMP'
     },
     {
       name: 'Lavender', mode: 'pale',
@@ -1744,7 +1749,10 @@
         revealNear, revealTo,
         revealed: revealNear > 0 ? false : true,
         revealT: 0,
-        hit: { x: s.x + 3, y: s.base - hitH, w: s.w - 6, h: hitH }
+        flip: !!s.flip,   // flipped spikes hang downward from `base`
+        hit: s.flip
+          ? { x: s.x + 3, y: s.base, w: s.w - 6, h: hitH }
+          : { x: s.x + 3, y: s.base - hitH, w: s.w - 6, h: hitH }
       };
     });
     const keys = (def.keys || []).map((k, i) => ({
@@ -2263,9 +2271,16 @@
       const scale = sp.heights ? sp.heights[i] : 1;
       const h = 26 * scale;
       ctx.beginPath();
-      ctx.moveTo(x + 0.6, sp.base);
-      ctx.lineTo(apexX, sp.base - h);
-      ctx.lineTo(x + sp.sw - 0.6, sp.base);
+      if (sp.flip) {
+        // hanging downward from the underside of a block
+        ctx.moveTo(x + 0.6, sp.base);
+        ctx.lineTo(apexX, sp.base + h);
+        ctx.lineTo(x + sp.sw - 0.6, sp.base);
+      } else {
+        ctx.moveTo(x + 0.6, sp.base);
+        ctx.lineTo(apexX, sp.base - h);
+        ctx.lineTo(x + sp.sw - 0.6, sp.base);
+      }
       ctx.closePath();
       ctx.fillStyle = pal.hazard;
       ctx.fill();
@@ -2275,7 +2290,7 @@
     }
     ctx.fillStyle = pal.hazardEdge;
     ctx.globalAlpha = 0.85;
-    ctx.fillRect(sp.x, sp.base - 1.5, sp.w, 2);
+    ctx.fillRect(sp.x, sp.flip ? sp.base - 0.5 : sp.base - 1.5, sp.w, 2);
     ctx.restore();
   }
 

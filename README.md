@@ -81,7 +81,7 @@ Every room is still monochrome, but each five-room chapter shares a hue family. 
 | 26 | Amethyst | Amethyst | 26/30 | Jump two gaps and hop the spike on the middle block |
 | 27 | Dark Purple | Dark Purple | 27/30 | Climb three pillars, each with a spike in its middle |
 | 28 | Plum | Plum | 28/30 | Three sideways platforms, then jump up to the raised door |
-| 29 | Lilac | Lilac | 29/30 | Duck under a low slab between two spikes |
+| 29 | Lilac | Lilac | 29/30 | Triple spikes either side of a slab with an upside-down spike wall beneath it — duck, never jump |
 | 30 | Lavender | Lavender | 30/30 | The finale: climb four ascending pillars to the top |
 
 ### Honeycomb minimaze — rebalanced
