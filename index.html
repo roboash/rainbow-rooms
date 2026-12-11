@@ -929,18 +929,19 @@
     {
       name: 'Abyss', mode: 'deep',
       spawn: { x: 70, foot: 460 },
-      // Three islands with a narrow pillar in the first gap. The pillar is one
-      // spike wide and carries a spike on top, so clearing it takes a high jump.
+      // Two floating pillars with a narrow spike-topped column standing in the
+      // gap between them. The column is one spike wide, so clearing it from the
+      // first floating pillar takes a high jump.
       solids: [
         floor(0, 260),
-        block(282, 370, 26, 90),       // narrow pillar, one spike wide
-        block(330, 400, 100, 60),
-        block(560, 400, 100, 60),
+        block(330, 400, 100, 60),      // floating pillar 1
+        block(482, 370, 26, 250),      // narrow spike pillar, between the two
+        block(560, 400, 100, 60),      // floating pillar 2
         floor(800, 160)
       ],
       spikes: [
-        // spike sitting on top of the narrow pillar (apex reaches y 344)
-        { x: 282, w: 26, base: 370 }
+        // spike on top of the narrow pillar (apex reaches y 344)
+        { x: 482, w: 26, base: 370 }
       ],
       movers: [],
       exit: { x: 890, base: 460 },
@@ -1171,8 +1172,7 @@
         { x: 268, w: 26, base: 370 },                    // spike on the pillar
         { x: 500, w: 48, base: 460 },
         { x: 600, w: 120, base: 400, flip: true },       // hanging under the slab
-        { x: 780, w: 48, base: 460 },
-        { x: 870, w: 64, base: 460 }
+        { x: 770, w: 48, base: 460 }
       ],
       movers: [
         { x: 300, y: 300, w: 90, h: 16, ax: 90, period: 3.4 }
