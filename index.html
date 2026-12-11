@@ -1,0 +1,3033 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Rainbow Rooms</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2317142a'/%3E%3Crect x='18' y='14' width='28' height='36' rx='10' fill='%23c9b8ff'/%3E%3Ccircle cx='27' cy='30' r='2.6' fill='%2317142a'/%3E%3Ccircle cx='38' cy='30' r='2.6' fill='%2317142a'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --pad-fg:#f5f2ff;
+    --pad-bg:rgba(10,8,20,.35);
+    --pad-line:rgba(245,242,255,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:#07070b;
+    color:#eee;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    -webkit-user-select:none;user-select:none;
+    touch-action:none;
+  }
+  #stage{
+    position:relative;
+    width:min(100vw,calc(100vh * 16 / 9));
+    height:min(100vh,calc(100vw * 9 / 16));
+    background:#07070b;
+    overflow:hidden;
+  }
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #verLabel{
+    position:absolute;
+    right:10px;
+    bottom:8px;
+    pointer-events:none;
+    font-family:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:0.6px;
+    color:rgba(255,255,255,0.62);
+    text-shadow:0 1px 3px rgba(0,0,0,0.75), 0 0 6px rgba(0,0,0,0.4);
+    z-index:5;
+    user-select:none;
+  }
+  .uiBtn{
+    position:absolute;
+    transform:translate(-50%,-50%);
+    display:none;
+    pointer-events:auto;
+    padding:14px 26px;
+    border-radius:999px;
+    border:1.5px solid var(--start-line,rgba(245,242,255,.4));
+    background:var(--start-bg,rgba(10,8,20,.4));
+    color:var(--start-fg,#f5f2ff);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:2.8px;
+    text-transform:uppercase;
+    white-space:nowrap;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    transition:transform .1s ease, background .18s ease, border-color .18s ease;
+  }
+  .uiBtn:hover{transform:translate(-50%,-50%) scale(1.045)}
+  .uiBtn:active{transform:translate(-50%,-50%) scale(.97)}
+  .uiBtn.shown{display:block}
+  .uiBtn.pulse{animation:startPulse 1.9s ease-in-out infinite}
+  @keyframes startPulse{
+    0%,100%{opacity:.72; border-color:var(--start-line,rgba(245,242,255,.3))}
+    50%{opacity:1; border-color:var(--start-fg,#f5f2ff)}
+  }
+  @media (prefers-reduced-motion: reduce){.uiBtn.pulse{animation:none;opacity:.92}}
+  #startBtn{left:50%; top:68.15%}   /* title screen: where the start text was */
+  #winBtn{left:50%; top:66.5%; --start-fg:#f5f2ff}      /* win screen: primary */
+  #menuBtn{left:50%; top:78%; font-size:11px; letter-spacing:2.2px; padding:11px 20px}
+  #quitBtn{
+    position:absolute;
+    left:118px;
+    top:26px;
+    display:none;
+    pointer-events:auto;
+    padding:5px 11px;
+    border-radius:8px;
+    border:1.5px solid var(--start-line,rgba(245,242,255,.4));
+    background:var(--start-bg,rgba(10,8,20,.4));
+    color:var(--start-fg,#f5f2ff);
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    font-size:10px;
+    font-weight:700;
+    letter-spacing:1.8px;
+    text-transform:uppercase;
+    white-space:nowrap;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    transition:transform .1s ease, background .18s ease, border-color .18s ease;
+    z-index:4;
+  }
+  #quitBtn.shown{display:block}
+  #quitBtn:hover{border-color:var(--start-fg,#f5f2ff)}
+  #quitBtn:active{transform:scale(.94)}
+  #pauseBtn{
+    position:absolute;
+    /* sits left of the playtime readout, in the top-right HUD row */
+    right:15.5%;
+    top:6.3%;
+    transform:translateY(-50%);
+    display:none;
+    pointer-events:auto;
+    width:38px;
+    height:38px;
+    padding:0;
+    border-radius:11px;
+    border:1.5px solid var(--start-line,rgba(245,242,255,.4));
+    background:var(--start-bg,rgba(10,8,20,.4));
+    color:var(--start-fg,#f5f2ff);
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    transition:transform .1s ease, background .18s ease, border-color .18s ease;
+    place-items:center;
+  }
+  #pauseBtn.shown{display:grid}
+  #pauseBtn:hover{border-color:var(--start-fg,#f5f2ff)}
+  #pauseBtn:active{transform:translateY(-50%) scale(.92)}
+  #pauseBtn .bars{display:flex;gap:4px}
+  #pauseBtn .bars i{display:block;width:4px;height:15px;border-radius:1.5px;background:currentColor}
+  #touch{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .22s ease;display:none}
+  @media (pointer:coarse){#touch{display:block}}
+  body.touch #touch{display:block}
+  body.playing #touch{opacity:1}
+  body:not(.playing) .tbtn{pointer-events:none}
+  .tbtn{
+    position:absolute;
+    bottom:5.5%;
+    pointer-events:auto;
+    display:grid;place-items:center;
+    border-radius:50%;
+    border:1.5px solid var(--pad-line);
+    background:var(--pad-bg);
+    color:var(--pad-fg);
+    font-family:ui-sans-serif,system-ui,sans-serif;
+    font-size:23px;
+    line-height:1;
+    padding:0;
+    -webkit-tap-highlight-color:transparent;
+    backdrop-filter:blur(5px);
+    -webkit-backdrop-filter:blur(5px);
+    touch-action:none;
+    transition:transform .08s ease,background .15s ease;
+  }
+  .tbtn:active{transform:scale(.93);background:var(--pad-line)}
+  #btnL{left:4%;width:64px;height:64px}
+  #btnR{left:calc(4% + 76px);width:64px;height:64px}
+  #btnJ{right:4%;width:76px;height:76px;font-size:27px}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="960" height="540" aria-label="Rainbow Rooms platformer"></canvas>
+  <button id="startBtn" class="uiBtn pulse" type="button">Play</button>
+  <button id="winBtn" class="uiBtn pulse" type="button">Try Again</button>
+  <button id="menuBtn" class="uiBtn" type="button">Back to Main Menu</button>
+  <button id="pauseBtn" type="button" aria-label="Pause">
+    <span class="bars"><i></i><i></i></span>
+  </button>
+  <button id="quitBtn" type="button">Quit</button>
+  <div id="verLabel">ver.2.069</div>
+  <div id="touch" aria-hidden="true">
+    <button class="tbtn" id="btnL" tabindex="-1">←</button>
+    <button class="tbtn" id="btnR" tabindex="-1">→</button>
+    <button class="tbtn" id="btnJ" tabindex="-1">↑</button>
+  </div>
+</div>
+<script>
+'use strict';
+(() => {
+  /* ------------------------------------------------------------------ */
+  /*  constants + tiny helpers                                          */
+  /* ------------------------------------------------------------------ */
+  const W = 960, H = 540;
+  const TAU = Math.PI * 2;
+  const GRAV = 2600;
+  const JUMP_V = 830;
+  const RUN = 340;
+  const ACC_G = 3400, ACC_A = 2300, FRIC_G = 3800, FRIC_A = 650;
+  const COYOTE = 0.1, BUFFER = 0.12, MAX_FALL = 1050;
+  const SANS = 'ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif';
+  const MONO = 'ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace';
+  const TOUCH = (window.matchMedia && matchMedia('(pointer: coarse)').matches) || ('ontouchstart' in window);
+  if (TOUCH) document.body.classList.add('touch');
+
+  const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  const smooth = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  const hsl = (h, s, l, a) => a === undefined
+    ? `hsl(${h},${s}%,${l}%)`
+    : `hsla(${h},${s}%,${l}%,${a})`;
+  const pad2 = n => String(n).padStart(2, '0');
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = a + 0x6D2B79F5 | 0;
+      let t = Math.imul(a ^ a >>> 15, 1 | a);
+      t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function roundRectPath(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2));
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function archPath(x, y, w, h, topRadius) {
+    // doorway: rounded arch on top, flat bottom
+    const r = topRadius === undefined ? w / 2 : topRadius;
+    ctx.beginPath();
+    ctx.moveTo(x, y + h);
+    ctx.lineTo(x, y + r);
+    ctx.arc(x + w / 2, y + r, w / 2, Math.PI, 0);
+    ctx.lineTo(x + w, y + h);
+    ctx.closePath();
+  }
+
+  function textSpaced(str, x, y, spacing, align) {
+    const chars = [...String(str)];
+    let total = 0;
+    for (const ch of chars) total += ctx.measureText(ch).width + spacing;
+    total = Math.max(0, total - spacing);
+    let cx = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+    const prevAlign = ctx.textAlign;
+    ctx.textAlign = 'left';
+    for (const ch of chars) {
+      ctx.fillText(ch, cx, y);
+      cx += ctx.measureText(ch).width + spacing;
+    }
+    ctx.textAlign = prevAlign;
+  }
+
+  function fmtTime(t) {
+    t = Math.max(0, t);
+    const m = Math.floor(t / 60);
+    const s = Math.floor(t % 60);
+    const d = Math.floor((t - Math.floor(t)) * 10);
+    return `${pad2(m)}:${pad2(s)}.${d}`;
+  }
+
+  function numberWord(n) {
+    const ones = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
+      'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen',
+      'seventeen', 'eighteen', 'nineteen'];
+    if (n < 20) return ones[n] || String(n);
+    const tens = Math.floor(n / 10), rem = n % 10;
+    const tensWords = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+    return (tensWords[tens] || String(tens)) + (rem ? '-' + ones[rem] : '');
+  }
+
+  const aabb = (a, b) =>
+    a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+  /* ------------------------------------------------------------------ */
+  /*  sound — tiny synth, no assets                                     */
+  /* ------------------------------------------------------------------ */
+  let savedMuted = false;
+  try { savedMuted = localStorage.getItem('mono-rooms.muted') === '1'; } catch (e) {}
+
+  const Sound = {
+    ctx: null,
+    muted: savedMuted,
+    init() {
+      if (!this.ctx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) { try { this.ctx = new AC(); } catch (e) { this.ctx = null; } }
+      }
+      if (this.ctx && this.ctx.state === 'suspended') {
+        try { this.ctx.resume().catch(() => {}); } catch (e) {}
+      }
+    },
+    get ready() { return this.ctx && !this.muted; },
+    blip(freq, dur, type, vol, slideTo) {
+      if (!this.ready) return;
+      const c = this.ctx, t = c.currentTime;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(24, slideTo), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol || 0.08), t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(c.destination);
+      o.start(t); o.stop(t + dur + 0.03);
+    },
+    jump()  { this.blip(300, 0.13, 'triangle', 0.075, 560); },
+    land()  { this.blip(120, 0.07, 'sine', 0.055, 65); },
+    death() { this.blip(280, 0.34, 'sawtooth', 0.06, 58); },
+    exit()  {
+      this.blip(520, 0.1, 'sine', 0.06, 660);
+      setTimeout(() => this.blip(780, 0.16, 'sine', 0.055, 990), 80);
+    },
+    start() {
+      this.blip(392, 0.1, 'sine', 0.05, 523);
+      setTimeout(() => this.blip(587, 0.16, 'sine', 0.045, 784), 90);
+    },
+    ui()    { this.blip(440, 0.05, 'sine', 0.035, 520); },
+    key()   {
+      this.blip(660, 0.1, 'triangle', 0.06, 880);
+      setTimeout(() => this.blip(990, 0.18, 'sine', 0.05, 1320), 70);
+    },
+    win() {
+      const notes = [523, 659, 784, 1046];
+      notes.forEach((f, i) => setTimeout(() => this.blip(f, 0.22, 'sine', 0.05, f * 1.02), i * 105));
+    },
+
+    /* ---------------------------------------------------------------- */
+    /*  Lo-fi background music                                          */
+    /*  A 2-minute loop built from a jazzy chord progression, a soft    */
+    /*  bass, brushed drums and a mellow melody. Synthesised live, so   */
+    /*  there is no audio file to load.                                 */
+    /* ---------------------------------------------------------------- */
+    musicOn: false,
+    musicTimer: null,
+    musicMaster: null,
+    musicStep: 0,
+    musicStart: 0,
+    MUSIC_BPM: 74,
+    MUSIC_BARS: 16,          // 16 bars at 74bpm ~= 52s per pass, 2 patterns = ~104s
+
+    // ii - V - I - vi in F, the classic mellow lo-fi turnaround.
+    CHORDS: [
+      { root: 43, notes: [65, 69, 72, 76] },   // Gm7   (G Bb D F)
+      { root: 48, notes: [64, 67, 71, 74] },   // C7    (C E G Bb)
+      { root: 41, notes: [65, 69, 72, 77] },   // Fmaj7 (F A C E)
+      { root: 45, notes: [64, 69, 72, 76] }    // Am7   (A C E G)
+    ],
+    // A pentatonic melody, one entry per half-bar (2 per bar, 4 bars a cycle)
+    MELODY: [
+      77, 74, 72, 69,  69, 72, 74, 77,
+      76, 74, 71, 69,  67, 69, 71, 74
+    ],
+
+    midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); },
+
+    // Pause/resume the looping music without losing its place.
+    pauseMusic() {
+      if (!this.musicOn || !this.ctx) return;
+      const c = this.ctx;
+      this.setMusicVolume(0);
+      if (c.state === 'running') { try { c.suspend(); } catch (e) {} }
+      if (this.musicTimer) { clearTimeout(this.musicTimer); this.musicTimer = null; }
+    },
+
+    resumeMusic() {
+      if (!this.musicOn || !this.ctx) return;
+      const c = this.ctx;
+      const resume = () => {
+        // Re-anchor the scheduling clock to "now" so nothing is scheduled in
+        // the past after the gap.
+        this.musicNextTime = c.currentTime + 0.08;
+        this.setMusicVolume(this.muted ? 0 : 0.34);
+        this.scheduleMusic();
+      };
+      if (c.state === 'suspended') {
+        try { c.resume().then(resume).catch(resume); } catch (e) { resume(); }
+      } else {
+        resume();
+      }
+    },
+
+    startMusic() {
+      this.init();
+      if (!this.ctx) return;
+      if (this.musicOn) return;
+      this.musicOn = true;
+      if (!this.musicMaster) {
+        const g = this.ctx.createGain();
+        g.gain.value = this.muted ? 0 : 0.34;
+        // gentle low-pass for the warm lo-fi tone
+        const filt = this.ctx.createBiquadFilter();
+        filt.type = 'lowpass';
+        filt.frequency.value = 2600;
+        g.connect(filt); filt.connect(this.ctx.destination);
+        this.musicMaster = g;
+      }
+      this.musicStep = 0;
+      this.musicBar = 0;
+      this.musicNextTime = this.ctx.currentTime + 0.08;
+      this.scheduleMusic();
+    },
+
+    stopMusic() {
+      this.musicOn = false;
+      if (this.musicTimer) { clearTimeout(this.musicTimer); this.musicTimer = null; }
+    },
+
+    setMusicVolume(v) {
+      if (this.musicMaster) {
+        const t = this.ctx.currentTime;
+        this.musicMaster.gain.cancelScheduledValues(t);
+        this.musicMaster.gain.setTargetAtTime(v, t, 0.2);
+      }
+    },
+
+    // Soft percussive hit
+    drum(kind, when) {
+      const c = this.ctx;
+      if (kind === 'kick') {
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(120, when);
+        o.frequency.exponentialRampToValueAtTime(45, when + 0.12);
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.exponentialRampToValueAtTime(0.30, when + 0.008);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + 0.24);
+        o.connect(g); g.connect(this.musicMaster);
+        o.start(when); o.stop(when + 0.28);
+      } else if (kind === 'snare') {
+        // filtered noise burst = brushed snare
+        const len = 0.18;
+        const buf = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const src = c.createBufferSource(); src.buffer = buf;
+        const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1900; f.Q.value = 0.8;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.exponentialRampToValueAtTime(0.10, when + 0.006);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+        src.connect(f); f.connect(g); g.connect(this.musicMaster);
+        src.start(when); src.stop(when + len);
+      } else if (kind === 'hat') {
+        const len = 0.05;
+        const buf = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+        const src = c.createBufferSource(); src.buffer = buf;
+        const f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 7000;
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, when);
+        g.gain.exponentialRampToValueAtTime(0.028, when + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, when + len);
+        src.connect(f); f.connect(g); g.connect(this.musicMaster);
+        src.start(when); src.stop(when + len);
+      }
+    },
+
+    // Warm electric-piano style note
+    epNote(midi, when, dur, vol) {
+      const c = this.ctx;
+      const hz = this.midiToHz(midi);
+      const g = c.createGain();
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(vol, when + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+      // two detuned sines + a soft triangle for body
+      [[1, 1], [2, 0.18], [3, 0.07]].forEach(([mult, amp]) => {
+        const o = c.createOscillator();
+        o.type = mult === 1 ? 'triangle' : 'sine';
+        o.frequency.value = hz * mult;
+        const og = c.createGain(); og.gain.value = amp;
+        o.connect(og); og.connect(g);
+        o.start(when); o.stop(when + dur + 0.05);
+      });
+      g.connect(this.musicMaster);
+    },
+
+    bassNote(midi, when, dur) {
+      const c = this.ctx;
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine';
+      o.frequency.value = this.midiToHz(midi);
+      g.gain.setValueAtTime(0.0001, when);
+      g.gain.exponentialRampToValueAtTime(0.22, when + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+      o.connect(g); g.connect(this.musicMaster);
+      o.start(when); o.stop(when + dur + 0.05);
+    },
+
+    // Schedules music in chunks ahead of time. `musicNextTime` advances forward
+    // monotonically, so notes are never placed in the past (which would make
+    // Web Audio fire them all at once and sound like the song is getting louder).
+    scheduleMusic() {
+      if (!this.musicOn || !this.ctx) return;
+      const c = this.ctx;
+      const beat = 60 / this.MUSIC_BPM;        // seconds per beat
+      const bar = beat * 4;
+      const totalBars = this.MUSIC_BARS * 2;   // bars per full loop
+
+      // If the music was paused/backgrounded, resync instead of dumping a
+      // backlog of notes into the present.
+      if (!Number.isFinite(this.musicNextTime) || this.musicNextTime < c.currentTime) {
+        this.musicNextTime = c.currentTime + 0.06;
+      }
+
+      const AHEAD = 1.2;          // keep ~1.2s of music scheduled in advance
+      const horizon = c.currentTime + AHEAD;
+      let guard = 0;
+
+      while (this.musicNextTime < horizon && guard++ < 32) {
+        const s = this.musicBar % totalBars;   // bar index within the loop
+        const at = this.musicNextTime;
+        const chord = this.CHORDS[Math.floor(s / 2) % this.CHORDS.length];
+        const variation = Math.floor(s / this.MUSIC_BARS) % 2;   // second pass differs
+
+        // chord pad
+        chord.notes.forEach((n, i) => {
+          this.epNote(n, at + 0.02 + i * 0.012, bar * 0.92, 0.055);
+        });
+        if (variation === 1) {
+          chord.notes.slice(0, 3).forEach(n => this.epNote(n + 12, at + beat * 2.5, beat * 0.9, 0.022));
+        }
+
+        // bass: root on 1, fifth on 3
+        this.bassNote(chord.root, at, beat * 1.7);
+        this.bassNote(chord.root + 7, at + beat * 2, beat * 1.5);
+
+        // drums
+        this.drum('kick', at);
+        this.drum('kick', at + beat * 2);
+        this.drum('snare', at + beat);
+        this.drum('snare', at + beat * 3);
+        for (let e = 0; e < 8; e++) {
+          const swing = (e % 2 === 1) ? beat * 0.08 : 0;
+          this.drum('hat', at + e * beat * 0.5 + swing);
+        }
+
+        // sparse melody
+        const mi = (s * 2) % this.MELODY.length;
+        if (s % 2 === 0) {
+          this.epNote(this.MELODY[mi] - 12, at + beat * 1.0, beat * 1.2, 0.035);
+          this.epNote(this.MELODY[(mi + 1) % this.MELODY.length] - 12, at + beat * 2.6, beat * 1.0, 0.030);
+        } else {
+          this.epNote(this.MELODY[mi] - 12, at + beat * 0.5, beat * 1.4, 0.032);
+        }
+
+        // advance one bar; the bar counter wraps only for musical variety,
+        // while the TIME always moves forward
+        this.musicNextTime += bar;
+        this.musicBar = (this.musicBar + 1) % totalBars;
+        this.musicStep = this.musicBar;
+      }
+
+      if (this.musicTimer) clearTimeout(this.musicTimer);
+      this.musicTimer = setTimeout(() => this.scheduleMusic(), 400);
+    }
+  };
+
+  function toggleMute() {
+    Sound.muted = !Sound.muted;
+    try { localStorage.setItem('mono-rooms.muted', Sound.muted ? '1' : '0'); } catch (e) {}
+    Sound.setMusicVolume(Sound.muted ? 0 : 0.34);
+    if (!Sound.muted) { Sound.init(); Sound.ui(); }
+  }
+
+  function loadBest() {
+    try {
+      const v = parseFloat(localStorage.getItem('mono-rooms.best.v3'));
+      return Number.isFinite(v) && v > 0 ? v : null;
+    } catch (e) { return null; }
+  }
+  function saveBest(v) {
+    try { localStorage.setItem('mono-rooms.best.v3', String(v)); } catch (e) {}
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  room definitions — short, single-screen, one hue each             */
+  /* ------------------------------------------------------------------ */
+  const floor = (x, w, top = 460) => ({ x, y: top, w, h: H - top + 80 });
+  const block = (x, top, w, h) => ({ x, y: top, w, h });
+
+  const ROOMS = [
+    {
+      name: 'Dawn', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 960)],
+      spikes: [{ x: 430, w: 64, base: 460 }],
+      movers: [],
+      exit: { x: 880, base: 460 },
+      hint: '← → MOVE  ·  SPACE JUMP  ·  GET TO THE DOOR'
+    },
+    {
+      name: 'Vermillion', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 340), floor(470, 490)],
+      spikes: [{ x: 660, w: 64, base: 460 }],
+      movers: [],
+      exit: { x: 880, base: 460 },
+      hint: 'HOLD JUMP TO GO HIGHER'
+    },
+    {
+      name: 'Scarlet', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 960), block(340, 400, 190, 60), block(610, 310, 130, 150)],
+      spikes: [{ x: 546, w: 48, base: 460 }],
+      movers: [],
+      exit: { x: 870, base: 460 },
+      hint: 'CLIMB THE BLOCKS'
+    },
+    {
+      name: 'Ember', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 300), floor(660, 300)],
+      spikes: [{ x: 800, w: 64, base: 460 }],
+      movers: [{ x: 360, y: 390, w: 110, h: 16, ax: 180, period: 3.4 }],
+      exit: { x: 900, base: 460 },
+      hint: 'CATCH THE MOVING PLATFORM'
+    },
+    {
+      name: 'Rust', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 380), floor(820, 140), block(470, 390, 100, 18), block(680, 330, 80, 18)],
+      spikes: [],
+      movers: [],
+      exit: { x: 880, base: 460 },
+      hint: 'HOP THE NARROW PILLARS'
+    },
+    {
+      name: 'Amber', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 320), floor(600, 360)],
+      spikes: [],
+      movers: [{ x: 430, y: 400, w: 90, h: 16, ay: -100, period: 3.0 }],
+      exit: { x: 880, base: 460 },
+      hint: 'RIDE THE ELEVATOR'
+    },
+    {
+      name: 'Marigold', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 960), block(260, 400, 160, 60), block(620, 280, 160, 180)],
+      spikes: [{ x: 150, w: 64, base: 460 }, { x: 440, w: 64, base: 460 }],
+      movers: [{ x: 450, y: 340, w: 100, h: 16, ax: 60, period: 2.6 }],
+      exit: { x: 860, base: 460 },
+      hint: 'TIME THE MOVER'
+    },
+    {
+      name: 'Copper', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 240), floor(790, 170)],
+      spikes: [],
+      movers: [
+        { x: 300, y: 400, w: 95, h: 16, ax: 110, period: 2.5 },
+        { x: 540, y: 350, w: 95, h: 16, ax: 80, period: 3.1, phase: 0.5 }
+      ],
+      exit: { x: 880, base: 460 },
+      hint: 'TWO RIDES · NO NET'
+    },
+    {
+      name: 'Tangerine', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 960),
+        block(320, 390, 130, 70),
+        block(570, 350, 130, 110),
+        block(820, 310, 130, 150)
+      ],
+      spikes: [
+        { x: 180, w: 64, base: 460 },
+        { x: 480, w: 64, base: 460 },
+        { x: 730, w: 64, base: 460 }
+      ],
+      movers: [],
+      exit: { x: 892, base: 310 },
+      hint: 'THREE STEPS · NO SLIP'
+    },
+    {
+      name: 'Ochre', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 360),
+        block(270, 400, 130, 18),
+        block(640, 400, 80, 18),
+        block(850, 370, 110, 170)
+      ],
+      spikes: [{ x: 170, w: 64, base: 460 }],
+      movers: [{ x: 450, y: 320, w: 90, h: 16, ax: 160, period: 2.5 }],
+      exit: { x: 880, base: 370 },
+      hint: 'TIME THE FAST MOVER'
+    },
+    {
+      name: 'Honeycomb', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 960),
+        block(140, 400, 180, 60),
+        block(400, 320, 140, 140),
+        block(560, 360, 140, 18),
+        block(720, 140, 120, 160)
+      ],
+      spikes: [
+        { x: 340, w: 56, base: 460 },
+        { x: 600, w: 64, base: 460 },
+        { x: 760, w: 64, base: 460 }
+      ],
+      movers: [],
+      exit: { x: 900, base: 460 },
+      hint: 'UP · OVER · UNDER'
+    },
+    {
+      name: 'Goldthread', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 960),
+        block(180, 120, 240, 240),
+        block(560, 400, 100, 60),
+        block(760, 210, 140, 90),
+        block(770, 380, 110, 80)
+      ],
+      spikes: [
+        { x: 280, w: 32, base: 460 },
+        { x: 470, w: 64, base: 460 },
+        { x: 690, w: 64, base: 460 }
+      ],
+      movers: [],
+      exit: { x: 900, base: 460 },
+      hint: 'TAP LIGHTLY · LAND CLOSE'
+    },
+    {
+      name: 'Gilded', mode: 'gold',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 350),
+        block(420, 331, 48, 16),
+        block(700, 331, 48, 16),
+        floor(790, 170)
+      ],
+      spikes: [],
+      movers: [],
+      exit: { x: 880, base: 460 },
+      hint: 'THREE LEDGES · TWO OF YOU WIDE'
+    },
+    {
+      name: 'Sunspill', mode: 'sun',
+      spawn: { x: 70, foot: 460 },
+      solids: [floor(0, 960)],
+      spikes: [
+        { x: 380, w: 112, base: 460, pattern: [1, 1, 1, 1] },
+        { x: 650, w: 112, base: 460, pattern: [1, 0.5, 1, 1] }
+      ],
+      movers: [],
+      exit: { x: 880, base: 460 },
+      hint: 'FOUR · THEN FOUR, ONE SHORT'
+    },
+    {
+      name: 'Sunflower', mode: 'sun',
+      spawn: { x: 70, foot: 460 },
+      // A snaking path with two ways forward. The upper tunnel looks open, but
+      // its whole middle floor is a bed of hidden spikes - they only appear when
+      // you are 5 body widths away, by which point you must take the lower route.
+      solids: [
+        floor(0, 960),
+        block(240, 380, 300, 80),      // low wall (top 380) - walk over it
+        block(540, 300, 80, 116),      // divider (top 300) reaching down to 416,
+                                       // leaving a 44px slot for the low path
+        block(660, 140, 220, 80),      // ceiling slab (bottom 220)
+        block(660, 360, 220, 40)       // crawl ledge (top 360) - upper tunnel floor
+      ],
+      spikes: [
+        // The trap: a continuous row of spikes across the middle of the tunnel
+        // floor (x 690..850), leaving a small lip at each end. Hidden until the
+        // player is within 5 body widths (120px), then it fades in.
+        {
+          x: 690, w: 160, base: 360, tall: true,
+          revealNear: 120,             // 5 body widths (player is 24 wide)
+          revealTo: 320,               // stays visible while in the tunnel
+          hidden: true
+        }
+      ],
+      movers: [],
+      exit: { x: 890, base: 460 },
+      hint: 'TWO WAYS · ONE IS A TRAP'
+    },
+    {
+      name: 'Mint', mode: 'mint',
+      spawn: { x: 70, foot: 460 },
+      // Two floating platforms, each with a single spike on both sides, so the
+      // only safe place to land is the gap in the middle of each one. The
+      // platforms sit where the jump arcs actually come down, so a well-timed
+      // jump lands dead centre.
+      solids: [
+        floor(0, 300),
+        block(300, 400, 120, 60),      // step up
+        block(530, 330, 120, 18),      // floating platform A
+        block(640, 260, 120, 18),      // floating platform B
+        floor(800, 160)
+      ],
+      spikes: [
+        // platform A (530..650, top 330): one spike at each edge.
+        // A jump from the step lands at x~577, inside the clear 554..626 middle.
+        { x: 530, w: 24, base: 330 },
+        { x: 626, w: 24, base: 330 },
+        // platform B (640..760, top 260): one spike at each edge
+        { x: 640, w: 24, base: 260 },
+        { x: 736, w: 24, base: 260 }
+      ],
+      movers: [],
+      exit: { x: 880, base: 460 },
+      hint: 'LAND IN THE MIDDLE'
+    },
+    {
+      name: 'Fern', mode: 'dark',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 360),
+        block(360, 380, 140, 80),
+        floor(560, 400)
+      ],
+      spikes: [
+        // a long row across the first ground, stopping short of the block
+        // so there is a landing strip, then the pair after the drop
+        { x: 150, w: 140, base: 460, pattern: [1, 1, 1, 1, 1, 1] },
+        { x: 660, w: 64, base: 460 }
+      ],
+      movers: [{ x: 390, y: 300, w: 100, h: 16, ax: 120, period: 3.0 }],
+      exit: { x: 890, base: 460 },
+      hint: 'CATCH THE LIFT'
+    },
+    {
+      name: 'Neon', mode: 'fluoro',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 280),
+        block(280, 400, 150, 60),
+        block(490, 340, 150, 120),
+        block(700, 280, 140, 180),
+        floor(880, 80)
+      ],
+      spikes: [
+        // ground hazards on the flat runs between steps, plus a short
+        // stub on each ledge that you hop over on the way up
+        { x: 130, w: 56, base: 460 },
+        { x: 440, w: 44, base: 460 },
+        { x: 650, w: 44, base: 460 },
+        { x: 850, w: 44, base: 460 },
+        { x: 380, w: 44, base: 400, pattern: [1, 0.5] },
+        { x: 592, w: 44, base: 340, pattern: [0.5, 1] },
+        { x: 800, w: 40, base: 280, pattern: [1, 0.5] }
+      ],
+      movers: [],
+      exit: { x: 890, base: 460 },
+      hint: 'CLIMB THE NEON STEPS'
+    },
+    {
+      name: 'Limewire', mode: 'dayglo',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 960),
+        block(280, 390, 110, 70),
+        block(620, 390, 110, 70)
+      ],
+      spikes: [
+        // the tight filler between the two block pillars - a short run-up
+        // and a narrow landing make this the room's precision jump
+        { x: 420, base: 460, w: 170, pattern: [1, 1, 1, 1, 1, 1, 1] },
+        { x: 810, base: 460, w: 128, pattern: [1, 1, 1, 1] }
+      ],
+      movers: [],
+      exit: { x: 900, base: 460 },
+      hint: 'HOP THE BLOCKS · CLEAR THE SPIKES'
+    },
+    {
+      name: 'Eucalyptus', mode: 'eucalyptus',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 220),
+        block(300, 380, 90, 18),
+        block(470, 310, 90, 18),
+        block(640, 240, 90, 18),
+        block(800, 180, 160, 280)
+      ],
+      spikes: [
+        // The final pillar is carpeted with spikes until the key is taken.
+        { x: 800, base: 180, w: 160, pattern: [1, 1, 1, 1, 1, 1], gate: 'key' }
+      ],
+      keys: [{ x: 700, y: 96, gate: 'key' }],
+      movers: [{ x: 250, y: 260, w: 90, h: 16, ax: 150, period: 3.4 }],
+      exit: { x: 840, base: 180 },
+      hint: 'RIDE · JUMP FOR THE KEY'
+    },
+    {
+      name: 'Turquoise', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      // Wide gap in the middle of the room, with a SHORT platform that travels
+      // all the way from the left end of the gap to the right end. A double
+      // spike hangs in the MIDDLE of the gap at platform height, so as the
+      // platform slides underneath it you have to hop over it.
+      solids: [
+        floor(0, 180),
+        floor(620, 340)
+      ],
+      spikes: [
+        { x: 380, w: 60, base: 450, pattern: [1, 1] }
+      ],
+      movers: [
+        // short platform (180 wide) crossing the whole 460px gap:
+        // left edge 180 (flush with ground A) -> 460 (flush with ground B)
+        { x: 180, y: 450, w: 380, h: 16, ax: 60, period: 8.0 }
+      ],
+      exit: { x: 880, base: 460 },
+      hint: 'RIDE · JUMP THE SPIKE'
+    },
+    {
+      name: 'Sky', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 300),
+        block(300, 390, 130, 70),
+        block(540, 320, 130, 140),
+        block(780, 260, 180, 200)
+      ],
+      spikes: [{ x: 240, w: 48, base: 460 }],
+      movers: [],
+      exit: { x: 860, base: 260 },
+      hint: 'CLIMB TO THE DOOR'
+    },
+    {
+      name: 'Abyss', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 260),
+        block(330, 400, 100, 60),
+        block(560, 400, 100, 60),
+        floor(800, 160)
+      ],
+      spikes: [
+        { x: 470, w: 64, base: 460 },
+        { x: 710, w: 64, base: 460 }
+      ],
+      movers: [{ x: 290, y: 390, w: 80, h: 16, ax: 50, period: 2.4 }],
+      exit: { x: 890, base: 460 },
+      hint: 'THREE ISLANDS'
+    },
+    {
+      name: 'Ocean', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 240),
+        block(430, 350, 110, 18),
+        floor(760, 200)
+      ],
+      spikes: [{ x: 520, w: 48, base: 460 }],
+      movers: [{ x: 270, y: 400, w: 110, h: 16, ax: 130, period: 3.2 }],
+      exit: { x: 880, base: 460 },
+      hint: 'RIDE THE CURRENT'
+    },
+    {
+      name: 'Cerulean', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 960),
+        block(300, 390, 110, 70),
+        block(560, 340, 110, 120),
+        block(820, 290, 140, 170)
+      ],
+      spikes: [
+        { x: 180, w: 48, base: 460 },
+        { x: 470, w: 64, base: 460 },
+        { x: 730, w: 64, base: 460 }
+      ],
+      movers: [],
+      exit: { x: 880, base: 290 },
+      hint: 'CLIMB THE BLUE STEPS'
+    },
+    {
+      name: 'Amethyst', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 300),
+        block(420, 380, 120, 80),      // the fat block in the middle
+        floor(680, 280)
+      ],
+      spikes: [
+        // one double spike sitting on the middle of the block's top
+        { x: 448, w: 64, base: 380 }
+      ],
+      movers: [],
+      exit: { x: 890, base: 460 },
+      hint: 'JUMP THE GAPS · HOP THE SPIKE'
+    },
+    {
+      name: 'Dark Purple', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      solids: [
+        floor(0, 280),
+        block(330, 390, 110, 70),
+        block(560, 330, 110, 130),
+        block(800, 270, 160, 190)
+      ],
+      spikes: [
+        // one spike centred on top of each pillar
+        { x: 380, w: 24, base: 390 },   // on block 330..440 (room to land left)
+        { x: 610, w: 24, base: 330 },   // on block 560..670
+        { x: 900, w: 24, base: 270 }    // on block 800..960 (pushed right to land)
+      ],
+      movers: [],
+      exit: { x: 880, base: 270 },
+      hint: 'MIND THE PILLARS'
+    },
+    {
+      name: 'Plum', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      // Three sideways platforms in a row, each a little higher than the last.
+      // The door sits on a raised pillar, so you must ride all three and then
+      // jump up from the third to reach it.
+      solids: [
+        floor(0, 340),
+        block(790, 300, 170, 240)      // raised pillar carrying the door
+      ],
+      spikes: [],
+      movers: [
+        { x: 350, y: 430, w: 110, h: 16, ax: 70, period: 2.6 },
+        { x: 500, y: 400, w: 110, h: 16, ax: 70, period: 2.6, phase: 0.34 },
+        { x: 650, y: 370, w: 110, h: 16, ax: 70, period: 2.6, phase: 0.68 }
+      ],
+      exit: { x: 855, base: 300 },
+      hint: 'THREE RIDES · THEN JUMP UP'
+    },
+    {
+      name: 'Lilac', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      // A low-ceiling run: one long slab leaves only a narrow gap to pass under,
+      // with a spike to hop before and after it.
+      solids: [
+        floor(0, 960),
+        block(380, 300, 320, 84)       // ceiling slab: 76px of headroom beneath
+      ],
+      spikes: [
+        { x: 280, w: 48, base: 460 },
+        { x: 760, w: 56, base: 460 }
+      ],
+      movers: [],
+      exit: { x: 890, base: 460 },
+      hint: 'DUCK UNDER THE SLAB'
+    },
+    {
+      name: 'Lavender', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      // The finale: a tower climb. Four ascending pillars, each 60px higher than
+      // the last, with the door right at the top.
+      solids: [
+        floor(0, 240),
+        block(300, 400, 120, 140),     // step 1
+        block(470, 340, 120, 200),     // step 2
+        block(640, 280, 120, 260),     // step 3
+        block(810, 200, 150, 340)      // door pillar
+      ],
+      spikes: [
+        { x: 118, w: 48, base: 460 }    // early hop, leaving room before the gap
+      ],
+      movers: [],
+      exit: { x: 865, base: 200 },
+      hint: 'CLIMB TO THE TOP'
+    }
+  ];
+
+  // Colour chapters: five rooms per hue (original scheme).
+  // red -> orange -> yellow -> green -> teal -> blue -> violet -> magenta -> repeat.
+  const GROUP_HUES = [356, 24, 48, 128, 172, 222, 272, 320];
+  const HUE_OFFSETS = [0, -4, 4, -2, 2];
+  // Hue comes from the chapter; each room keeps the palette mode it declares.
+  ROOMS.forEach((room, i) => {
+    const base = GROUP_HUES[Math.floor(i / 5) % GROUP_HUES.length];
+    room.hue = (base + HUE_OFFSETS[i % 5] + 360) % 360;
+  });
+
+  // Room 10 is a shade of orange (ochre), matching the 6-9 orange chapter.
+  ROOMS[9].hue = 36;
+  ROOMS[9].mode = 'pale';
+
+  // Chapter 5 (rooms 21-25) is the BLUE family. Each room gets its own
+  // distinct shade, spaced so no two blues read alike.
+  const BLUE_CHAPTER = {
+    20: { hue: 178, mode: 'deep' },   // Turquoise     - green-leaning teal-blue
+    21: { hue: 198, mode: 'pale' },   // Sky           - light sky blue
+    22: { hue: 222, mode: 'deep' },   // Abyss         - deep indigo blue
+    23: { hue: 208, mode: 'pale' },   // Ocean         - mid ocean blue
+    24: { hue: 236, mode: 'deep' }    // Cerulean      - rich cerulean blue
+  };
+  Object.keys(BLUE_CHAPTER).forEach(k => {
+    const i = Number(k);
+    if (ROOMS[i]) Object.assign(ROOMS[i], BLUE_CHAPTER[k]);
+  });
+
+  // Chapter 6 (rooms 25-30) is the PURPLE family. Each room sits at the true hue
+  // for its name, and neighbouring rooms alternate light/dark so similar
+  // purples never read as the same colour.
+  // NOTE: ROOMS is 0-based, so room N lives at index N-1.
+  const PURPLE_CHAPTER = {
+    25: { hue: 276, mode: 'deep' },   // room 26 Amethyst     - gemstone violet
+    26: { hue: 294, mode: 'deep' },   // room 27 Dark Purple  - dark saturated purple
+    27: { hue: 308, mode: 'pale' },   // room 28 Plum         - red-leaning plum
+    28: { hue: 288, mode: 'pale' },   // room 29 Lilac        - pale pinkish purple
+    29: { hue: 264, mode: 'pale' }    // room 30 Lavender     - blue-leaning pale violet
+  };
+  Object.keys(PURPLE_CHAPTER).forEach(k => {
+    const i = Number(k);
+    if (ROOMS[i]) Object.assign(ROOMS[i], PURPLE_CHAPTER[k]);
+  });
+
+  /* ------------------------------------------------------------------ */
+  /*  palettes + baked backdrops                                        */
+  /* ------------------------------------------------------------------ */
+  function makePalette(hue, mode) {
+    // Named green chapter palettes (rooms 16-20). Each keeps one hue but
+    // pushes saturation/lightness to give a distinct character.
+    const GREEN_MODES = {
+      mint:      { l1: 91, l2: 79, dark: false, sat: 46, glowL: 98, hazL: 32, hazS: 62 },
+      dark:      { l1: 9,  l2: 15, dark: true,  sat: 40, glowL: 55, hazL: 58, hazS: 70 },
+      fluoro:    { l1: 82, l2: 66, dark: false, sat: 96, glowL: 95, hazL: 42, hazS: 96 },
+      dayglo:    { l1: 78, l2: 62, dark: false, sat: 100, glowL: 92, hazL: 38, hazS: 100 },
+      lightgreen:{ l1: 93, l2: 82, dark: false, sat: 58, glowL: 99, hazL: 34, hazS: 68 },
+      // eucalyptus: soft, slightly grey/silver blue-leaning green
+      eucalyptus:{ l1: 90, l2: 78, dark: false, sat: 30, glowL: 97, hazL: 36, hazS: 46 }
+    };
+    const gm = GREEN_MODES[mode];
+    if (gm) {
+      const h = hue;
+      if (gm.dark) {
+        return {
+          hue, mode, dark: true,
+          bg1: hsl(h, gm.sat, gm.l1),
+          bg2: hsl(h, gm.sat + 10, gm.l2),
+          glow: hsl(h, 85, gm.glowL, 0.14),
+          dot: hsl(h, 70, 80, 0.06),
+          ring: hsl(h, 70, 75, 0.06),
+          floater: hsl(h, 75, 82),
+          vignette: hsl(h, 50, 3, 0.55),
+          solid: hsl(h, 30, 17),
+          solidTop: hsl(h, 55, 40),
+          solidEdge: hsl(h, 60, 65, 0.16),
+          mover: hsl(h, 34, 23),
+          moverTop: hsl(h, 70, 58),
+          hazard: hsl(h, gm.hazS, gm.hazL),
+          hazardEdge: hsl(h, 70, 26),
+          player: hsl(h, 45, 94),
+          playerOutline: hsl(h, 40, 8),
+          eye: hsl(h, 40, 9),
+          doorOuter: hsl(h, 70, 70),
+          doorInner: hsl(h, 45, 9),
+          doorGlow: hsl(h, 80, 62, 0.45),
+          text: hsl(h, 40, 93),
+          textDim: hsl(h, 35, 85, 0.55),
+          particle: hsl(h, 75, 76),
+          shadow: hsl(h, 50, 2, 0.45),
+          padFg: hsl(h, 45, 92),
+          padLine: hsl(h, 55, 85, 0.32),
+          padBg: hsl(h, 45, 5, 0.26)
+        };
+      }
+      return {
+        hue, mode, dark: false,
+        bg1: hsl(h, gm.sat, gm.l1),
+        bg2: hsl(h, gm.sat + 6, gm.l2),
+        glow: hsl(h, Math.min(100, gm.sat + 20), gm.glowL, 0.6),
+        dot: hsl(h, gm.sat, 26, 0.1),
+        ring: hsl(h, gm.sat, 34, 0.07),
+        floater: hsl(h, gm.sat, 32),
+        vignette: hsl(h, gm.sat, 26, 0.16),
+        solid: hsl(h, gm.sat * 0.5, 25),
+        solidTop: hsl(h, gm.sat * 0.65, 42),
+        solidEdge: hsl(h, gm.sat * 0.8, 16, 0.18),
+        mover: hsl(h, gm.sat * 0.55, 32),
+        moverTop: hsl(h, gm.sat * 0.8, 56),
+        hazard: hsl(h, gm.hazS, gm.hazL),
+        hazardEdge: hsl(h, gm.hazS, 14),
+        player: hsl(h, gm.sat * 0.7, 15),
+        playerOutline: hsl(h, Math.min(100, gm.sat + 10), 97),
+        eye: hsl(h, gm.sat, 96),
+        doorOuter: hsl(h, gm.sat * 0.7, 20),
+        doorInner: hsl(h, Math.min(100, gm.sat + 15), 84),
+        doorGlow: hsl(h, Math.min(100, gm.sat + 10), 52, 0.34),
+        text: hsl(h, gm.sat * 0.7, 18),
+        textDim: hsl(h, gm.sat * 0.6, 18, 0.6),
+        particle: hsl(h, gm.hazS, 32),
+        shadow: hsl(h, gm.sat, 20, 0.2),
+        padFg: hsl(h, gm.sat * 0.7, 16),
+        padLine: hsl(h, gm.sat * 0.7, 18, 0.28),
+        padBg: hsl(h, Math.min(100, gm.sat + 10), 99, 0.32)
+      };
+    }
+    if (mode === 'sun') {
+      // a bright, even solar hue: warm sky with golden-white light
+      return {
+        hue, mode, dark: false,
+        bg1: hsl(hue, 60, 92),
+        bg2: hsl(hue, 66, 76),
+        glow: hsl(hue, 95, 99, 0.6),
+        dot: hsl(hue, 55, 30, 0.09),
+        ring: hsl(hue, 60, 40, 0.065),
+        floater: hsl(hue, 70, 30),
+        vignette: hsl(hue, 50, 30, 0.15),
+        solid: hsl(hue, 40, 26),
+        solidTop: hsl(hue, 66, 46),
+        solidEdge: hsl(hue, 70, 18, 0.18),
+        mover: hsl(hue, 46, 32),
+        moverTop: hsl(hue, 78, 58),
+        hazard: hsl(hue, 90, 30),
+        hazardEdge: hsl(hue, 90, 14),
+        player: hsl(hue, 60, 14),
+        playerOutline: hsl(hue, 70, 98),
+        eye: hsl(hue, 60, 97),
+        doorOuter: hsl(hue, 55, 20),
+        doorInner: hsl(hue, 88, 86),
+        doorGlow: hsl(hue, 85, 52, 0.34),
+        text: hsl(hue, 50, 18),
+        textDim: hsl(hue, 45, 18, 0.6),
+        particle: hsl(hue, 85, 32),
+        shadow: hsl(hue, 55, 20, 0.2),
+        padFg: hsl(hue, 55, 16),
+        padLine: hsl(hue, 50, 18, 0.28),
+        padBg: hsl(hue, 70, 99, 0.32)
+      };
+    }
+    if (mode === 'gold') {
+      // a single warm metallic hue: deep bronze ground, bright gold highlights
+      return {
+        hue, mode, dark: true,
+        bg1: hsl(hue, 42, 10),
+        bg2: hsl(hue, 62, 20),
+        glow: hsl(hue, 92, 62, 0.22),
+        dot: hsl(hue, 80, 78, 0.07),
+        ring: hsl(hue, 85, 72, 0.075),
+        floater: hsl(hue, 90, 80),
+        vignette: hsl(hue, 60, 3, 0.55),
+        solid: hsl(hue, 34, 19),
+        solidTop: hsl(hue, 62, 52),
+        solidEdge: hsl(hue, 80, 70, 0.22),
+        mover: hsl(hue, 40, 26),
+        moverTop: hsl(hue, 80, 62),
+        hazard: hsl(hue, 88, 60),
+        hazardEdge: hsl(hue, 78, 28),
+        player: hsl(hue, 74, 94),
+        playerOutline: hsl(hue, 55, 9),
+        eye: hsl(hue, 55, 10),
+        doorOuter: hsl(hue, 88, 68),
+        doorInner: hsl(hue, 55, 9),
+        doorGlow: hsl(hue, 92, 62, 0.5),
+        text: hsl(hue, 60, 94),
+        textDim: hsl(hue, 55, 85, 0.55),
+        particle: hsl(hue, 92, 74),
+        shadow: hsl(hue, 60, 2, 0.42),
+        padFg: hsl(hue, 65, 92),
+        padLine: hsl(hue, 75, 82, 0.32),
+        padBg: hsl(hue, 55, 5, 0.26)
+      };
+    }
+    if (mode !== 'pale') {
+      return {
+        hue, mode, dark: true,
+        bg1: hsl(hue, 32, 9),
+        bg2: hsl(hue, 38, 15),
+        glow: hsl(hue, 80, 60, 0.14),
+        dot: hsl(hue, 60, 80, 0.055),
+        ring: hsl(hue, 70, 75, 0.055),
+        floater: hsl(hue, 70, 82),
+        vignette: hsl(hue, 45, 3, 0.55),
+        solid: hsl(hue, 24, 18),
+        solidTop: hsl(hue, 30, 34),
+        solidEdge: hsl(hue, 45, 65, 0.13),
+        mover: hsl(hue, 30, 24),
+        moverTop: hsl(hue, 55, 60),
+        hazard: hsl(hue, 74, 64),
+        hazardEdge: hsl(hue, 70, 30),
+        player: hsl(hue, 55, 93),
+        playerOutline: hsl(hue, 35, 8),
+        eye: hsl(hue, 35, 9),
+        doorOuter: hsl(hue, 65, 74),
+        doorInner: hsl(hue, 45, 9),
+        doorGlow: hsl(hue, 80, 65, 0.45),
+        text: hsl(hue, 35, 93),
+        textDim: hsl(hue, 30, 85, 0.55),
+        particle: hsl(hue, 75, 78),
+        shadow: hsl(hue, 50, 2, 0.4),
+        padFg: hsl(hue, 40, 92),
+        padLine: hsl(hue, 50, 85, 0.32),
+        padBg: hsl(hue, 40, 5, 0.26)
+      };
+    }
+    // Vary the pale palette's brightness smoothly with hue so that two pale
+    // rooms whose hues are close still read as different colours.
+    const wave = Math.sin(hue * Math.PI / 180 * 2);      // -1..1, period 180 deg
+    const lift = wave * 16;                              // +/- 16% lightness
+    return {
+      hue, mode, dark: false,
+      bg1: hsl(hue, 50, 90 + lift * 0.5),
+      bg2: hsl(hue, 55, 80 + lift),
+      glow: hsl(hue, 80, 98, 0.55),
+      dot: hsl(hue, 45, 30, 0.09),
+      ring: hsl(hue, 50, 40, 0.065),
+      floater: hsl(hue, 55, 32),
+      vignette: hsl(hue, 40, 25, 0.16),
+      solid: hsl(hue, 32, 28 + lift * 0.6),
+      solidTop: hsl(hue, 38, 43 + lift * 0.45),
+      solidEdge: hsl(hue, 60, 18, 0.16),
+      mover: hsl(hue, 38, 34 + lift * 0.4),
+      moverTop: hsl(hue, 55, 57 + lift * 0.3),
+      hazard: hsl(hue, 70, 33),
+      hazardEdge: hsl(hue, 70, 17),
+      player: hsl(hue, 58, 15),
+      playerOutline: hsl(hue, 62, 97),
+      eye: hsl(hue, 50, 96),
+      doorOuter: hsl(hue, 45, 20),
+      doorInner: hsl(hue, 70, 88),
+      doorGlow: hsl(hue, 70, 50, 0.32),
+      text: hsl(hue, 40, 20),
+      textDim: hsl(hue, 35, 20, 0.6),
+      particle: hsl(hue, 70, 32),
+      shadow: hsl(hue, 45, 20, 0.2),
+      padFg: hsl(hue, 45, 18),
+      padLine: hsl(hue, 45, 20, 0.28),
+      padBg: hsl(hue, 60, 98, 0.28)
+    };
+  }
+
+  // Title + victory background: one tall strip of rainbow, red at the left
+  // edge through orange, yellow, green and blue to pink at the right edge.
+  // The band sits centred with dark space above and below so the menu text
+  // and buttons stay readable.
+  function makeRainbowBackdrop(seed) {
+    const c = document.createElement('canvas');
+    c.width = W * 2; c.height = H * 2;
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    const rnd = mulberry32(seed);
+
+    // Full-screen rainbow: one tall strip covering the whole canvas, hue
+    // sweeping left to right from red through orange, yellow, green and blue
+    // to pink at the right edge.
+    const HUE_L = 0, HUE_R = 335;
+
+    // Saturated, luminous ramp - vibrant rather than pastel.
+    const strip = g.createLinearGradient(0, 0, W, 0);
+    const STOPS = 30;
+    for (let i = 0; i <= STOPS; i++) {
+      const u = i / STOPS;
+      strip.addColorStop(u, hsl(HUE_L + (HUE_R - HUE_L) * u, 100, 56));
+    }
+    g.fillStyle = strip;
+    g.fillRect(0, 0, W, H);
+
+    // Radiant vertical light: a soft brightening through the middle only,
+    // with no dark bands at the top or bottom edges.
+    const light = g.createLinearGradient(0, 0, 0, H);
+    light.addColorStop(0, 'rgba(255,255,255,0.10)');
+    light.addColorStop(0.52, 'rgba(255,255,255,0.28)');
+    light.addColorStop(1, 'rgba(255,255,255,0.08)');
+    g.fillStyle = light;
+    g.fillRect(0, 0, W, H);
+
+    // Central radiance - the "sun" glow behind the title.
+    const glow = g.createRadialGradient(W * 0.5, H * 0.44, 20, W * 0.5, H * 0.44, W * 0.62);
+    glow.addColorStop(0, 'rgba(255,255,255,0.34)');
+    glow.addColorStop(0.45, 'rgba(255,255,255,0.10)');
+    glow.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = glow;
+    g.fillRect(0, 0, W, H);
+
+    // Side rays: subtle diagonal light beams for the radiant look.
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 7; i++) {
+      const x = W * (0.12 + i * 0.13);
+      const beam = g.createLinearGradient(x, 0, x + 90, H);
+      beam.addColorStop(0, 'rgba(255,255,255,0.10)');
+      beam.addColorStop(0.6, 'rgba(255,255,255,0.02)');
+      beam.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = beam;
+      g.beginPath();
+      g.moveTo(x, 0);
+      g.lineTo(x + 70, 0);
+      g.lineTo(x + 200, H);
+      g.lineTo(x + 110, H);
+      g.closePath();
+      g.fill();
+    }
+    g.restore();
+
+    // Glitter: bright specks catching the light.
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 190; i++) {
+      const x = rnd() * W;
+      const y = rnd() * H;
+      const hue = HUE_L + (HUE_R - HUE_L) * (x / W);
+      g.globalAlpha = 0.10 + rnd() * 0.30;
+      g.fillStyle = rnd() < 0.45 ? '#ffffff' : hsl(hue, 100, 82);
+      g.beginPath();
+      g.arc(x, y, 0.7 + rnd() * 2.0, 0, TAU);
+      g.fill();
+    }
+    g.restore();
+
+    return c;
+  }
+
+  // The playing-screen background: a mint green base covered in small colourful
+  // circles and odd shapes. Shapes are scattered everywhere EXCEPT inside the
+  // level's object bounds, so nothing ever sits behind a platform, spike or door.
+  function makeBackdrop(pal, seed, def) {
+    const c = document.createElement('canvas');
+    c.width = W * 2; c.height = H * 2;
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    const rnd = mulberry32(seed);
+
+    // --- mint green base -------------------------------------------------
+    const grad = g.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, '#d8f5e4');
+    grad.addColorStop(0.55, '#c3efd6');
+    grad.addColorStop(1, '#a9e6c4');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, H);
+
+    // soft mint blooms for depth
+    for (let i = 0; i < 7; i++) {
+      const bx = rnd() * W, by = rnd() * H, br = 120 + rnd() * 220;
+      const bg = g.createRadialGradient(bx, by, 4, bx, by, br);
+      bg.addColorStop(0, 'rgba(255,255,255,0.30)');
+      bg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = bg;
+      g.fillRect(bx - br, by - br, br * 2, br * 2);
+    }
+
+    // --- the "keep clear" zones: the level's objects ---------------------
+    const avoid = [];
+    if (def) {
+      for (const so of (def.solids || [])) {
+        avoid.push({ x: so.x - 10, y: so.y - 10, w: so.w + 20, h: so.h + 20 });
+      }
+      for (const sp of (def.spikes || [])) {
+        avoid.push({ x: sp.x - 12, y: sp.base - 34, w: sp.w + 24, h: 44 });
+      }
+      for (const m of (def.movers || [])) {
+        const ax = Math.abs(m.ax || 0), ay = Math.abs(m.ay || 0);
+        avoid.push({
+          x: m.x - 14, y: m.y - ay - 14,
+          w: m.w + ax + 28, h: m.h + ay + 28
+        });
+      }
+      // the exit door
+      avoid.push({ x: def.exit.x - 16, y: def.exit.base - 84, w: 80, h: 94 });
+      // the player's spawn column
+      avoid.push({ x: def.spawn.x - 26, y: def.spawn.foot - 60, w: 76, h: 66 });
+    }
+    const blocked = (x, y, r) => {
+      for (const a of avoid) {
+        if (x + r > a.x && x - r < a.x + a.w && y + r > a.y && y - r < a.y + a.h) return true;
+      }
+      return false;
+    };
+
+    // --- colourful shapes ------------------------------------------------
+    // Organic "curly / wrinkly" blobs only - no triangles, squares or hexagons.
+    // Every shape records a bounding radius, and new shapes are rejected if they
+    // would touch one already placed, so nothing overlaps anything.
+    const HUE_POOL = [0, 22, 45, 96, 140, 175, 205, 232, 268, 300, 330];
+    const placed = [];
+
+    // A wobbly closed curve: a ring of points at varying radii, joined with
+    // smooth curves so the outline looks hand-drawn and wrinkly.
+    const blobPath = (x, y, size, lobes, wob, phase) => {
+      const N = 22;
+      const pts = [];
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * TAU;
+        const r = size * (1 + wob * Math.sin(a * lobes + phase)
+                            + wob * 0.45 * Math.sin(a * (lobes * 2 + 1) - phase * 1.7));
+        pts.push([x + Math.cos(a) * r, y + Math.sin(a) * r]);
+      }
+      g.beginPath();
+      // Catmull-Rom style smoothing through the points
+      for (let i = 0; i < N; i++) {
+        const p0 = pts[(i - 1 + N) % N], p1 = pts[i];
+        const p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+        if (i === 0) g.moveTo(p1[0], p1[1]);
+        const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+        g.bezierCurveTo(c1x, c1y, c2x, c2y, p2[0], p2[1]);
+      }
+      g.closePath();
+    };
+
+    const shapeAt = (x, y, size, hue, kind, alpha) => {
+      g.save();
+      g.globalAlpha = alpha;
+      g.fillStyle = hsl(hue, 78, 58);
+      g.strokeStyle = hsl(hue, 70, 42);
+      g.lineWidth = 1.4;
+      const lobes = 3 + ((rnd() * 4) | 0);       // 3..6 bumps
+      const wob = 0.16 + rnd() * 0.16;           // how wrinkly
+      const phase = rnd() * TAU;
+      if (kind === 0) {                          // filled curly blob
+        blobPath(x, y, size, lobes, wob, phase);
+        g.fill();
+      } else if (kind === 1) {                   // outline curly blob
+        blobPath(x, y, size, lobes, wob, phase);
+        g.stroke();
+      } else if (kind === 2) {                   // blob with a wobbly inner ring
+        blobPath(x, y, size, lobes, wob, phase);
+        g.fill();
+        g.globalAlpha = alpha * 0.55;
+        g.strokeStyle = hsl(hue, 85, 78);
+        g.lineWidth = 1.1;
+        blobPath(x, y, size * 0.55, lobes + 1, wob * 0.8, phase + 1.1);
+        g.stroke();
+      } else if (kind === 3) {                   // squiggle (open curly line)
+        g.lineWidth = 2.1;
+        g.lineCap = 'round';
+        g.strokeStyle = hsl(hue, 76, 55);
+        g.beginPath();
+        const steps = 26;
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const a = t * TAU * 1.35 + phase;
+          const r = size * (0.35 + 0.65 * t);
+          const px = x + Math.cos(a) * r + Math.sin(t * 7 + phase) * size * 0.16;
+          const py = y + Math.sin(a) * r + Math.cos(t * 6 + phase) * size * 0.16;
+          if (i === 0) g.moveTo(px, py); else g.lineTo(px, py);
+        }
+        g.stroke();
+      } else if (kind === 4) {                   // double blob (peanut)
+        blobPath(x - size * 0.42, y, size * 0.66, lobes, wob, phase);
+        g.fill();
+        blobPath(x + size * 0.42, y + size * 0.12, size * 0.58, lobes + 1, wob, phase + 2);
+        g.fill();
+      } else {                                   // small curly dot
+        blobPath(x, y, size * 0.9, lobes, wob * 1.2, phase);
+        g.fill();
+      }
+      g.restore();
+    };
+
+    // Draw big first, then smaller ones into the remaining gaps.
+    const LAYERS = [
+      { count: 20, min: 15, max: 30, alpha: 0.30 },
+      { count: 34, min: 8,  max: 14, alpha: 0.42 },
+      { count: 54, min: 3,  max: 7,  alpha: 0.55 }
+    ];
+    for (const L of LAYERS) {
+      let done = 0, tries = 0;
+      while (done < L.count && tries < L.count * 90) {
+        tries++;
+        const size = L.min + rnd() * (L.max - L.min);
+        const pad = size * 1.9;                    // room for the wobbly outline
+        const x = pad + rnd() * (W - pad * 2);
+        const y = pad + rnd() * (H - pad * 2);
+        if (blocked(x, y, size + 4)) continue;
+        // no overlap with anything already placed
+        let clash = false;
+        for (const q of placed) {
+          const dx = x - q.x, dy = y - q.y;
+          if (dx * dx + dy * dy < (size + q.r + 10) * (size + q.r + 10)) { clash = true; break; }
+        }
+        if (clash) continue;
+        const hue = HUE_POOL[(rnd() * HUE_POOL.length) | 0];
+        const kind = (rnd() * 6) | 0;
+        shapeAt(x, y, size, hue, kind, L.alpha);
+        placed.push({ x, y, r: size * 1.58 });   // true max extent incl. wobble
+
+        done++;
+      }
+    }
+
+    // very light wash so the shapes sit back behind gameplay
+    g.fillStyle = 'rgba(255,255,255,0.16)';
+    g.fillRect(0, 0, W, H);
+
+    return c;
+  }
+
+  function makeFloaters(seed) {
+    const rnd = mulberry32(seed + 91);
+    const out = [];
+    for (let i = 0; i < 11; i++) {
+      out.push({
+        x: rnd() * W,
+        y: rnd() * H,
+        r: 16 + rnd() * 110,
+        amp: 5 + rnd() * 20,
+        speed: 0.06 + rnd() * 0.13,
+        phase: rnd() * TAU,
+        alpha: 0.025 + rnd() * 0.05,
+        ring: rnd() < 0.28
+      });
+    }
+    return out;
+  }
+
+  function drawAmbient(floaters, pal, t) {
+    if (!floaters) return;
+    ctx.save();
+    for (const f of floaters) {
+      const x = f.x + Math.sin(t * f.speed + f.phase) * f.amp;
+      const y = f.y + Math.cos(t * f.speed * 0.7 + f.phase * 1.3) * f.amp * 0.7;
+      ctx.globalAlpha = f.alpha * (pal.dark ? 1 : 0.8);
+      if (f.ring) {
+        ctx.strokeStyle = pal.floater;
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(x, y, f.r, 0, TAU); ctx.stroke();
+      } else {
+        ctx.fillStyle = pal.floater;
+        ctx.beginPath(); ctx.arc(x, y, f.r, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+
+  /* ------------------------------------------------------------------ */
+  /*  canvas setup                                                      */
+  /* ------------------------------------------------------------------ */
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const startBtn = document.getElementById('startBtn');
+  const winBtn = document.getElementById('winBtn');
+  const menuBtn = document.getElementById('menuBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const quitBtn = document.getElementById('quitBtn');
+
+  function fitCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.textBaseline = 'middle';
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+  }
+  fitCanvas();
+  window.addEventListener('resize', fitCanvas);
+
+  /* ------------------------------------------------------------------ */
+  /*  game state                                                        */
+  /* ------------------------------------------------------------------ */
+  const input = { left: false, right: false, jump: false, queue: false };
+
+  const game = {
+    state: 'title',
+    roomIndex: 0,
+    def: null,
+    pal: null,
+    level: null,
+    backdrop: null,
+    floaters: null,
+    player: null,
+    particles: [],
+    shake: 0,
+    roomT: 0,
+    enterT: 0,
+    runTime: 0,
+    deaths: 0,
+    dyingT: 0,
+    transition: null,
+    reveal: 0,
+    titleT: 0,
+    winT: 0,
+    newBest: false,
+    best: loadBest()
+  };
+
+  let TITLE = null;
+  let lastPlaying = false;
+  let uiAtTitle = null;
+  let uiAtWin = null;
+  let uiCanPause = null;
+  let uiCanQuit = null;
+
+  // Title and victory both sit on the bright rainbow, so their buttons use a
+  // solid dark pill with white type for dependable contrast.
+  function syncStartButton() {
+    const pal = (game.state === 'win' && game.pal) ? game.pal : TITLE.pal;
+    const root = document.documentElement.style;
+    const onRainbow = game.state === 'title' || game.state === 'win';
+    if (onRainbow) {
+      root.setProperty('--start-fg', '#ffffff');
+      root.setProperty('--start-line', 'rgba(255,255,255,0.85)');
+      root.setProperty('--start-bg', 'rgba(24,6,40,0.72)');
+    } else {
+      root.setProperty('--start-fg', pal.text);
+      root.setProperty('--start-line', pal.dark
+        ? hsl(pal.hue, 50, 85, 0.32)
+        : hsl(pal.hue, 45, 25, 0.28));
+      root.setProperty('--start-bg', pal.dark
+        ? hsl(pal.hue, 45, 6, 0.42)
+        : hsl(pal.hue, 65, 98, 0.42));
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  level construction                                                */
+  /* ------------------------------------------------------------------ */
+  function buildLevel(def) {
+    const solids = def.solids.map(s => ({ ...s, kind: 'solid' }));
+    const movers = (def.movers || []).map(m => ({
+      x: m.x, y: m.y, x0: m.x, y0: m.y,
+      w: m.w, h: m.h,
+      ax: m.ax || 0, ay: m.ay || 0,
+      period: m.period || 3.5,
+      phase: m.phase || 0,
+      t: 0, dx: 0, dy: 0,
+      kind: 'mover'
+    }));
+    const spikes = (def.spikes || []).map((s, i) => {
+      // A strip can either be auto-divided into same-size spikes, or list an
+      // explicit pattern of spike heights (1 = full, 0.5 = half size).
+      let pattern = s.pattern;
+      let count, sw, heights;
+      if (pattern && pattern.length) {
+        count = pattern.length;
+        sw = s.w / count;
+        heights = pattern.slice();
+      } else {
+        count = Math.max(1, Math.round(s.w / 26));
+        sw = s.w / count;
+        heights = new Array(count).fill(1);
+      }
+      const tallest = Math.max(...heights);
+      const hitH = 21 * tallest;
+      // A `revealNear` spike is a hidden trap: it starts invisible and inert,
+      // then appears (and becomes deadly) once the player comes within
+      // revealNear pixels. `revealTo` keeps it shown while the player is still
+      // in the area, so it doesn't flicker as they move around.
+      const revealNear = s.revealNear || 0;
+      const revealTo = s.revealTo || (revealNear + 90);
+      return {
+        ...s, index: i, count, sw, heights,
+        // Hazards tagged with a `gate` vanish once their key is collected.
+        active: true,
+        gate: s.gate || null,
+        revealNear, revealTo,
+        revealed: revealNear > 0 ? false : true,
+        revealT: 0,
+        hit: { x: s.x + 3, y: s.base - hitH, w: s.w - 6, h: hitH }
+      };
+    });
+    const keys = (def.keys || []).map((k, i) => ({
+      index: i,
+      x: k.x, y: k.y, w: 22, h: 30,
+      gate: k.gate || null,
+      collected: false,
+      t: i * 0.7
+    }));
+    const exit = { x: def.exit.x, y: def.exit.base - 68, w: 48, h: 68 };
+    exit.trigger = { x: exit.x, y: exit.y, w: W - exit.x, h: exit.h };
+    return { solids, movers, spikes, keys, exit };
+  }
+
+  function loadRoom(i) {
+    const def = ROOMS[i];
+    const pal = makePalette(def.hue, def.mode);
+    game.roomIndex = i;
+    game.def = def;
+    game.pal = pal;
+    game.level = buildLevel(def);
+    game.backdrop = makeBackdrop(pal, def.hue * 131 + i * 977, def);
+    game.floaters = makeFloaters(def.hue * 17 + i * 53);
+    game.roomT = 0;
+    game.enterT = 0;
+    game.particles = [];
+    resetPlayer();
+
+    const root = document.documentElement.style;
+    root.setProperty('--pad-fg', pal.padFg);
+    root.setProperty('--pad-line', pal.padLine);
+    root.setProperty('--pad-bg', pal.padBg);
+  }
+
+  function resetPlayer() {
+    const s = game.def.spawn;
+    game.player = {
+      x: s.x, y: s.foot - 32, w: 24, h: 32,
+      vx: 0, vy: 0,
+      onGround: false, coyote: 0, buffer: 0,
+      facing: 1, ride: null, squash: 0, dustT: 0
+    };
+    input.queue = false;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  flow                                                              */
+  /* ------------------------------------------------------------------ */
+  function startRun(startIndex = 0) {
+    Sound.init();
+    game.runTime = 0;
+    game.deaths = 0;
+    game.newBest = false;
+    game.state = 'play';
+    game.reveal = 1;
+    game.shake = 0;
+    game.transition = null;
+    input.left = input.right = input.jump = false;
+    input.queue = false;
+    loadRoom(startIndex);
+    Sound.start();
+  }
+
+  function restartRoom() {
+    if (game.state === 'title' || game.state === 'win') { startRun(0); return; }
+    if (game.state !== 'play' && game.state !== 'paused' && game.state !== 'dying') return;
+    const idx = game.roomIndex;
+    game.state = 'play';
+    game.shake = 0;
+    game.transition = null;
+    input.queue = false;
+    input.left = input.right = input.jump = false;
+    loadRoom(idx);
+    game.enterT = 0;
+    Sound.ui();
+  }
+
+  function die() {
+    if (game.state !== 'play') return;
+    const p = game.player;
+    game.state = 'dying';
+    game.dyingT = 0;
+    game.deaths++;
+    game.shake = 13;
+    input.queue = false;
+    const pal = game.pal;
+    burst(p.x + p.w / 2, p.y + p.h / 2, 28,
+      [pal.hazard, pal.player, pal.doorOuter],
+      { speed: 300, up: 110, gravity: 1000, life: 0.85, size: 3.4 });
+    Sound.death();
+  }
+
+  function respawn() {
+    game.state = 'play';
+    game.shake = 0;
+    game.particles = [];
+    game.enterT = 0;
+    resetPlayer();
+  }
+
+  function completeRoom() {
+    if (game.state !== 'play') return;
+    const last = game.roomIndex === ROOMS.length - 1;
+    const pal = game.pal;
+    burst(game.level.exit.x + game.level.exit.w / 2,
+      game.level.exit.y + game.level.exit.h * 0.55, 24,
+      [pal.doorOuter, pal.particle, pal.player],
+      { speed: 190, up: 150, gravity: 520, life: 1.0, size: 3 });
+    game.transition = { t: 0, switched: false, last, next: game.roomIndex + 1 };
+    game.state = 'transition';
+    input.queue = false;
+    Sound.exit();
+  }
+
+  function finishRun() {
+    game.state = 'win';
+    game.winT = 0;
+    game.transition = null;
+    game.newBest = game.best === null || game.runTime < game.best;
+    if (game.newBest) {
+      game.best = game.runTime;
+      saveBest(game.runTime);
+    }
+    const pal = game.pal;
+    for (let i = 0; i < 70; i++) {
+      const colors = [pal.doorOuter, pal.player, pal.particle];
+      game.particles.push({
+        x: W / 2 + (Math.random() - 0.5) * 320,
+        y: H * 0.42 + (Math.random() - 0.5) * 60,
+        vx: (Math.random() - 0.5) * 360,
+        vy: -180 - Math.random() * 320,
+        life: 1.6 + Math.random() * 1.2,
+        max: 2.8,
+        size: 2.5 + Math.random() * 3,
+        color: colors[(Math.random() * colors.length) | 0],
+        g: 320,
+        drag: 0.35,
+        shape: Math.random() < 0.65 ? 'square' : 'dot',
+        rot: Math.random() * TAU,
+        vr: (Math.random() - 0.5) * 9
+      });
+    }
+    Sound.win();
+  }
+
+  function setPaused(v) {
+    if (v && game.state === 'play') {
+      game.state = 'paused';
+      input.left = input.right = input.jump = false;
+      input.queue = false;
+      Sound.pauseMusic();
+    } else if (!v && game.state === 'paused') {
+      game.state = 'play';
+      Sound.resumeMusic();
+    }
+  }
+
+  function togglePause() {
+    if (game.state === 'play') setPaused(true);
+    else if (game.state === 'paused') setPaused(false);
+  }
+
+  function transitionAlpha(t) {
+    if (t < 0.34) return smooth(t / 0.34);
+    if (t < 0.46) return 1;
+    return 1 - smooth(Math.min(1, (t - 0.46) / 0.36));
+  }
+
+  function updateTransition(dt) {
+    const tr = game.transition;
+    if (!tr) return;
+    tr.t += dt;
+    if (!tr.switched && tr.t >= 0.4) {
+      tr.switched = true;
+      if (tr.last) { finishRun(); return; }
+      loadRoom(tr.next);
+      game.reveal = 0;
+    }
+    if (!tr.last && tr.t >= 0.86) {
+      game.state = 'play';
+      game.transition = null;
+      game.enterT = 0;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  particles                                                         */
+  /* ------------------------------------------------------------------ */
+  function burst(x, y, count, colors, opt = {}) {
+    const speed = opt.speed === undefined ? 220 : opt.speed;
+    const up = opt.up === undefined ? 80 : opt.up;
+    const gravity = opt.gravity === undefined ? 900 : opt.gravity;
+    const life = opt.life === undefined ? 0.7 : opt.life;
+    const size = opt.size === undefined ? 3 : opt.size;
+    const drag = opt.drag === undefined ? 0.7 : opt.drag;
+    const shape = opt.shape || 'dot';
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * TAU;
+      const sp = speed * (0.3 + Math.random() * 0.8);
+      const lf = life * (0.6 + Math.random() * 0.75);
+      game.particles.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp - up,
+        life: lf, max: lf,
+        size: size * (0.55 + Math.random() * 0.9),
+        color: colors[(Math.random() * colors.length) | 0],
+        g: gravity, drag, shape,
+        rot: Math.random() * TAU,
+        vr: (Math.random() - 0.5) * 12
+      });
+    }
+    if (game.particles.length > 280) game.particles.splice(0, game.particles.length - 280);
+  }
+
+  function updateParticles(dt) {
+    if (!game.particles.length) return;
+    for (const p of game.particles) {
+      p.life -= dt;
+      p.vy += p.g * dt;
+      p.vx *= Math.max(0, 1 - p.drag * dt);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.rot += p.vr * dt;
+    }
+    game.particles = game.particles.filter(p =>
+      p.life > 0 && p.y < H + 90 && p.x > -90 && p.x < W + 90);
+  }
+
+  function drawParticles() {
+    if (!game.particles.length) return;
+    for (const p of game.particles) {
+      const a = clamp(p.life / p.max, 0, 1);
+      ctx.globalAlpha = a * 0.9;
+      ctx.fillStyle = p.color;
+      if (p.shape === 'square') {
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 1.5);
+        ctx.restore();
+      } else {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (0.45 + 0.55 * a), 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  player update                                                     */
+  /* ------------------------------------------------------------------ */
+  function updateMovers(dt) {
+    const lvl = game.level;
+    for (const m of lvl.movers) {
+      const px = m.x, py = m.y;
+      m.t += dt;
+      const u = 0.5 - 0.5 * Math.cos((m.t / m.period + m.phase) * TAU);
+      m.x = m.x0 + m.ax * u;
+      m.y = m.y0 + m.ay * u;
+      m.dx = m.x - px;
+      m.dy = m.y - py;
+    }
+  }
+
+  function resolveX(p, s) {
+    if (p.vx > 0) p.x = s.x - p.w;
+    else if (p.vx < 0) p.x = s.x + s.w;
+    else if (p.x + p.w / 2 < s.x + s.w / 2) p.x = s.x - p.w;
+    else p.x = s.x + s.w;
+    p.vx = 0;
+  }
+
+  function jumpFX() {
+    const p = game.player, pal = game.pal;
+    burst(p.x + p.w / 2, p.y + p.h, 6, [pal.particle],
+      { speed: 80, up: 12, gravity: 420, life: 0.38, size: 2.2, drag: 2 });
+    Sound.jump();
+    game.shake = Math.max(game.shake, 1.2);
+  }
+
+  function landFX(impact) {
+    const p = game.player, pal = game.pal;
+    const n = Math.min(10, 4 + Math.floor(impact / 260));
+    burst(p.x + p.w / 2, p.y + p.h, n, [pal.particle, pal.solidTop],
+      { speed: 110, up: 40, gravity: 700, life: 0.42, size: 2.4, drag: 1.5 });
+    p.squash = clamp(impact / 1250, 0.25, 1);
+    Sound.land();
+    game.shake = Math.max(game.shake, clamp(impact / 420, 1, 5));
+  }
+
+  function updatePlayer(dt) {
+    const p = game.player, lvl = game.level;
+    const wasGround = p.onGround;
+
+    if (wasGround) p.coyote = COYOTE;
+    else p.coyote = Math.max(0, p.coyote - dt);
+
+    if (input.queue) { p.buffer = BUFFER; input.queue = false; }
+    else p.buffer = Math.max(0, p.buffer - dt);
+
+    updateMovers(dt);
+
+    // ride with a moving platform
+    if (p.ride) {
+      p.x += p.ride.dx;
+      p.y += p.ride.dy;
+      if (p.ride.dx !== 0 || p.ride.dy !== 0) p.onGround = true;
+    }
+
+    p.onGround = false;
+
+    // horizontal
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (dir !== 0) p.facing = dir;
+    const target = dir * RUN;
+    const accel = dir !== 0
+      ? (wasGround ? ACC_G : ACC_A)
+      : (wasGround ? FRIC_G : FRIC_A);
+    if (p.vx < target) p.vx = Math.min(target, p.vx + accel * dt);
+    else if (p.vx > target) p.vx = Math.max(target, p.vx - accel * dt);
+
+    // jump
+    if (p.buffer > 0 && p.coyote > 0) {
+      p.vy = -JUMP_V;
+      p.buffer = 0;
+      p.coyote = 0;
+      p.onGround = false;
+      p.ride = null;
+      jumpFX();
+    }
+
+    // gravity (short-hop when jump released early)
+    const gMul = (p.vy < 0 && !input.jump) ? 2.05 : 1;
+    p.vy = Math.min(MAX_FALL, p.vy + GRAV * gMul * dt);
+
+    // move x
+    p.x += p.vx * dt;
+    if (p.x < 0) { p.x = 0; p.vx = 0; }
+    if (p.x + p.w > W) { p.x = W - p.w; p.vx = 0; }
+    for (const s of lvl.solids) if (aabb(p, s)) resolveX(p, s);
+
+    // move y
+    p.y += p.vy * dt;
+    for (const s of lvl.solids) {
+      if (!aabb(p, s)) continue;
+      if (p.vy > 0) {
+        const impact = p.vy;
+        p.y = s.y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+        if (impact > 400 && !wasGround) landFX(impact);
+      } else if (p.vy < 0) {
+        p.y = s.y + s.h;
+        p.vy = 0;
+      } else {
+        p.y = s.y - p.h;
+        p.onGround = true;
+      }
+    }
+    // moving platforms are one-way: you land on top, never clip a side
+    for (const m of lvl.movers) {
+      const horiz = p.x + p.w > m.x + 1 && p.x < m.x + m.w - 1;
+      if (!horiz || p.vy < 0) continue;
+      const feet = p.y + p.h;
+      const prevFeet = feet - p.vy * dt;
+      if (feet >= m.y - 1 && feet <= m.y + 16 && prevFeet <= m.y + 16) {
+        const impact = p.vy;
+        p.y = m.y - p.h;
+        p.vy = 0;
+        p.onGround = true;
+        p.ride = m;
+        if (impact > 400 && !wasGround) landFX(impact);
+      }
+    }
+
+    // ground bookkeeping + ride detection
+    if (p.onGround) {
+      p.coyote = COYOTE;
+      let ride = null;
+      for (const m of lvl.movers) {
+        if (p.x + p.w > m.x + 1 && p.x < m.x + m.w - 1 &&
+            Math.abs((p.y + p.h) - m.y) < 2.5) {
+          ride = m;
+          break;
+        }
+      }
+      p.ride = ride;
+    } else {
+      p.ride = null;
+    }
+
+    // cosmetic squash + footsteps
+    p.squash = Math.max(0, p.squash - dt * 5.5);
+    if (p.onGround && Math.abs(p.vx) > 190) {
+      p.dustT -= dt;
+      if (p.dustT <= 0) {
+        p.dustT = 0.16;
+        const pal = game.pal;
+        game.particles.push({
+          x: p.x + p.w / 2 - p.facing * 8,
+          y: p.y + p.h - 2,
+          vx: -p.facing * (20 + Math.random() * 35),
+          vy: -15 - Math.random() * 25,
+          life: 0.32, max: 0.32,
+          size: 1.8 + Math.random() * 1.4,
+          color: pal.particle, g: 380, drag: 2,
+          shape: 'dot', rot: 0, vr: 0
+        });
+      }
+    } else {
+      p.dustT = 0;
+    }
+
+    // hazards + goal
+    const hit = { x: p.x + 4, y: p.y + 5, w: p.w - 8, h: p.h - 5 };
+
+    // keys: collecting one removes every spike tagged with the same gate
+    for (const k of lvl.keys) {
+      if (k.collected) continue;
+      if (aabb(hit, k)) collectKey(k);
+    }
+
+    for (const sp of lvl.spikes) {
+      if (!sp.active) continue;
+      if (sp.revealNear) updateSpikeReveal(sp);
+      // A hidden spike is inert until it has actually appeared.
+      if (!sp.revealed) continue;
+      if (aabb(hit, sp.hit)) { die(); return; }
+    }
+    if (p.y > H + 90) { die(); return; }
+    if (aabb(hit, lvl.exit.trigger)) completeRoom();
+  }
+
+  // Hidden trap spikes: reveal when the player gets close, stay shown while
+  // they are nearby, and fade in smoothly so the appearance reads clearly.
+  function updateSpikeReveal(sp) {
+    const p = game.player;
+    // Measure to the NEAREST POINT of the strip, not its centre - otherwise a
+    // player standing on top of a wide strip reads as "far" again once they
+    // pass the middle, and the trap flickers in and out.
+    const pxL = p.x, pxR = p.x + p.w;
+    const dx = Math.max(0, Math.max(sp.x - pxR, pxL - (sp.x + sp.w)));
+    // Corridor test: only a player at roughly the strip's own height can see it.
+    // Someone walking the lower route (well below) leaves the trap hidden, so
+    // the reveal tracks "am I about to walk into this", not raw proximity.
+    const dyFeet = Math.abs((p.y + p.h) - sp.base);
+    // A player more than 60px below/above the strip is on the other route:
+    // treat them as far away regardless of how close they are horizontally.
+    const near = dyFeet <= 60 ? dx : Infinity;
+    // Hysteresis: reveal closer than revealNear, only hide once well clear.
+    if (!sp.revealed && near <= sp.revealNear) sp.revealed = true;
+    else if (sp.revealed && near > sp.revealTo) sp.revealed = false;
+    const target = sp.revealed ? 1 : 0;
+    const rate = sp.revealed ? 9 : 5;
+    sp.revealT += (target - sp.revealT) * Math.min(1, rate * (1 / 120));
+  }
+
+  function collectKey(k) {
+    k.collected = true;
+    const pal = game.pal;
+    burst(k.x + k.w / 2, k.y + k.h / 2, 22,
+      [pal.doorOuter, pal.player, pal.particle],
+      { speed: 200, up: 130, gravity: 700, life: 0.8, size: 3 });
+    // Clear the gated hazards.
+    for (const sp of game.level.spikes) {
+      if (sp.gate && sp.gate === k.gate && sp.active) {
+        sp.active = false;
+        burst(sp.x + sp.w / 2, sp.base - 14, 18,
+          [pal.hazard, pal.particle],
+          { speed: 230, up: 150, gravity: 900, life: 0.75, size: 3, shape: 'square' });
+      }
+    }
+    game.shake = Math.max(game.shake, 6);
+    Sound.key();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  drawing — world                                                   */
+  /* ------------------------------------------------------------------ */
+  function drawSolid(s, pal, isMover) {
+    const fill = isMover ? pal.mover : pal.solid;
+    const top = isMover ? pal.moverTop : pal.solidTop;
+    const r = Math.min(6, s.w / 2, s.h / 2);
+
+    ctx.fillStyle = fill;
+    roundRectPath(s.x, s.y, s.w, s.h, r);
+    ctx.fill();
+
+    ctx.fillStyle = top;
+    roundRectPath(s.x + 1, s.y + 1, s.w - 2, Math.min(4, s.h - 2), 2);
+    ctx.fill();
+
+    ctx.strokeStyle = pal.solidEdge;
+    ctx.lineWidth = 1;
+    roundRectPath(s.x + 0.5, s.y + 0.5, s.w - 1, s.h - 1, Math.max(0, r - 0.5));
+    ctx.stroke();
+
+    if (isMover) {
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = top;
+      ctx.beginPath(); ctx.arc(s.x + 10, s.y + s.h / 2, 1.7, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(s.x + s.w - 10, s.y + s.h / 2, 1.7, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function drawSpikes(sp, pal, alpha) {
+    ctx.save();
+    if (alpha !== undefined) ctx.globalAlpha = alpha;
+    for (let i = 0; i < sp.count; i++) {
+      const x = sp.x + i * sp.sw;
+      const apexX = x + sp.sw / 2;
+      const scale = sp.heights ? sp.heights[i] : 1;
+      const h = 26 * scale;
+      ctx.beginPath();
+      ctx.moveTo(x + 0.6, sp.base);
+      ctx.lineTo(apexX, sp.base - h);
+      ctx.lineTo(x + sp.sw - 0.6, sp.base);
+      ctx.closePath();
+      ctx.fillStyle = pal.hazard;
+      ctx.fill();
+      ctx.strokeStyle = pal.hazardEdge;
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
+    ctx.fillStyle = pal.hazardEdge;
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(sp.x, sp.base - 1.5, sp.w, 2);
+    ctx.restore();
+  }
+
+  function drawKey(k, pal) {
+    const bob = Math.sin(game.roomT * 2.6 + k.index * 0.9) * 4;
+    const cx = k.x + k.w / 2;
+    const cy = k.y + k.h / 2 + bob;
+    const pulse = 0.5 + 0.5 * Math.sin(game.roomT * 3.4 + k.index);
+
+    // halo so the key reads against any palette
+    const R = 44 + pulse * 8;
+    const g = ctx.createRadialGradient(cx, cy, 1, cx, cy, R);
+    g.addColorStop(0, pal.doorGlow);
+    g.addColorStop(1, hsl(pal.hue, 60, 50, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.sin(game.roomT * 1.5 + k.index) * 0.12);
+
+    // bow (ring) + shaft + teeth
+    ctx.strokeStyle = pal.doorOuter;
+    ctx.fillStyle = pal.doorOuter;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(0, -7, 5.4, 0, TAU);
+    ctx.stroke();
+
+    ctx.fillRect(-1.9, -2, 3.8, 15);
+    ctx.fillRect(0, 7, 6.5, 3.2);
+    ctx.fillRect(0, 11.5, 4.6, 3.2);
+
+    // inner glint
+    ctx.globalAlpha = 0.5 + pulse * 0.5;
+    ctx.strokeStyle = pal.player;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(0, -7, 5.4, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDoorGlow(d, pal) {
+    const cx = d.x + d.w / 2, cy = d.y + d.h * 0.55;
+    const pulse = 0.5 + 0.5 * Math.sin(game.roomT * 3.2);
+    const R = 118 + pulse * 18;
+    const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, R);
+    g.addColorStop(0, pal.doorGlow);
+    g.addColorStop(1, hsl(pal.hue, 60, 50, 0));
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+  }
+
+  function drawDoor(d, pal) {
+    const pulse = 0.5 + 0.5 * Math.sin(game.roomT * 4);
+
+    ctx.fillStyle = pal.doorOuter;
+    archPath(d.x, d.y, d.w, d.h);
+    ctx.fill();
+
+    const ix = d.x + 7, iy = d.y + 8, iw = d.w - 14, ih = d.h - 8;
+    ctx.fillStyle = pal.doorInner;
+    archPath(ix, iy, iw, ih);
+    ctx.fill();
+
+    const gg = ctx.createRadialGradient(
+      ix + iw / 2, iy + ih - 2, 1,
+      ix + iw / 2, iy + ih - 2, iw * 0.95
+    );
+    gg.addColorStop(0, pal.doorGlow);
+    gg.addColorStop(1, hsl(pal.hue, 60, 50, 0));
+    ctx.fillStyle = gg;
+    archPath(ix, iy, iw, ih);
+    ctx.fill();
+
+    ctx.strokeStyle = pal.solidEdge;
+    ctx.lineWidth = 1;
+    archPath(d.x + 0.5, d.y + 0.5, d.w - 1, d.h - 1);
+    ctx.stroke();
+
+    ctx.globalAlpha = 0.75 + pulse * 0.25;
+    ctx.fillStyle = pal.doorOuter;
+    ctx.beginPath();
+    ctx.arc(d.x + d.w / 2, d.y + d.h - 17, 2.1 + pulse * 1.6, 0, TAU);
+    ctx.fill();
+    ctx.globalAlpha = 1;
+
+    ctx.fillStyle = pal.doorOuter;
+    ctx.globalAlpha = 0.5;
+    ctx.fillRect(d.x - 6, d.y + d.h - 3, d.w + 12, 2);
+    ctx.globalAlpha = 1;
+  }
+
+  function drawShadow(p, pal) {
+    const cx = p.x + p.w / 2;
+    const feet = p.y + p.h;
+    const lvl = game.level;
+    let best = Infinity;
+    for (const s of lvl.solids) {
+      if (cx > s.x - 2 && cx < s.x + s.w + 2 && s.y >= feet - 3 && s.y < best) best = s.y;
+    }
+    for (const m of lvl.movers) {
+      if (cx > m.x - 2 && cx < m.x + m.w + 2 && m.y >= feet - 3 && m.y < best) best = m.y;
+    }
+    if (best === Infinity) return;
+    const dist = best - feet;
+    if (dist > 260) return;
+    const k = 1 - clamp(dist / 260, 0, 1);
+    ctx.save();
+    ctx.globalAlpha = 0.06 + 0.3 * k;
+    ctx.fillStyle = pal.shadow;
+    ctx.beginPath();
+    ctx.ellipse(cx, best + 3, 14 * (0.45 + 0.55 * k), 3.6 * (0.4 + 0.6 * k), 0, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPlayer(pal) {
+    const p = game.player;
+    if (!p) return;
+    let alpha = 1;
+    if (game.state === 'dying') {
+      alpha = 1 - smooth((game.dyingT - 0.06) / 0.34);
+      if (alpha <= 0) return;
+    }
+    drawShadow(p, pal);
+
+    const feet = p.y + p.h;
+    const cx = p.x + p.w / 2;
+    let sx = 1, sy = 1;
+    if (p.onGround) {
+      sx = 1 + 0.26 * p.squash;
+      sy = 1 - 0.24 * p.squash;
+    } else {
+      const st = clamp(-p.vy / 5600, -0.09, 0.14);
+      sy = 1 + st;
+      sx = 1 - st * 0.7;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, feet);
+    ctx.rotate(clamp(p.vx / RUN, -1, 1) * 0.045);
+    ctx.scale(sx, sy);
+
+    roundRectPath(-12, -32, 24, 32, 9);
+    ctx.fillStyle = pal.player;
+    ctx.fill();
+    ctx.strokeStyle = pal.playerOutline;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    const blink = (game.roomT % 3.8) < 0.11;
+    const ex = p.facing * 2;
+    ctx.fillStyle = pal.eye;
+    const eh = blink ? 1.6 : 4.4;
+    roundRectPath(-6 + ex, -23, 3.6, eh, 1.7);
+    ctx.fill();
+    roundRectPath(2.4 + ex, -23, 3.6, eh, 1.7);
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawRoomWorld() {
+    const pal = game.pal, lvl = game.level;
+    ctx.drawImage(game.backdrop, 0, 0, W, H);
+    drawAmbient(game.floaters, pal, game.roomT);
+
+    drawDoorGlow(lvl.exit, pal);
+
+    for (const s of lvl.solids) drawSolid(s, pal, false);
+    for (const m of lvl.movers) drawSolid(m, pal, true);
+    for (const sp of lvl.spikes) {
+      if (!sp.active) continue;
+      if (sp.revealNear) {
+        // hidden trap: fade in as it appears, with a red-ish warning halo
+        if (sp.revealT <= 0.01) continue;
+        const a = clamp(sp.revealT, 0, 1);
+        const cx = sp.x + sp.w / 2, cy = sp.base - 12;
+        const R = 90 * a;
+        const g = ctx.createRadialGradient(cx, cy, 2, cx, cy, R);
+        g.addColorStop(0, hsl(pal.hue, 90, 55, 0.30 * a));
+        g.addColorStop(1, hsl(pal.hue, 90, 55, 0));
+        ctx.fillStyle = g;
+        ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
+        drawSpikes(sp, pal, a);
+      } else {
+        drawSpikes(sp, pal);
+      }
+    }
+    for (const k of lvl.keys) if (!k.collected) drawKey(k, pal);
+    drawDoor(lvl.exit, pal);
+    drawPlayer(pal);
+    drawParticles();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  drawing — UI                                                      */
+  /* ------------------------------------------------------------------ */
+  function drawHUD() {
+    const pal = game.pal, def = game.def;
+    ctx.save();
+
+    // The playing background is light mint, so the HUD is black with a soft
+    // white halo to keep it readable everywhere.
+    const INK = '#0b0f0d';
+    ctx.shadowColor = 'rgba(255,255,255,0.65)';
+    ctx.shadowBlur = 5;
+    ctx.shadowOffsetY = 0;
+
+    // room number
+    ctx.textAlign = 'left';
+    ctx.fillStyle = INK;
+    ctx.globalAlpha = 1;
+    ctx.font = `700 17px ${MONO}`;
+    ctx.fillText(pad2(game.roomIndex + 1), 32, 34);
+    ctx.globalAlpha = 0.62;
+    ctx.font = `500 12px ${MONO}`;
+    const numW = ctx.measureText('00').width;
+    ctx.fillText('/ ' + pad2(ROOMS.length), 32 + numW + 7, 35);
+
+    ctx.globalAlpha = 0.78;
+    ctx.font = `600 10px ${SANS}`;
+    textSpaced(def.name.toUpperCase(), 32, 55, 2.2, 'left');
+
+    // progress ticks
+    const n = ROOMS.length;
+    const tw = 7, gap = 6;
+    const total = n * tw + (n - 1) * gap;
+    const x0 = W / 2 - total / 2;
+    for (let i = 0; i < n; i++) {
+      const active = i === game.roomIndex;
+      ctx.globalAlpha = active ? 0.95 : i < game.roomIndex ? 0.5 : 0.22;
+      ctx.fillStyle = INK;
+      roundRectPath(x0 + i * (tw + gap), 32, active ? tw : tw, active ? 4 : 2.5, 1.5);
+      ctx.fill();
+    }
+
+    // time + deaths
+    ctx.textAlign = 'right';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = INK;
+    ctx.font = `600 17px ${MONO}`;
+    ctx.fillText(fmtTime(game.runTime), W - 32, 34);
+
+    ctx.globalAlpha = 0.7;
+    ctx.font = `600 10px ${SANS}`;
+    textSpaced('DEATHS ' + game.deaths, W - 32, 55, 1.8, 'right');
+
+    if (Sound.muted) {
+      ctx.globalAlpha = 0.55;
+      ctx.font = `600 9px ${SANS}`;
+      textSpaced('MUTED', W - 32, 72, 1.8, 'right');
+    }
+
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    ctx.restore();
+  }
+
+  function drawHint() {
+    const pal = game.pal, def = game.def;
+    // Only the opening rooms coach the controls; from room 4 on, the level
+    // itself is the instruction.
+    if (game.roomIndex > 2) return;
+    const t = game.enterT;
+    const a = clamp(Math.min(t / 0.45, (6.2 - t) / 0.8), 0, 1) * 0.55;
+    if (a <= 0) return;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.fillStyle = pal.text;
+    ctx.font = `600 10px ${SANS}`;
+    const hint = (game.roomIndex === 0 && TOUCH)
+      ? 'TAP ◀ ▶ TO MOVE  ·  TAP ↑ TO JUMP'
+      : def.hint;
+    textSpaced(hint, W / 2, H - 30, 1.7, 'center');
+    ctx.restore();
+  }
+
+  function drawPause() {
+    const pal = game.pal;
+    ctx.save();
+    ctx.fillStyle = pal.bg1;
+    ctx.globalAlpha = 0.82;
+    ctx.fillRect(0, 0, W, H);
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = pal.text;
+    ctx.textAlign = 'center';
+
+    ctx.globalAlpha = 0.5;
+    ctx.font = `600 10px ${SANS}`;
+    textSpaced(`ROOM ${pad2(game.roomIndex + 1)} · ${game.def.name.toUpperCase()}`, W / 2, H / 2 - 100, 2.4, 'center');
+
+    ctx.globalAlpha = 1;
+    ctx.font = `800 46px ${SANS}`;
+    textSpaced('PAUSED', W / 2, H / 2 - 42, 7, 'center');
+
+    ctx.globalAlpha = 0.55;
+    ctx.font = `600 11px ${SANS}`;
+    textSpaced('PAUSE BUTTON OR ESC  TO RESUME', W / 2, H / 2 + 28, 2, 'center');
+    ctx.globalAlpha = 0.35;
+    ctx.font = `600 10px ${SANS}`;
+    textSpaced('R  RESTART ROOM     ·     M  ' + (Sound.muted ? 'UNMUTE' : 'MUTE'), W / 2, H / 2 + 54, 1.6, 'center');
+
+    ctx.fillStyle = pal.doorOuter;
+    ctx.globalAlpha = 0.6;
+    ctx.fillRect(W / 2 - 26, H / 2 + 2, 52, 2);
+    ctx.restore();
+  }
+
+  function drawTitle() {
+    const pal = TITLE.pal, t = game.titleT;
+    ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
+
+    ctx.save();
+    ctx.textAlign = 'center';
+
+    // The title keeps the white treatment with a soft dark shadow.
+    ctx.shadowColor = 'rgba(30,0,45,0.55)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 3;
+    ctx.fillStyle = '#fdfbff';
+    ctx.globalAlpha = 1;
+    ctx.font = `800 92px ${SANS}`;
+    textSpaced('RAINBOW ROOMS', W / 2, 194, 4, 'center');
+
+    // Everything else on the rainbow is black, with a light halo so it stays
+    // crisp over the darker parts of the sweep.
+    ctx.shadowColor = 'rgba(255,255,255,0.55)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#000000';
+
+    ctx.globalAlpha = 0.85;
+    ctx.fillRect(W / 2 - 28, 247, 56, 2);
+
+    // How many rooms there are, in black, between the title and the PLAY button.
+    ctx.globalAlpha = 1;
+    ctx.font = `700 13px ${SANS}`;
+    textSpaced(ROOMS.length + ' ROOMS', W / 2, 280, 3.2, 'center');
+
+    if (game.best !== null) {
+      ctx.globalAlpha = 1;
+      ctx.font = `700 11px ${MONO}`;
+      textSpaced('BEST  ' + fmtTime(game.best), W / 2, 308, 1.6, 'center');
+    }
+
+    ctx.globalAlpha = 1;
+    ctx.font = `700 10px ${SANS}`;
+    textSpaced(
+      TOUCH
+        ? 'TAP ◀ ▶ TO MOVE  ·  TAP ↑ TO JUMP'
+        : '← → / A D  MOVE      SPACE / W  JUMP      R  RESTART ROOM      M  MUTE',
+      W / 2, 404, 1.4, 'center');
+
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    ctx.restore();
+  }
+
+  function drawWin() {
+    const pal = game.pal;
+    ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
+
+    const whiteout = 1 - smooth(clamp(game.winT / 0.5, 0, 1));
+    if (whiteout > 0) {
+      ctx.save();
+      ctx.globalAlpha = whiteout;
+      ctx.fillStyle = '#0a0612';
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+    }
+
+    drawParticles();
+
+    const reveal = smooth(clamp((game.winT - 0.1) / 0.55, 0, 1));
+    ctx.save();
+    ctx.globalAlpha = reveal;
+    ctx.textAlign = 'center';
+    // All victory text is black on the rainbow, with a light halo for contrast.
+    ctx.shadowColor = 'rgba(255,255,255,0.55)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 0;
+    ctx.fillStyle = '#000000';
+
+    ctx.globalAlpha = reveal * 0.72;
+    ctx.font = `700 10px ${SANS}`;
+    textSpaced('RUN COMPLETE', W / 2, 108, 3.2, 'center');
+
+    ctx.globalAlpha = reveal;
+    ctx.font = `800 63px ${SANS}`;
+    textSpaced('ALL CLEAR', W / 2, 178, 7, 'center');
+
+    ctx.globalAlpha = reveal * 0.75;
+    ctx.font = `600 12px ${SANS}`;
+    textSpaced('ONE COLOUR EACH · ONE HUE EVERY FIVE ROOMS', W / 2, 216, 1.8, 'center');
+
+    const stats = [
+      ['TIME', fmtTime(game.runTime)],
+      ['DEATHS', String(game.deaths)],
+      ['BEST', game.best !== null ? fmtTime(game.best) : '—']
+    ];
+    const xs = [W / 2 - 176, W / 2, W / 2 + 176];
+    stats.forEach((s, i) => {
+      ctx.globalAlpha = reveal * (i === 2 && game.newBest ? 0.95 : 0.38);
+      ctx.fillStyle = '#000000';
+      ctx.font = `600 9px ${SANS}`;
+      textSpaced(s[0], xs[i], 258, 2.2, 'center');
+      ctx.globalAlpha = reveal * 0.92;
+      ctx.font = `600 24px ${MONO}`;
+      ctx.fillText(s[1], xs[i], 284);
+    });
+
+    if (game.newBest) {
+      ctx.globalAlpha = reveal;
+      ctx.fillStyle = '#000000';
+      ctx.font = `800 9px ${SANS}`;
+      textSpaced('NEW BEST', W / 2, 312, 2.6, 'center');
+    }
+
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  update                                                            */
+  /* ------------------------------------------------------------------ */
+  function update(dt) {
+    if (game.state === 'paused') return;
+
+    if (game.reveal > 0) game.reveal = Math.max(0, game.reveal - dt * 2.3);
+    if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 30);
+    updateParticles(dt);
+
+    switch (game.state) {
+      case 'title':
+        game.titleT += dt;
+        break;
+      case 'play':
+        game.runTime += dt;
+        game.roomT += dt;
+        game.enterT += dt;
+        updatePlayer(dt);
+        break;
+      case 'dying':
+        game.dyingT += dt;
+        game.roomT += dt;
+        if (game.dyingT > 0.72) respawn();
+        break;
+      case 'transition':
+        game.roomT += dt;
+        updateTransition(dt);
+        break;
+      case 'win':
+        game.winT += dt;
+        game.roomT += dt;
+        break;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  draw                                                              */
+  /* ------------------------------------------------------------------ */
+  function draw() {
+    if (game.state === 'title') { drawTitle(); return; }
+    if (game.state === 'win') { drawWin(); return; }
+
+    ctx.save();
+    if (game.shake > 0.2) {
+      ctx.translate(
+        (Math.random() * 2 - 1) * game.shake,
+        (Math.random() * 2 - 1) * game.shake
+      );
+    }
+    if (game.level) drawRoomWorld();
+    ctx.restore();
+
+    if (game.state === 'play' || game.state === 'dying' || game.state === 'paused') {
+      drawHUD();
+      drawHint();
+    }
+
+    if (game.state === 'paused') drawPause();
+
+    if (game.state === 'transition' && game.transition) {
+      ctx.globalAlpha = transitionAlpha(game.transition.t);
+      ctx.fillStyle = game.pal.bg1;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    } else if (game.reveal > 0) {
+      ctx.globalAlpha = game.reveal;
+      ctx.fillStyle = game.pal.bg1;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  input                                                             */
+  /* ------------------------------------------------------------------ */
+  function beginAudio() {
+    Sound.init();
+    Sound.startMusic();
+  }
+
+  function primaryAction() {
+    Sound.init();
+    if (game.state === 'title' || game.state === 'win') {
+      startRun(0);
+    } else if (game.state === 'paused') {
+      input.queue = false;
+      input.jump = false;
+      setPaused(false);
+    }
+  }
+
+  // The only way to start a run: click / tap the Play button.
+  startBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'title') primaryAction();
+  });
+  startBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  // Victory screen: try again, or return to the main menu.
+  winBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'win') startRun(0);
+  });
+  winBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  menuBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'win') goToTitle();
+  });
+  menuBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  // In-game quit: leave the run and go back to the main menu.
+  quitBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'play' || game.state === 'paused' || game.state === 'dying') {
+      goToTitle();
+    }
+  });
+  quitBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  // In-game pause control, top right. Clicking it while paused resumes.
+  pauseBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    Sound.init();
+    if (game.state === 'play') setPaused(true);
+    else if (game.state === 'paused') setPaused(false);
+  });
+  pauseBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  function goToTitle() {
+    Sound.init();
+    Sound.ui();
+    game.state = 'title';
+    game.titleT = 0;
+    game.transition = null;
+    game.reveal = 1;
+    input.left = input.right = input.jump = false;
+    input.queue = false;
+  }
+
+  window.addEventListener('keydown', e => {
+    const code = e.code;
+    if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
+    if (e.repeat) return;
+    beginAudio();
+
+    switch (code) {
+      case 'ArrowLeft': case 'KeyA':
+        input.left = true; break;
+      case 'ArrowRight': case 'KeyD':
+        input.right = true; break;
+      case 'Space': case 'ArrowUp': case 'KeyW':
+        input.jump = true;
+        if (game.state === 'play') input.queue = true;
+        break;
+      case 'Enter':
+        if (game.state === 'paused') primaryAction();
+        break;
+      case 'Escape': case 'KeyP':
+        togglePause(); break;
+      case 'KeyR':
+        restartRoom(); break;
+      case 'KeyM':
+        toggleMute(); break;
+    }
+  });
+
+  window.addEventListener('keyup', e => {
+    switch (e.code) {
+      case 'ArrowLeft': case 'KeyA':
+        input.left = false; break;
+      case 'ArrowRight': case 'KeyD':
+        input.right = false; break;
+      case 'Space': case 'ArrowUp': case 'KeyW':
+        input.jump = false; break;
+    }
+  });
+
+  function clearInput() {
+    input.left = input.right = input.jump = false;
+    input.queue = false;
+  }
+
+  window.addEventListener('blur', () => {
+    clearInput();
+    if (game.state === 'play') setPaused(true);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      clearInput();
+      if (game.state === 'play') setPaused(true);
+    }
+  });
+
+  window.addEventListener('pointerdown', beginAudio, { once: false });
+
+  canvas.addEventListener('pointerdown', e => {
+    if (game.state === 'paused') {
+      e.preventDefault();
+      primaryAction();
+    }
+  });
+
+  function bindHold(el, on) {
+    el.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      Sound.init();
+      try { el.setPointerCapture(e.pointerId); } catch (err) {}
+      el.classList.add('active');
+      on(true);
+    });
+    const release = e => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.classList.remove('active');
+      on(false);
+    };
+    el.addEventListener('pointerup', release);
+    el.addEventListener('pointercancel', release);
+    el.addEventListener('lostpointercapture', () => { el.classList.remove('active'); on(false); });
+    el.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  bindHold(document.getElementById('btnL'), v => { input.left = v; });
+  bindHold(document.getElementById('btnR'), v => { input.right = v; });
+  bindHold(document.getElementById('btnJ'), v => {
+    input.jump = v;
+    if (v) input.queue = true;
+  });
+
+  /* ------------------------------------------------------------------ */
+  /*  boot                                                              */
+  /* ------------------------------------------------------------------ */
+  TITLE = {
+    pal: makePalette(248, 'deep'),
+    backdrop: null,
+    floaters: null
+  };
+  TITLE.backdrop = makeRainbowBackdrop(424242);
+  TITLE.floaters = makeFloaters(4242);
+
+  let lastTime = 0;
+  let acc = 0;
+  const STEP = 1 / 120;
+
+  function loop(now) {
+    if (!lastTime) lastTime = now;
+    let dt = (now - lastTime) / 1000;
+    lastTime = now;
+    if (!Number.isFinite(dt) || dt < 0) dt = 0;
+    if (dt > 0.1) dt = 0.1;
+
+    acc += dt;
+    let steps = 0;
+    while (acc >= STEP && steps < 12) {
+      update(STEP);
+      acc -= STEP;
+      steps++;
+    }
+    if (steps === 12) acc = 0;
+
+    draw();
+
+    const playingNow = game.state === 'play';
+    if (playingNow !== lastPlaying) {
+      lastPlaying = playingNow;
+      document.body.classList.toggle('playing', playingNow);
+    }
+
+    // Buttons are the only way through the game's screens, so each is shown
+    // exactly when it applies:
+    //   title   -> Play
+    //   play    -> pause control (top right)
+    //   paused  -> pause control, to resume
+    //   win     -> Try Again + Back to Main Menu
+    const atTitle = game.state === 'title';
+    const atWin = game.state === 'win';
+    const canPause = game.state === 'play' || game.state === 'paused';
+    // Quit shows whenever a run is in progress (including while dying/paused).
+    const canQuit = canPause || game.state === 'dying';
+    if (atTitle !== uiAtTitle || atWin !== uiAtWin || canPause !== uiCanPause) {
+      uiAtTitle = atTitle;
+      uiAtWin = atWin;
+      uiCanPause = canPause;
+      startBtn.classList.toggle('shown', atTitle);
+      winBtn.classList.toggle('shown', atWin);
+      menuBtn.classList.toggle('shown', atWin);
+      pauseBtn.classList.toggle('shown', canPause);
+      syncStartButton();
+    }
+    if (canQuit !== uiCanQuit) {
+      uiCanQuit = canQuit;
+      quitBtn.classList.toggle('shown', canQuit);
+    }
+
+    requestAnimationFrame(loop);
+  }
+
+  const qs = new URLSearchParams(location.search);
+  const startParam = qs.get('room');
+  if (startParam !== null) {
+    const n = clamp(parseInt(startParam, 10) || 0, 0, ROOMS.length - 1);
+    startRun(n);
+  }
+
+  if (qs.has('debug')) {
+    window.__MONO = {
+      game, input, ROOMS, Sound,
+      startRun, loadRoom, resetPlayer, die, completeRoom, finishRun,
+      teleport(x, footY) {
+        const p = game.player;
+        p.x = x; p.y = footY - p.h; p.vx = 0; p.vy = 0; p.onGround = false; p.ride = null;
+      },
+      setInput(obj) { Object.assign(input, obj); }
+    };
+  }
+
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
