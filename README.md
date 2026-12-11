@@ -2,9 +2,11 @@
 
 A tiny platformer built around one rule: **every room is one colour.**
 
-Thirty-five short, single-screen rooms, arranged in colour chapters of five. The difficulty climbs every room: wider gaps, narrower platforms, faster rides, more spikes — ending in a block-and-spike minimaze, a precision room built around light tap-jumps, narrow floating ledges, and a final spike-jump run.
+Thirty-five short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple and pink. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
 
 No build step, no dependencies, no image or audio assets — everything lives in `index.html`.
+
+Play it online: **https://roboash.github.io/rainbow-rooms/**
 
 ## Run it
 
@@ -36,19 +38,17 @@ Touch: `←` / `→` pads on the left, jump pad on the right.
 
 Rooms are coloured in blocks of five:
 
-- **1–5 — red**
-- **6–10 — orange**
-- **11–15 — yellow**
-- **16–20 — green** (Mint, Fern, Neon, Limewire, Eucalyptus)
-- **21–25 — blue** (Turquoise, Sky, Abyss, Ocean, Cerulean)
-- **26–30 — purple** (Amethyst, Dark Purple, Plum, Lilac, Lavender)
-- **31–35 — pink** (Watermelon Pink, Light Pink, Dark Pink, Hot Pink, Rose)
-- 26–30 — blue
-- 31–35 — violet
-- 36–40 — magenta
-- then the chapters repeat.
+| Rooms | Chapter | Rooms in it |
+| --- | --- | --- |
+| 1–5 | red | Dawn, Vermillion, Scarlet, Ember, Rust |
+| 6–10 | orange | Amber, Marigold, Copper, Tangerine, Ochre |
+| 11–15 | yellow | Honeycomb, Goldthread, Gilded, Sunspill, Sunflower |
+| 16–20 | green | Mint, Fern, Neon, Limewire, Eucalyptus |
+| 21–25 | blue | Turquoise, Sky, Abyss, Ocean, Cerulean |
+| 26–30 | purple | Amethyst, Dark Purple, Plum, Lilac, Lavender |
+| 31–35 | pink | Watermelon Pink, Light Pink, Dark Pink, Hot Pink, Rose |
 
-Every room is still monochrome, but each five-room chapter shares a hue family. The hue shifts slightly within a chapter, and rooms alternate deep/pale palettes so they stay visually distinct. Rooms 11–15 are the yellow chapter and 16–20 are the green chapter.
+Every room is monochrome — one hue drives the background, geometry, hazards, player, door and HUD. Each five-room chapter shares a hue family, but the hue shifts within the chapter and rooms alternate deep/pale palettes, so no two rooms read alike. Some rooms are also pinned to a hand-picked hue so the colour matches the room's name exactly (for example Ochre at hue 36, and every pink at its true pink hue).
 
 ## The rooms
 
@@ -90,9 +90,9 @@ Every room is still monochrome, but each five-room chapter shares a hue family. 
 | 34 | Hot Pink | Hot Pink | 34/35 | Low ceilings with hanging spikes between ground spikes |
 | 35 | Rose | Rose | 35/35 | The finale: pillar, hidden trap, corridor and spike |
 
-### Honeycomb minimaze — rebalanced
+### Honeycomb minimaze (room 11)
 
-The minimaze is now forgiving. Every landing platform is wide, the route hint is **UP · OVER · UNDER**, and the final tunnel is tall enough for a normal run-jump over the last spike:
+The minimaze is deliberately forgiving. Every landing platform is wide, the route hint is **UP · OVER · UNDER**, and the final tunnel is tall enough for a normal run-jump over the last spike:
 
 1. Jump onto the wide low step.
 2. Climb the wall and cross the ledge.
@@ -101,7 +101,7 @@ The minimaze is now forgiving. Every landing platform is wide, the route hint is
 
 ### Goldthread precision
 
-The new final room is all about small inputs and tight landings:
+Room 12 is all about small inputs and tight landings:
 
 1. Short-hop the spike in the low tunnel.
 2. Run-jump onto the narrow platform surrounded by spikes.
@@ -156,8 +156,8 @@ Spike strips can now take an explicit `pattern` of heights (`1` = full, `0.5` = 
 
 Five rooms, five greens, each spaced ~12 degrees apart so no two read alike:
 
-- **16 Mint** — soft mint green. Steps of blocks rising over a spike.
-- **17 Fern** — deep fern green. A moving lift carries you over a black pit.
+- **16 Mint** — soft mint green. Two floating platforms, each with a spike on **both** sides, so the only safe landing is the middle.
+- **17 Fern** — deep fern green. A moving lift carries you over a dark pit.
 - **18 Neon** — fluorescent green. Three bright steps between spike strips.
 - **19 Limewire** — dayglo lime. Two block hops and two long spike strips, one with a half-size spike.
 - **20 Eucalyptus** — eucalyptus green. A moving platform, three floating steps, and a key that disarms the spiked final pillar.
@@ -170,7 +170,7 @@ Five rooms, five blues, spread from teal to deep indigo:
 
 - **21 Turquoise** — green-leaning teal-blue. A block and a spike over a broken floor.
 - **22 Sky** — pale sky blue. Three steps up to a raised door.
-- **23 Abyss** — deep indigo. Three islands with a short moving platform.
+- **23 Abyss** — deep indigo. A narrow spike-topped pillar stands between two floating pillars; clearing it takes a high jump.
 - **24 Ocean** — mid ocean blue. A moving platform across open water.
 - **25 Cerulean** — rich cerulean. A staircase of blocks between spike strips.
 
@@ -178,11 +178,35 @@ Five rooms, five blues, spread from teal to deep indigo:
 
 Five purples, spread from blue-leaning lavender to red-leaning plum:
 
-- **26 Amethyst** — gemstone violet. A moving platform over a spike pit.
-- **27 Dark Purple** — dark, saturated purple. Three steps to climb in the dark.
-- **28 Plum** — bright, red-leaning plum. Two platforms over a long pit.
-- **29 Lilac** — pale pinkish purple. Soft steps up to a raised door.
-- **30 Lavender** — pale blue-leaning violet. The final climb to a high door.
+- **26 Amethyst** — gemstone violet. Two gaps to jump and a spike sitting on the middle block.
+- **27 Dark Purple** — dark, saturated purple. Three pillars to climb, each with a spike in its middle.
+- **28 Plum** — bright, red-leaning plum. Three sideways platforms in a row, then a jump up to the raised door.
+- **29 Lilac** — pale pinkish purple. Triple spikes either side of a slab, with an upside-down spike wall hanging beneath it.
+- **30 Lavender** — pale blue-leaning violet. Four ascending pillars to climb to the top.
+
+### The pink chapter (31-35)
+
+Five pinks, the hardest chapter, running from soft ballet pink to deep rose:
+
+- **31 Watermelon Pink** — juicy red-pink. Narrow stepping blocks with a spike strip in every gap.
+- **32 Light Pink** — soft ballet pink. Floating pads over open air; overshoot and you fall.
+- **33 Dark Pink** — deep saturated pink. A wide chasm crossed by two moving platforms you must chain.
+- **34 Hot Pink** — vivid magenta-pink. Low ceilings with spikes hanging underneath, between ground spikes.
+- **35 Rose** — deep rose. The finale: a narrow pillar to high-jump, a spike corridor, a crushing ceiling and a hidden trap.
+
+### Hidden spike traps
+
+A spike can carry `revealNear` (and optionally `revealTo`) to become a trap. It is **invisible and inert** until the player comes within that distance, then it fades in — so a distant glance never kills you, and the trap only becomes deadly once it has appeared.
+
+Distance is measured to the **nearest edge** of the strip, not its centre (otherwise a player standing on a wide strip reads as "far" once they pass the middle and the trap flickers). The reveal is also **corridor-aware**: it only triggers at the strip's own height, so a player walking a lower route stays hidden from it.
+
+Room 15 uses this for a spike bed in its upper tunnel, revealed at five body widths.
+
+### Hanging spikes
+
+Any spike can be flipped with `flip: true`. It then hangs **downward** from its `base`, and its hitbox extends below that line rather than above it. Room 29 uses this for a spike wall hanging from the underside of a ceiling slab, and room 34 uses it for spikes beneath low ceilings.
+
+This is how those rooms force you to duck rather than jump: the spikes reach low enough to punish a jump but leave enough clearance to walk under.
 
 ## Background
 
@@ -198,7 +222,9 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 - Fixed 120 Hz physics step with coyote time (0.1 s), jump buffering (0.12 s), a variable-height jump, and squash/stretch on landing.
 - Collision is AABB. Moving platforms are one-way (land on top, no side clipping) and carry the player.
 - Every room palette (background, geometry, hazards, player, door, HUD) is generated from a single hue with lightness/saturation ramps. Every room is checked by sampling its rendered background: each must match its name AND be visually distinct from all other rooms (no two rooms share a similar hue at a similar brightness).
-- Room colours use the original scheme: five-room hue chapters assigned by room index in `GROUP_HUES`, with each room keeping the palette mode it declares (deep / pale, plus the special gold, sun and green modes). Room 10 is pinned to an orange hue so it matches the 6-9 orange chapter.
+- Room colours come from `GROUP_HUES` (five-room hue chapters by room index), with each room keeping the palette mode it declares (deep / pale, plus the special gold, sun, mint and green modes). The blue, purple and pink chapters are then pinned to hand-picked hues via `BLUE_CHAPTER`, `PURPLE_CHAPTER` and `PINK_CHAPTER`, and room 10 (Ochre) is pinned to orange so its colour matches its name.
+- Hazards: spike strips can have a `pattern` of heights (`1` = full, `0.5` = half), can be **flipped** to hang downward, and can be **hidden traps** that reveal at a set distance. A spike tagged with a `gate` disappears when its matching key is collected.
+- Room 23's pillar and room 30's climb are checked against the real jump envelope: the maximum rise is ~129px and a full running jump covers ~230px, so every required jump was measured in-game rather than estimated.
 - Door triggers extend to the right wall so a fast jump can't sail past one.
 - Tiny WebAudio synth for jumps, landings, deaths, doors and the victory jingle.
 - **Lo-fi background music**: a ~104 second loop (74 BPM) synthesised live in the browser — a ii-V-I-vi progression with a soft electric-piano comp, upright bass, brushed drums, swung hats and a sparse pentatonic melody. It plays continuously on every screen and loops seamlessly. No audio file is loaded.
@@ -206,7 +232,9 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 
 ## Dev shortcuts
 
-- `?room=11` — boot straight into a room (0–11).
+- `?room=11` — boot straight into a room (0–34, zero-based).
 - `?debug=1` — expose `window.__MONO` with the game state, input, teleport and room/transition helpers.
 
 `preview.png` is a montage of rooms 1, 3, 6, 9, 11 and 12.
+
+`raccoon-io.html` is an unrelated earlier prototype kept in the folder for reference; it is not part of the game.
