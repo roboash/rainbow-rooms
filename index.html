@@ -929,19 +929,22 @@
     {
       name: 'Abyss', mode: 'deep',
       spawn: { x: 70, foot: 460 },
+      // Three islands with a narrow pillar in the first gap. The pillar is one
+      // spike wide and carries a spike on top, so clearing it takes a high jump.
       solids: [
         floor(0, 260),
+        block(282, 370, 26, 90),       // narrow pillar, one spike wide
         block(330, 400, 100, 60),
         block(560, 400, 100, 60),
         floor(800, 160)
       ],
       spikes: [
-        { x: 470, w: 64, base: 460 },
-        { x: 710, w: 64, base: 460 }
+        // spike sitting on top of the narrow pillar (apex reaches y 344)
+        { x: 282, w: 26, base: 370 }
       ],
-      movers: [{ x: 290, y: 390, w: 80, h: 16, ax: 50, period: 2.4 }],
+      movers: [],
       exit: { x: 890, base: 460 },
-      hint: 'THREE ISLANDS'
+      hint: 'HIGH JUMP OVER THE PILLAR'
     },
     {
       name: 'Ocean', mode: 'pale',
@@ -1068,6 +1071,114 @@
       movers: [],
       exit: { x: 865, base: 200 },
       hint: 'CLIMB TO THE TOP'
+    },
+    {
+      name: 'Watermelon Pink', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      // A gauntlet: narrow stepping blocks with spike strips in every gap.
+      solids: [
+        floor(0, 960),
+        block(250, 400, 80, 60),
+        block(470, 370, 80, 90),
+        block(690, 340, 80, 120)
+      ],
+      spikes: [
+        { x: 160, w: 64, base: 460 },
+        { x: 370, w: 64, base: 460 },
+        { x: 590, w: 64, base: 460 },
+        { x: 810, w: 64, base: 460 }
+      ],
+      movers: [],
+      exit: { x: 900, base: 460 },
+      hint: 'EVERY GAP BITES'
+    },
+    {
+      name: 'Light Pink', mode: 'pale',
+      spawn: { x: 70, foot: 460 },
+      // Precision ledges: narrow pads at floor height over open air, each with a
+      // spike on its far edge. Land cleanly or fall - no floor below.
+      solids: [
+        floor(0, 250),
+        block(400, 460, 90, 160),
+        block(640, 460, 90, 160),
+        floor(880, 80)
+      ],
+      spikes: [
+        // a spike on the far edge of each pad
+        { x: 466, w: 24, base: 460 },
+        { x: 706, w: 24, base: 460 }
+      ],
+      movers: [],
+      exit: { x: 880, base: 460 },
+      hint: 'LAND DEAD CENTRE'
+    },
+    {
+      name: 'Dark Pink', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      // A wide chasm crossed by two moving platforms you must chain.
+      solids: [
+        floor(0, 200),
+        floor(860, 100)
+      ],
+      spikes: [
+        { x: 300, w: 48, base: 460 },
+        { x: 620, w: 48, base: 460 }
+      ],
+      movers: [
+        { x: 210, y: 420, w: 100, h: 16, ax: 150, period: 3.0 },
+        { x: 500, y: 380, w: 100, h: 16, ax: 140, period: 3.0, phase: 0.5 }
+      ],
+      exit: { x: 900, base: 460 },
+      hint: 'CHAIN THE TWO RIDES'
+    },
+    {
+      name: 'Hot Pink', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      // Spike corridors: low ceilings force you to duck, ground spikes force hops.
+      solids: [
+        floor(0, 960),
+        block(180, 270, 200, 90),      // low ceiling 1 (bottom 360)
+        block(470, 250, 200, 90),      // low ceiling 2 (bottom 340)
+        block(760, 270, 180, 90)       // low ceiling 3
+      ],
+      spikes: [
+        { x: 140, w: 48, base: 460 },
+        { x: 392, w: 48, base: 460 },   // hop happens in the open between ceilings
+        { x: 720, w: 48, base: 460 },
+        { x: 900, w: 48, base: 460 },
+        // hanging spikes under the ceilings
+        { x: 250, w: 78, base: 360, flip: true },
+        { x: 540, w: 78, base: 340, flip: true }
+      ],
+      movers: [],
+      exit: { x: 900, base: 460 },
+      hint: 'DUCK AND HOP'
+    },
+    {
+      name: 'Rose', mode: 'deep',
+      spawn: { x: 70, foot: 460 },
+      // The finale: a chasm, a narrow pillar to high-jump, a hidden trap and
+      // spike corridors - everything at once.
+      solids: [
+        floor(0, 220),
+        block(268, 370, 26, 90),       // narrow pillar (one spike wide)
+        block(370, 400, 90, 60),
+        block(560, 340, 200, 60),      // ceiling slab
+        block(560, 400, 200, 60),      // corridor floor piece
+        floor(820, 140)
+      ],
+      spikes: [
+        { x: 268, w: 26, base: 370 },                    // spike on the pillar
+        { x: 500, w: 48, base: 460 },
+        { x: 600, w: 120, base: 400, flip: true },       // hanging under the slab
+        { x: 780, w: 48, base: 460 },
+        { x: 870, w: 64, base: 460 }
+      ],
+      movers: [
+        { x: 300, y: 300, w: 90, h: 16, ax: 90, period: 3.4 }
+      ],
+      exit: { x: 900, base: 460 },
+      hint: 'EVERYTHING AT ONCE'
     }
   ];
 
@@ -1113,6 +1224,21 @@
   Object.keys(PURPLE_CHAPTER).forEach(k => {
     const i = Number(k);
     if (ROOMS[i]) Object.assign(ROOMS[i], PURPLE_CHAPTER[k]);
+  });
+
+  // Chapter 7 (rooms 31-35) is the PINK family. Neighbouring pinks alternate
+  // light/dark so similar hues never read as the same colour.
+  // NOTE: ROOMS is 0-based, so room N lives at index N-1.
+  const PINK_CHAPTER = {
+    30: { hue: 342, mode: 'pale' },   // room 31 Watermelon Pink
+    31: { hue: 322, mode: 'pale' },   // room 32 Light Pink
+    32: { hue: 336, mode: 'deep' },   // room 33 Dark Pink
+    33: { hue: 312, mode: 'deep' },   // room 34 Hot Pink
+    34: { hue: 358, mode: 'deep' }    // room 35 Rose
+  };
+  Object.keys(PINK_CHAPTER).forEach(k => {
+    const i = Number(k);
+    if (ROOMS[i]) Object.assign(ROOMS[i], PINK_CHAPTER[k]);
   });
 
   /* ------------------------------------------------------------------ */
