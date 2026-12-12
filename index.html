@@ -1306,6 +1306,112 @@
       ],
       exit: { x: 905, base: 460 },
       hint: 'THE HARDEST ROOM'
+    },
+    {
+      name: 'Light Grey', mode: 'lightgrey',
+      spawn: { x: 70, foot: 460 },
+      // Three rising steps, each with a spike to hop on the way up.
+      solids: [
+        floor(0, 330),
+        block(430, 400, 120, 200),
+        block(660, 350, 120, 250),
+        block(880, 300, 80, 300)
+      ],
+      spikes: [
+        { x: 130, w: 48, base: 460 },   // early, leaving room to land before the gap
+        { x: 490, w: 40, base: 400 },
+        { x: 720, w: 40, base: 350 }
+      ],
+      movers: [],
+      exit: { x: 872, base: 300 },
+      hint: 'STEP UP THE GREY'
+    },
+    {
+      name: 'Dark Grey', mode: 'darkgrey',
+      spawn: { x: 70, foot: 460 },
+      // Precision pads over open air, each rising away from you.
+      solids: [
+        floor(0, 200),
+        block(330, 410, 120, 18),
+        block(510, 360, 120, 18),
+        block(690, 310, 120, 18),
+        floor(850, 110)
+      ],
+      spikes: [
+        { x: 400, w: 24, base: 410 },
+        { x: 580, w: 24, base: 360 },
+        { x: 760, w: 24, base: 310 }
+      ],
+      movers: [],
+      exit: { x: 900, base: 460 },
+      hint: 'PRECISION IN THE DARK'
+    },
+    {
+      name: 'Slate Grey', mode: 'slate',
+      spawn: { x: 70, foot: 460 },
+      // A wide chasm crossed by three moving platforms.
+      solids: [
+        floor(0, 180),
+        floor(870, 90)
+      ],
+      spikes: [
+        { x: 260, w: 40, base: 460 },
+        { x: 690, w: 40, base: 460 }
+      ],
+      movers: [
+        { x: 195, y: 430, w: 110, h: 16, ax: 130, period: 3.2 },
+        { x: 440, y: 395, w: 110, h: 16, ax: 120, period: 3.2, phase: 0.34 },
+        { x: 680, y: 430, w: 110, h: 16, ax: 130, period: 3.2, phase: 0.68 }
+      ],
+      exit: { x: 905, base: 460 },
+      hint: 'CHAIN THE SLATE RIDES'
+    },
+    {
+      name: 'Ash Grey', mode: 'ash',
+      spawn: { x: 70, foot: 460 },
+      // Ceiling maze: duck under slabs with spikes hanging beneath them.
+      solids: [
+        floor(0, 960),
+        block(270, 260, 190, 100),     // ceiling 1, bottom 360
+        block(580, 250, 190, 100),     // ceiling 2, bottom 350
+        block(850, 260, 110, 100)      // ceiling 3
+      ],
+      spikes: [
+        { x: 150, w: 48, base: 460 },
+        { x: 500, w: 48, base: 460 },
+        { x: 800, w: 48, base: 460 },
+        { x: 320, w: 90, base: 360, flip: true },
+        { x: 630, w: 90, base: 350, flip: true },
+        { x: 880, w: 56, base: 360, flip: true }
+      ],
+      movers: [],
+      exit: { x: 920, base: 460 },
+      hint: 'DUCK · HOP · DUCK'
+    },
+    {
+      name: 'Charcoal', mode: 'charcoal',
+      spawn: { x: 70, foot: 460 },
+      // The chapter finale: a high-jump pillar, a spike corridor with a hidden
+      // trap, a moving platform and a precise landing.
+      solids: [
+        floor(0, 200),
+        block(350, 375, 46, 245),      // narrow pillar
+        block(460, 400, 110, 60),
+        block(620, 300, 180, 60),      // ceiling slab
+        block(620, 400, 180, 60),      // corridor floor
+        floor(880, 80)
+      ],
+      spikes: [
+        { x: 350, w: 46, base: 375 },                    // on the pillar
+        { x: 590, w: 48, base: 460 },
+        { x: 680, w: 90, base: 400, revealNear: 110, revealTo: 260, hidden: true },
+        { x: 840, w: 40, base: 460 }
+      ],
+      movers: [
+        { x: 520, y: 300, w: 80, h: 16, ax: 70, period: 3.0 }
+      ],
+      exit: { x: 910, base: 460 },
+      hint: 'THE GREY FINALE'
     }
   ];
 
@@ -1384,6 +1490,22 @@
     if (ROOMS[i]) Object.assign(ROOMS[i], BROWN_CHAPTER[k]);
   });
 
+  // Chapter 9 (rooms 41-45) is the GREY family. Grey has no hue, so the rooms are
+  // separated by lightness in their named palette modes (see GREY_MODES). A faint
+  // hue tint on slate and ash stops them looking completely flat.
+  // NOTE: ROOMS is 0-based, so room N lives at index N-1.
+  const GREY_CHAPTER = {
+    40: { hue: 210, mode: 'lightgrey' },  // room 41 Light Grey - very light neutral
+    41: { hue: 210, mode: 'darkgrey' },   // room 42 Dark Grey  - dark charcoal
+    42: { hue: 214, mode: 'slate' },      // room 43 Slate Grey - mid, blue lean
+    43: { hue: 30,  mode: 'ash' },        // room 44 Ash Grey   - pale, warm lean
+    44: { hue: 210, mode: 'charcoal' }    // room 45 Charcoal   - deep grey
+  };
+  Object.keys(GREY_CHAPTER).forEach(k => {
+    const i = Number(k);
+    if (ROOMS[i]) Object.assign(ROOMS[i], GREY_CHAPTER[k]);
+  });
+
   /* ------------------------------------------------------------------ */
   /*  palettes + baked backdrops                                        */
   /* ------------------------------------------------------------------ */
@@ -1408,6 +1530,82 @@
       walnut:   { l1: 16, l2: 24, dark: true,  sat: 22, glowL: 48, hazL: 62, hazS: 40 },
       umber:    { l1: 10, l2: 15, dark: true,  sat: 58, glowL: 50, hazL: 54, hazS: 82 }
     };
+    // Named grey chapter palettes (rooms 41-45). Grey has no hue, so lightness
+    // is the only variable - the five greys are spaced evenly across the range,
+    // with a faint hue tint on slate and ash so they do not look flat.
+    const GREY_MODES = {
+      lightgrey: { l1: 92, l2: 84, dark: false, sat: 4,  glowL: 99, hazL: 30, hazS: 8 },
+      darkgrey:  { l1: 14, l2: 20, dark: true,  sat: 4,  glowL: 55, hazL: 62, hazS: 8 },
+      slate:     { l1: 62, l2: 48, dark: false, sat: 10, glowL: 96, hazL: 34, hazS: 16 },
+      ash:       { l1: 80, l2: 70, dark: false, sat: 6,  glowL: 97, hazL: 32, hazS: 12 },
+      charcoal:  { l1: 22, l2: 28, dark: true,  sat: 5,  glowL: 52, hazL: 58, hazS: 10 }
+    };
+    const grm = GREY_MODES[mode];
+    if (grm) {
+      const h = hue;
+      if (grm.dark) {
+        return {
+          hue, mode, dark: true,
+          bg1: hsl(h, grm.sat, grm.l1),
+          bg2: hsl(h, grm.sat, grm.l2),
+          glow: hsl(h, 20, grm.glowL, 0.14),
+          dot: hsl(h, 20, 80, 0.06),
+          ring: hsl(h, 20, 75, 0.06),
+          floater: hsl(h, 20, 82),
+          vignette: hsl(h, 10, 3, 0.55),
+          solid: hsl(h, grm.sat, 22),
+          solidTop: hsl(h, grm.sat + 6, 38),
+          solidEdge: hsl(h, 15, 65, 0.13),
+          mover: hsl(h, grm.sat, 28),
+          moverTop: hsl(h, grm.sat + 8, 60),
+          hazard: hsl(h, grm.hazS, grm.hazL),
+          hazardEdge: hsl(h, grm.hazS, 32),
+          player: hsl(h, 8, 94),
+          playerOutline: hsl(h, 8, 8),
+          eye: hsl(h, 8, 9),
+          doorOuter: hsl(h, 15, 74),
+          doorInner: hsl(h, 10, 9),
+          doorGlow: hsl(h, 20, 64, 0.45),
+          text: hsl(h, 10, 93),
+          textDim: hsl(h, 8, 85, 0.55),
+          particle: hsl(h, 15, 78),
+          shadow: hsl(h, 10, 2, 0.4),
+          padFg: hsl(h, 8, 92),
+          padLine: hsl(h, 10, 85, 0.32),
+          padBg: hsl(h, 10, 5, 0.26)
+        };
+      }
+      return {
+        hue, mode, dark: false,
+        bg1: hsl(h, grm.sat, grm.l1),
+        bg2: hsl(h, grm.sat, grm.l2),
+        glow: hsl(h, 20, grm.glowL, 0.5),
+        dot: hsl(h, 12, 30, 0.09),
+        ring: hsl(h, 12, 40, 0.065),
+        floater: hsl(h, 12, 32),
+        vignette: hsl(h, 10, 25, 0.16),
+        solid: hsl(h, grm.sat + 4, 34),
+        solidTop: hsl(h, grm.sat + 8, 48),
+        solidEdge: hsl(h, 20, 18, 0.16),
+        mover: hsl(h, grm.sat + 4, 40),
+        moverTop: hsl(h, grm.sat + 10, 60),
+        hazard: hsl(h, grm.hazS, grm.hazL),
+        hazardEdge: hsl(h, grm.hazS, 20),
+        player: hsl(h, 8, 16),
+        playerOutline: hsl(h, 8, 97),
+        eye: hsl(h, 8, 96),
+        doorOuter: hsl(h, 12, 22),
+        doorInner: hsl(h, 15, 88),
+        doorGlow: hsl(h, 15, 50, 0.32),
+        text: hsl(h, 10, 20),
+        textDim: hsl(h, 8, 20, 0.6),
+        particle: hsl(h, 15, 34),
+        shadow: hsl(h, 10, 20, 0.2),
+        padFg: hsl(h, 10, 18),
+        padLine: hsl(h, 10, 20, 0.28),
+        padBg: hsl(h, 10, 98, 0.28)
+      };
+    }
     const bm = BROWN_MODES[mode];
     if (bm) {
       const h = hue;
