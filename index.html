@@ -917,10 +917,20 @@
       solids: [
         floor(0, 300),
         block(300, 390, 130, 70),
-        block(540, 320, 130, 140),
-        block(780, 260, 180, 200)
+        block(540, 320, 130, 140),     // floating pillar 1 (top 320)
+        block(780, 260, 180, 200),     // floating pillar 2 (top 260)
+        // a player-sized block hanging over each floating pillar. The second one
+        // sits left of centre because the door occupies the pillar's middle.
+        block(593, 228, 24, 24),
+        block(806, 168, 24, 24)
       ],
-      spikes: [{ x: 240, w: 48, base: 460 }],
+      spikes: [
+        { x: 240, w: 48, base: 460 },
+        // spikes hanging from the underside of each small block, with their tips
+        // 42px above the pillar top (one body height + 10px)
+        { x: 593, w: 24, base: 252, flip: true },
+        { x: 806, w: 24, base: 192, flip: true }
+      ],
       movers: [],
       exit: { x: 860, base: 260 },
       hint: 'CLIMB TO THE DOOR'

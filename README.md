@@ -76,7 +76,7 @@ Every room is monochrome — one hue drives the background, geometry, hazards, p
 | 19 | Limewire | Lime | 19/40 | Tight jump across a spike-filled gap between two block pillars |
 | 20 | Eucalyptus | Eucalyptus Green | 20/40 | Spiked final pillar: ride the mover, jump for the key, then cross |
 | 21 | Turquoise | Turquoise | 21/40 | Ride a short platform across the gap and hop the double spike it passes under |
-| 22 | Sky | Sky Blue | 22/40 | Climb three steps to a raised door |
+| 22 | Sky | Sky Blue | 22/40 | Climb three pillars past player-sized blocks with spikes hanging beneath them |
 | 23 | Abyss | Deep Indigo | 23/40 | High-jump a narrow spike-topped pillar between the islands |
 | 24 | Ocean | Ocean Blue | 24/40 | Ride a moving platform across open water |
 | 25 | Cerulean | Cerulean Blue | 25/40 | Staircase of blocks between three spike strips |
@@ -175,7 +175,7 @@ Each uses the same one-colour palette generator, just with its own hue and satur
 Five rooms, five blues, spread from teal to deep indigo:
 
 - **21 Turquoise** — green-leaning teal-blue. A block and a spike over a broken floor.
-- **22 Sky** — pale sky blue. Three steps up to a raised door.
+- **22 Sky** — pale sky blue. Three pillars to climb, with a player-sized block hanging over each floating pillar and a spike beneath it.
 - **23 Abyss** — deep indigo. A narrow spike-topped pillar stands between two floating pillars; clearing it takes a high jump.
 - **24 Ocean** — mid ocean blue. A moving platform across open water.
 - **25 Cerulean** — rich cerulean. A staircase of blocks between spike strips.
