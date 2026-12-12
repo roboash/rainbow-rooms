@@ -831,22 +831,25 @@
     {
       name: 'Neon', mode: 'fluoro',
       spawn: { x: 70, foot: 460 },
-      // Three stepped pillars rising out of the floor. Their bottoms run well
-      // past the bottom of the screen so they read as solid columns rather than
-      // floating slabs.
+      // Three stepped pillars. Their bottoms run past the bottom of the screen so
+      // they read as solid columns rather than floating slabs, while keeping the
+      // original step heights so the climb works as before.
       solids: [
         floor(0, 280),
         block(280, 400, 150, 400),     // top 400, extends off-screen
-        block(490, 340, 150, 460),     // top 340
-        block(700, 280, 140, 520),     // top 280
+        block(490, 340, 150, 400),     // top 340
+        block(700, 280, 140, 400),     // top 280
         floor(880, 80)
       ],
       spikes: [
-        // ground hazards on the flat runs between the pillars
+        // ground hazards at the start and end of the climb
         { x: 130, w: 56, base: 460 },
-        { x: 440, w: 44, base: 460 },
-        { x: 650, w: 44, base: 460 },
-        { x: 850, w: 44, base: 460 }
+        { x: 850, w: 44, base: 460 },
+        // a stub near the left of each pillar top. It sits on the left so the
+        // natural landing (the right side of the pillar) stays clear.
+        { x: 288, w: 44, base: 400, pattern: [1, 0.5] },
+        { x: 498, w: 44, base: 340, pattern: [0.5, 1] },
+        { x: 708, w: 40, base: 280, pattern: [1, 0.5] }
       ],
       movers: [],
       exit: { x: 890, base: 460 },
