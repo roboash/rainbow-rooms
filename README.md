@@ -25,7 +25,7 @@ Best played in a desktop browser. On a phone or tablet, landscape orientation gi
 | --- | --- |
 | Move | `←` `→` or `A` `D` |
 | Jump | `Space`, `W`, or `↑` |
-| Short hop | tap jump briefly |
+| Short hop | tap jump briefly — hold longer for a higher jump |
 | Restart room | `R` |
 | Pause / resume | `Esc`, `P`, or the pause button |
 | Quit to menu | The **Quit** button beside the room number |
@@ -88,7 +88,7 @@ Every room is monochrome — one hue drives the background, geometry, hazards, p
 | 31 | Watermelon Pink | Watermelon Pink | 31/40 | Narrow stepping blocks with a spike in every gap |
 | 32 | Light Pink | Light Pink | 32/40 | Floating pads over open air — overshoot and you fall |
 | 33 | Dark Pink | Dark Pink | 33/40 | Wide chasm crossed by two chained moving platforms |
-| 34 | Hot Pink | Hot Pink | 34/40 | Low ceilings with hanging spikes between ground spikes |
+| 34 | Hot Pink | Hot Pink | 34/40 | Low ceilings with hanging spikes; single narrow ground spikes to hop |
 | 35 | Rose | Rose | 35/40 | The finale of the pink chapter: pillar, hidden trap, corridor and spike |
 | 36 | Beige-Brown | Beige-Brown | 36/40 | Three rising stones, each with a spike on its far end |
 | 37 | Dark Brown | Dark Brown | 37/40 | Three narrow pads climbing over open air |
@@ -235,7 +235,7 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 ## Notes on the build
 
 - Single-file HTML + canvas. Logical resolution 960×540, scaled to fit the window at up to 2× DPR.
-- Fixed 120 Hz physics step with coyote time (0.1 s), jump buffering (0.12 s), a variable-height jump, and squash/stretch on landing.
+- Fixed 120 Hz physics step with coyote time (0.1 s), jump buffering (0.12 s), a variable-height jump, and squash/stretch on landing. Releasing jump early cuts the rise hard (3.1x gravity), so height is set by how long you hold: a brief tap gives a small hop, and you need roughly a third of a second for full height. Measured rise by hold time: 40ms = 65px, 120ms = 96px, 200ms = 117px, 320ms+ = 129px (full).
 - Collision is AABB. Moving platforms are one-way (land on top, no side clipping) and carry the player.
 - Every room palette (background, geometry, hazards, player, door, HUD) is generated from a single hue with lightness/saturation ramps. Every room is checked by sampling its rendered background: each must match its name AND be visually distinct from all other rooms (no two rooms share a similar hue at a similar brightness).
 - Room colours come from `GROUP_HUES` (five-room hue chapters by room index), with each room keeping the palette mode it declares (deep / pale, plus the special gold, sun, mint and green modes). The blue, purple and pink chapters are then pinned to hand-picked hues via `BLUE_CHAPTER`, `PURPLE_CHAPTER` and `PINK_CHAPTER`, and room 10 (Ochre) is pinned to orange so its colour matches its name.

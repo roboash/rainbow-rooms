@@ -1143,10 +1143,12 @@
         block(760, 270, 180, 90)       // low ceiling 3
       ],
       spikes: [
-        { x: 140, w: 48, base: 460 },
-        { x: 392, w: 48, base: 460 },   // hop happens in the open between ceilings
-        { x: 720, w: 48, base: 460 },
-        { x: 900, w: 48, base: 460 },
+        // single narrow spikes, so a short hop clears them without rising into
+        // the ceilings overhead
+        { x: 140, w: 26, base: 460 },
+        { x: 400, w: 26, base: 460 },   // in the open between ceilings
+        { x: 720, w: 26, base: 460 },
+        { x: 860, w: 26, base: 460 },   // clear of the door at 900
         // hanging spikes under the ceilings
         { x: 250, w: 78, base: 360, flip: true },
         { x: 540, w: 78, base: 340, flip: true }
@@ -2418,7 +2420,10 @@
     }
 
     // gravity (short-hop when jump released early)
-    const gMul = (p.vy < 0 && !input.jump) ? 2.05 : 1;
+    // Releasing jump early cuts the rise hard (3.1x gravity), so height is
+    // controlled by how long you hold: a tap gives a small hop, and you must
+    // hold for roughly a third of a second to reach full height.
+    const gMul = (p.vy < 0 && !input.jump) ? 3.1 : 1;
     p.vy = Math.min(MAX_FALL, p.vy + GRAV * gMul * dt);
 
     // move x
