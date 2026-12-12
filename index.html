@@ -174,7 +174,7 @@
     <span class="bars"><i></i><i></i></span>
   </button>
   <button id="quitBtn" type="button">Quit</button>
-  <div id="verLabel">ver.2.275</div>
+  <div id="verLabel">ver.2.276</div>
   <div id="touch" aria-hidden="true">
     <button class="tbtn" id="btnL" tabindex="-1">←</button>
     <button class="tbtn" id="btnR" tabindex="-1">→</button>
@@ -1289,14 +1289,14 @@
       // a moving platform and a precise final landing.
       solids: [
         floor(0, 200),
-        block(330, 375, 40, 245),      // narrow pillar, one spike wide
-        block(460, 400, 110, 60),
+        block(330, 375, 120, 245),     // pillar, wide enough to land on
+        block(500, 400, 110, 60),
         block(560, 300, 180, 60),      // ceiling slab
         block(560, 400, 180, 60),      // corridor floor
         floor(860, 100)
       ],
       spikes: [
-        { x: 330, w: 40, base: 375 },                    // spike on the pillar
+        { x: 406, w: 44, base: 375 },                    // spike on the pillar's far side
         { x: 590, w: 48, base: 460 },
         // hidden trap inside the corridor
         { x: 620, w: 90, base: 400, revealNear: 110, revealTo: 260, hidden: true },
