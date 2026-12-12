@@ -72,7 +72,7 @@ Every room is monochrome — one hue drives the background, geometry, hazards, p
 | 15 | Sunflower | Sunflower Yellow | 15/40 | Two routes: the upper tunnel's floor is a hidden spike bed (appears at 5 body widths) — take the low path |
 | 16 | Mint | Mint | 16/40 | Two floating platforms, each with a spike on both sides — land in the middle |
 | 17 | Fern | Deep Fern Green | 17/40 | Ride a moving lift across a dark pit |
-| 18 | Neon | Fluorescent Green | 18/40 | Climb three neon steps between spike strips |
+| 18 | Neon | Fluorescent Green | 18/40 | Climb three solid neon pillars between ground spikes |
 | 19 | Limewire | Lime | 19/40 | Tight jump across a spike-filled gap between two block pillars |
 | 20 | Eucalyptus | Eucalyptus Green | 20/40 | Spiked final pillar: ride the mover, jump for the key, then cross |
 | 21 | Turquoise | Turquoise | 21/40 | Ride a short platform across the gap and hop the double spike it passes under |
@@ -164,7 +164,7 @@ Five rooms, five greens, each spaced ~12 degrees apart so no two read alike:
 
 - **16 Mint** — soft mint green. Two floating platforms, each with a spike on **both** sides, so the only safe landing is the middle.
 - **17 Fern** — deep fern green. A moving lift carries you over a dark pit.
-- **18 Neon** — fluorescent green. Three bright steps between spike strips.
+- **18 Neon** — fluorescent green. Three solid pillars rising off-screen to climb, with ground spikes between them.
 - **19 Limewire** — dayglo lime. Two block hops and two long spike strips, one with a half-size spike.
 - **20 Eucalyptus** — eucalyptus green. A moving platform, three floating steps, and a key that disarms the spiked final pillar.
 
