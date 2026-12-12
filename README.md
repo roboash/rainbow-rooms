@@ -85,7 +85,7 @@ Every room is monochrome — one hue drives the background, geometry, hazards, p
 | 28 | Plum | Plum | 28/40 | Three sideways platforms, then jump up to the raised door |
 | 29 | Lilac | Lilac | 29/40 | Triple spikes either side of a slab with an upside-down spike wall beneath it — duck, never jump |
 | 30 | Lavender | Lavender | 30/40 | Climb four ascending pillars to the top |
-| 31 | Watermelon Pink | Watermelon Pink | 31/40 | Narrow stepping blocks with a spike in every gap |
+| 31 | Watermelon Pink | Watermelon Pink | 31/40 | Spike strips with stepping blocks between them — or take the high route over two of them |
 | 32 | Light Pink | Light Pink | 32/40 | Floating pads over open air — overshoot and you fall |
 | 33 | Dark Pink | Dark Pink | 33/40 | Wide chasm crossed by two chained moving platforms |
 | 34 | Hot Pink | Hot Pink | 34/40 | Low ceilings with hanging spikes; single narrow ground spikes to hop |
@@ -199,6 +199,22 @@ Five pinks, the hardest chapter, running from soft ballet pink to deep rose:
 - **33 Dark Pink** — deep saturated pink. A wide chasm crossed by two moving platforms you must chain.
 - **34 Hot Pink** — vivid magenta-pink. Low ceilings with spikes hanging underneath, between ground spikes.
 - **35 Rose** — deep rose. The finale: a narrow pillar to high-jump, a spike corridor, a crushing ceiling and a hidden trap.
+
+### Watermelon Pink — the block shortcut (room 31)
+
+Room 31 looks like a flat gauntlet: four spike strips on continuous ground, with three stepping blocks standing between them. You can hop all four spikes along the floor — or you can take the high route and skip half of them.
+
+The three blocks sit at **250–330 (top 400)**, **470–550 (top 370)** and **690–770 (top 340)**, and each one is placed just past a spike strip:
+
+1. Hop the **first** spike on the ground as normal (160–224).
+2. Land on **block 1** instead of coming back down to the floor.
+3. Jump block 1 → block 2. You sail **over the second spike** at block height.
+4. Jump block 2 → block 3, clearing the **third spike** the same way.
+5. From block 3, one jump carries you past the fourth spike and lands you at the door.
+
+So the shortcut clears **two of the four spike hops for free**, plus the last one on the way to the door — one ground hop instead of four.
+
+The floor route still works if you prefer it; the blocks are optional. The high route is faster but leaves less margin, because each block is only 80px wide and you are landing on a raised edge rather than flat ground.
 
 ### Hidden spike traps
 
