@@ -2,7 +2,7 @@
 
 A tiny platformer built around one rule: **every room is one colour.**
 
-Thirty-five short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple and pink. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
+Forty short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple, pink and brown. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
 
 No build step, no dependencies, no image or audio assets — everything lives in `index.html`.
 
@@ -47,6 +47,7 @@ Rooms are coloured in blocks of five:
 | 21–25 | blue | Turquoise, Sky, Abyss, Ocean, Cerulean |
 | 26–30 | purple | Amethyst, Dark Purple, Plum, Lilac, Lavender |
 | 31–35 | pink | Watermelon Pink, Light Pink, Dark Pink, Hot Pink, Rose |
+| 36–40 | brown | Beige-Brown, Dark Brown, Chestnut, Walnut, Umber |
 
 Every room is monochrome — one hue drives the background, geometry, hazards, player, door and HUD. Each five-room chapter shares a hue family, but the hue shifts within the chapter and rooms alternate deep/pale palettes, so no two rooms read alike. Some rooms are also pinned to a hand-picked hue so the colour matches the room's name exactly (for example Ochre at hue 36, and every pink at its true pink hue).
 
@@ -54,41 +55,46 @@ Every room is monochrome — one hue drives the background, geometry, hazards, p
 
 | # | Room | Colour | Difficulty | Challenge |
 | --- | --- | --- | --- | --- |
-| 1 | Dawn | Red | 1/35 | Move, jump one spike strip, reach the door |
-| 2 | Vermillion | Red | 2/35 | Clear a gap, then a spike strip |
-| 3 | Scarlet | Red | 3/35 | Climb a low step, cross spikes, scale the tower |
-| 4 | Ember | Red | 4/35 | Catch a moving platform over a spike-lined pit |
-| 5 | Rust | Red | 5/35 | Two narrow pillars over a long pit |
-| 6 | Amber | Orange | 6/35 | Wait for the lift, ride it over a wide pit |
-| 7 | Marigold | Orange | 7/35 | Spike hop, timed moving platform, tall staircase |
-| 8 | Copper | Orange | 8/35 | Chain two moving platforms over one long pit |
-| 9 | Tangerine | Orange | 9/35 | Three climbing steps, three spike strips, raised door |
-| 10 | Ochre | Ochre | 10/35 | Spike opening, fast mover, narrow platforms, pedestal door |
-| 11 | Honeycomb | Honey Gold | 11/35 | Forgiving minimaze: wide step, wall, ledge, tall tunnel, one spike hop |
-| 12 | Goldthread | Gold | 12/35 | Precision: low tunnel spike, narrow platforms close to spikes, tap-light overhead gap |
-| 13 | Gilded | Gilded Gold | 13/35 | Three narrow floating ledges over an open floor (no spikes) |
-| 14 | Sunspill | Sunlight Yellow | 14/35 | Long flat ground with two 4-spike jumps, one with a half-size spike |
-| 15 | Sunflower | Sunflower Yellow | 15/35 | Two routes: the upper tunnel's floor is a hidden spike bed (appears at 5 body widths) — take the low path |
-| 16 | Mint | Mint | 16/35 | Two floating platforms, each with a spike on both sides — land in the middle |
-| 17 | Fern | Deep Fern Green | 17/35 | Ride a moving lift across a dark pit |
-| 18 | Neon | Fluorescent Green | 18/35 | Climb three neon steps between spike strips |
-| 19 | Limewire | Lime | 19/35 | Tight jump across a spike-filled gap between two block pillars |
-| 20 | Eucalyptus | Eucalyptus Green | 20/35 | Spiked final pillar: ride the mover, jump for the key, then cross |
-| 21 | Turquoise | Turquoise | 21/35 | Ride a short platform across the gap and hop the double spike it passes under |
-| 22 | Sky | Sky Blue | 22/35 | Climb three steps to a raised door |
-| 23 | Abyss | Deep Indigo | 23/35 | High-jump a narrow spike-topped pillar between the islands |
-| 24 | Ocean | Ocean Blue | 24/35 | Ride a moving platform across open water |
-| 25 | Cerulean | Cerulean Blue | 25/35 | Staircase of blocks between three spike strips |
-| 26 | Amethyst | Amethyst | 26/35 | Jump two gaps and hop the spike on the middle block |
-| 27 | Dark Purple | Dark Purple | 27/35 | Climb three pillars, each with a spike in its middle |
-| 28 | Plum | Plum | 28/35 | Three sideways platforms, then jump up to the raised door |
-| 29 | Lilac | Lilac | 29/35 | Triple spikes either side of a slab with an upside-down spike wall beneath it — duck, never jump |
-| 30 | Lavender | Lavender | 30/35 | Climb four ascending pillars to the top |
-| 31 | Watermelon Pink | Watermelon Pink | 31/35 | Narrow stepping blocks with a spike in every gap |
-| 32 | Light Pink | Light Pink | 32/35 | Floating pads over open air — overshoot and you fall |
-| 33 | Dark Pink | Dark Pink | 33/35 | Wide chasm crossed by two chained moving platforms |
-| 34 | Hot Pink | Hot Pink | 34/35 | Low ceilings with hanging spikes between ground spikes |
-| 35 | Rose | Rose | 35/35 | The finale: pillar, hidden trap, corridor and spike |
+| 1 | Dawn | Red | 1/40 | Move, jump one spike strip, reach the door |
+| 2 | Vermillion | Red | 2/40 | Clear a gap, then a spike strip |
+| 3 | Scarlet | Red | 3/40 | Climb a low step, cross spikes, scale the tower |
+| 4 | Ember | Red | 4/40 | Catch a moving platform over a spike-lined pit |
+| 5 | Rust | Red | 5/40 | Two narrow pillars over a long pit |
+| 6 | Amber | Orange | 6/40 | Wait for the lift, ride it over a wide pit |
+| 7 | Marigold | Orange | 7/40 | Spike hop, timed moving platform, tall staircase |
+| 8 | Copper | Orange | 8/40 | Chain two moving platforms over one long pit |
+| 9 | Tangerine | Orange | 9/40 | Three climbing steps, three spike strips, raised door |
+| 10 | Ochre | Ochre | 10/40 | Spike opening, fast mover, narrow platforms, pedestal door |
+| 11 | Honeycomb | Honey Gold | 11/40 | Forgiving minimaze: wide step, wall, ledge, tall tunnel, one spike hop |
+| 12 | Goldthread | Gold | 12/40 | Precision: low tunnel spike, narrow platforms close to spikes, tap-light overhead gap |
+| 13 | Gilded | Gilded Gold | 13/40 | Three narrow floating ledges over an open floor (no spikes) |
+| 14 | Sunspill | Sunlight Yellow | 14/40 | Long flat ground with two 4-spike jumps, one with a half-size spike |
+| 15 | Sunflower | Sunflower Yellow | 15/40 | Two routes: the upper tunnel's floor is a hidden spike bed (appears at 5 body widths) — take the low path |
+| 16 | Mint | Mint | 16/40 | Two floating platforms, each with a spike on both sides — land in the middle |
+| 17 | Fern | Deep Fern Green | 17/40 | Ride a moving lift across a dark pit |
+| 18 | Neon | Fluorescent Green | 18/40 | Climb three neon steps between spike strips |
+| 19 | Limewire | Lime | 19/40 | Tight jump across a spike-filled gap between two block pillars |
+| 20 | Eucalyptus | Eucalyptus Green | 20/40 | Spiked final pillar: ride the mover, jump for the key, then cross |
+| 21 | Turquoise | Turquoise | 21/40 | Ride a short platform across the gap and hop the double spike it passes under |
+| 22 | Sky | Sky Blue | 22/40 | Climb three steps to a raised door |
+| 23 | Abyss | Deep Indigo | 23/40 | High-jump a narrow spike-topped pillar between the islands |
+| 24 | Ocean | Ocean Blue | 24/40 | Ride a moving platform across open water |
+| 25 | Cerulean | Cerulean Blue | 25/40 | Staircase of blocks between three spike strips |
+| 26 | Amethyst | Amethyst | 26/40 | Jump two gaps and hop the spike on the middle block |
+| 27 | Dark Purple | Dark Purple | 27/40 | Climb three pillars, each with a spike in its middle |
+| 28 | Plum | Plum | 28/40 | Three sideways platforms, then jump up to the raised door |
+| 29 | Lilac | Lilac | 29/40 | Triple spikes either side of a slab with an upside-down spike wall beneath it — duck, never jump |
+| 30 | Lavender | Lavender | 30/40 | Climb four ascending pillars to the top |
+| 31 | Watermelon Pink | Watermelon Pink | 31/40 | Narrow stepping blocks with a spike in every gap |
+| 32 | Light Pink | Light Pink | 32/40 | Floating pads over open air — overshoot and you fall |
+| 33 | Dark Pink | Dark Pink | 33/40 | Wide chasm crossed by two chained moving platforms |
+| 34 | Hot Pink | Hot Pink | 34/40 | Low ceilings with hanging spikes between ground spikes |
+| 35 | Rose | Rose | 35/40 | The finale of the pink chapter: pillar, hidden trap, corridor and spike |
+| 36 | Beige-Brown | Beige-Brown | 36/40 | Three rising stones, each with a spike on its far end |
+| 37 | Dark Brown | Dark Brown | 37/40 | Three narrow pads climbing over open air |
+| 38 | Chestnut | Chestnut | 38/40 | A huge chasm crossed by three chained moving platforms |
+| 39 | Walnut | Walnut | 39/40 | Ceiling gauntlet: crawl under hanging spikes, hop ground spikes in the open |
+| 40 | Umber | Umber | 40/40 | The hardest room: high-jump pillar, corridor, hidden trap and mover |
 
 ### Honeycomb minimaze (room 11)
 
@@ -208,6 +214,16 @@ Any spike can be flipped with `flip: true`. It then hangs **downward** from its 
 
 This is how those rooms force you to duck rather than jump: the spikes reach low enough to punish a jump but leave enough clearance to walk under.
 
+### The brown chapter (36-40)
+
+Five browns, the hardest chapter. Brown covers a narrow hue band, so each room carries its own named palette mode (`BROWN_MODES` in `index.html`) which varies lightness and saturation as well as hue:
+
+- **36 Beige-Brown** — light, sandy. Three rising stones, each with a spike on its far end, placed exactly where the jump arc comes down.
+- **37 Dark Brown** — dark chocolate. Three narrow pads climbing over open air.
+- **38 Chestnut** — red-brown. A huge chasm crossed by three moving platforms you must chain.
+- **39 Walnut** — grey-brown, dark. A ceiling gauntlet: crawl under hanging spikes, hop ground spikes in the open stretches.
+- **40 Umber** — deep earthy. The hardest room: a high-jump pillar, a spike corridor with a hidden trap, and a moving platform.
+
 ## Background
 
 The menu and victory screens use a full-screen rainbow. The **playing screens** use a mint green background scattered with small colourful **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
@@ -232,7 +248,7 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 
 ## Dev shortcuts
 
-- `?room=11` — boot straight into a room (0–34, zero-based).
+- `?room=11` — boot straight into a room (0–39, zero-based).
 - `?debug=1` — expose `window.__MONO` with the game state, input, teleport and room/transition helpers.
 
 `preview.png` is a montage of rooms 1, 3, 6, 9, 11 and 12.

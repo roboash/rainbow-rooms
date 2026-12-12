@@ -1179,6 +1179,119 @@
       ],
       exit: { x: 900, base: 460 },
       hint: 'EVERYTHING AT ONCE'
+    },
+    {
+      name: 'Beige-Brown', mode: 'beige',
+      spawn: { x: 70, foot: 460 },
+      // Three rising stepping stones, each with a spike on its far end. The
+      // stones sit exactly where the jump arc comes down, so a committed jump
+      // lands on the clear part and you must hop the spike to continue.
+      solids: [
+        floor(0, 230),
+        block(350, 400, 140, 60),      // top 400
+        block(560, 370, 140, 90),      // top 370
+        block(770, 340, 190, 120)      // top 340, carries the door
+      ],
+      spikes: [
+        { x: 458, w: 24, base: 400 },  // far end of stone 1
+        { x: 668, w: 24, base: 370 },  // far end of stone 2
+        { x: 900, w: 24, base: 340 }   // far end of stone 3
+      ],
+      movers: [],
+      exit: { x: 800, base: 340 },
+      hint: 'LAND ON THE SPIKED STONES'
+    },
+    {
+      name: 'Dark Brown', mode: 'chocolate',
+      spawn: { x: 70, foot: 460 },
+      // Open void with four narrow pads climbing away from you. Miss and fall.
+      solids: [
+        floor(0, 180),
+        block(300, 420, 120, 18),
+        block(480, 380, 120, 18),
+        block(660, 340, 120, 18),
+        floor(840, 120)
+      ],
+      spikes: [
+        { x: 384, w: 24, base: 420 },
+        { x: 564, w: 24, base: 380 },
+        { x: 744, w: 24, base: 340 }
+      ],
+      movers: [],
+      exit: { x: 895, base: 460 },
+      hint: 'THREE PADS · NO FLOOR'
+    },
+    {
+      name: 'Chestnut', mode: 'chestnut',
+      spawn: { x: 70, foot: 460 },
+      // A huge chasm crossed by three moving platforms you must chain.
+      solids: [
+        floor(0, 160),
+        floor(870, 90)
+      ],
+      spikes: [
+        { x: 250, w: 40, base: 460 },
+        { x: 700, w: 40, base: 460 }
+      ],
+      movers: [
+        { x: 175, y: 430, w: 120, h: 16, ax: 110, period: 3.4 },
+        { x: 420, y: 400, w: 120, h: 16, ax: 100, period: 3.4, phase: 0.34 },
+        { x: 665, y: 430, w: 120, h: 16, ax: 110, period: 3.4, phase: 0.68 }
+      ],
+      exit: { x: 905, base: 460 },
+      hint: 'CHAIN ALL THREE RIDES'
+    },
+    {
+      name: 'Walnut', mode: 'walnut',
+      spawn: { x: 70, foot: 460 },
+      // A ceiling gauntlet: crawl under slabs with spikes hanging beneath them,
+      // then hop ground spikes in the open stretches.
+      solids: [
+        floor(0, 960),
+        block(280, 260, 190, 100),     // ceiling 1, bottom 360
+        block(570, 250, 190, 100),     // ceiling 2, bottom 350
+        block(840, 260, 120, 100)      // ceiling 3, bottom 360
+      ],
+      spikes: [
+        // ground spikes sit in the OPEN stretches between ceilings, so every hop
+        // happens in clear air
+        { x: 150, w: 48, base: 460 },   // before ceiling 1
+        { x: 500, w: 48, base: 460 },   // between ceiling 1 and 2
+        { x: 790, w: 48, base: 460 },   // between ceiling 2 and 3
+        // spikes hanging under each ceiling - these force you to crawl
+        { x: 330, w: 90, base: 360, flip: true },
+        { x: 620, w: 90, base: 350, flip: true },
+        { x: 870, w: 60, base: 360, flip: true }
+      ],
+      movers: [],
+      exit: { x: 910, base: 460 },
+      hint: 'CRAWL · HOP · CRAWL'
+    },
+    {
+      name: 'Umber', mode: 'umber',
+      spawn: { x: 70, foot: 460 },
+      // The finale: a high-jump pillar, a spike corridor with a hidden trap,
+      // a moving platform and a precise final landing.
+      solids: [
+        floor(0, 200),
+        block(330, 375, 40, 245),      // narrow pillar, one spike wide
+        block(460, 400, 110, 60),
+        block(560, 300, 180, 60),      // ceiling slab
+        block(560, 400, 180, 60),      // corridor floor
+        floor(860, 100)
+      ],
+      spikes: [
+        { x: 330, w: 40, base: 375 },                    // spike on the pillar
+        { x: 590, w: 48, base: 460 },
+        // hidden trap inside the corridor
+        { x: 620, w: 90, base: 400, revealNear: 110, revealTo: 260, hidden: true },
+        { x: 790, w: 40, base: 460 }
+      ],
+      movers: [
+        { x: 480, y: 300, w: 80, h: 16, ax: 70, period: 3.0 }
+      ],
+      exit: { x: 905, base: 460 },
+      hint: 'THE HARDEST ROOM'
     }
   ];
 
@@ -1241,6 +1354,22 @@
     if (ROOMS[i]) Object.assign(ROOMS[i], PINK_CHAPTER[k]);
   });
 
+  // Chapter 8 (rooms 36-40) is the BROWN family. Brown spans a narrow hue band,
+  // so each room carries its own named palette mode (see BROWN_MODES) which
+  // varies lightness and saturation as well as hue.
+  // NOTE: ROOMS is 0-based, so room N lives at index N-1.
+  const BROWN_CHAPTER = {
+    35: { hue: 36, mode: 'beige' },      // room 36 Beige-Brown  - light, sandy
+    36: { hue: 24, mode: 'chocolate' },  // room 37 Dark Brown   - dark chocolate
+    37: { hue: 32, mode: 'chestnut' },   // room 38 Chestnut     - red-brown, mid
+    38: { hue: 20, mode: 'walnut' },     // room 39 Walnut       - grey-brown, dark
+    39: { hue: 28, mode: 'umber' }       // room 40 Umber        - deep earthy
+  };
+  Object.keys(BROWN_CHAPTER).forEach(k => {
+    const i = Number(k);
+    if (ROOMS[i]) Object.assign(ROOMS[i], BROWN_CHAPTER[k]);
+  });
+
   /* ------------------------------------------------------------------ */
   /*  palettes + baked backdrops                                        */
   /* ------------------------------------------------------------------ */
@@ -1256,6 +1385,81 @@
       // eucalyptus: soft, slightly grey/silver blue-leaning green
       eucalyptus:{ l1: 90, l2: 78, dark: false, sat: 30, glowL: 97, hazL: 36, hazS: 46 }
     };
+    // Named brown chapter palettes (rooms 36-40). Brown covers a narrow hue band,
+    // so each room gets its own lightness/saturation character to stay distinct.
+    const BROWN_MODES = {
+      beige:    { l1: 90, l2: 80, dark: false, sat: 34, glowL: 98, hazL: 40, hazS: 58 },
+      chocolate:{ l1: 12, l2: 18, dark: true,  sat: 42, glowL: 52, hazL: 58, hazS: 66 },
+      chestnut: { l1: 84, l2: 70, dark: false, sat: 52, glowL: 95, hazL: 36, hazS: 72 },
+      walnut:   { l1: 16, l2: 24, dark: true,  sat: 22, glowL: 48, hazL: 62, hazS: 40 },
+      umber:    { l1: 10, l2: 15, dark: true,  sat: 58, glowL: 50, hazL: 54, hazS: 82 }
+    };
+    const bm = BROWN_MODES[mode];
+    if (bm) {
+      const h = hue;
+      if (bm.dark) {
+        return {
+          hue, mode, dark: true,
+          bg1: hsl(h, bm.sat, bm.l1),
+          bg2: hsl(h, bm.sat + 10, bm.l2),
+          glow: hsl(h, 85, bm.glowL, 0.14),
+          dot: hsl(h, 70, 80, 0.06),
+          ring: hsl(h, 70, 75, 0.06),
+          floater: hsl(h, 75, 82),
+          vignette: hsl(h, 45, 3, 0.55),
+          solid: hsl(h, bm.sat * 0.6, 18),
+          solidTop: hsl(h, bm.sat * 0.8, 32),
+          solidEdge: hsl(h, 45, 65, 0.13),
+          mover: hsl(h, bm.sat * 0.7, 24),
+          moverTop: hsl(h, bm.sat, 58),
+          hazard: hsl(h, bm.hazS, bm.hazL),
+          hazardEdge: hsl(h, bm.hazS, 30),
+          player: hsl(h, 45, 93),
+          playerOutline: hsl(h, 35, 8),
+          eye: hsl(h, 35, 9),
+          doorOuter: hsl(h, 70, 72),
+          doorInner: hsl(h, 45, 9),
+          doorGlow: hsl(h, 80, 62, 0.45),
+          text: hsl(h, 30, 93),
+          textDim: hsl(h, 25, 85, 0.55),
+          particle: hsl(h, 75, 78),
+          shadow: hsl(h, 50, 2, 0.4),
+          padFg: hsl(h, 35, 92),
+          padLine: hsl(h, 45, 85, 0.32),
+          padBg: hsl(h, 40, 5, 0.26)
+        };
+      }
+      return {
+        hue, mode, dark: false,
+        bg1: hsl(h, bm.sat, bm.l1),
+        bg2: hsl(h, bm.sat + 8, bm.l2),
+        glow: hsl(h, 80, bm.glowL, 0.5),
+        dot: hsl(h, 45, 30, 0.09),
+        ring: hsl(h, 50, 40, 0.065),
+        floater: hsl(h, 50, 32),
+        vignette: hsl(h, 40, 25, 0.16),
+        solid: hsl(h, bm.sat * 0.7, 30),
+        solidTop: hsl(h, bm.sat * 0.85, 44),
+        solidEdge: hsl(h, 60, 18, 0.16),
+        mover: hsl(h, bm.sat * 0.8, 36),
+        moverTop: hsl(h, bm.sat, 58),
+        hazard: hsl(h, bm.hazS, bm.hazL),
+        hazardEdge: hsl(h, bm.hazS, 20),
+        player: hsl(h, 55, 16),
+        playerOutline: hsl(h, 60, 97),
+        eye: hsl(h, 50, 96),
+        doorOuter: hsl(h, 45, 22),
+        doorInner: hsl(h, 70, 88),
+        doorGlow: hsl(h, 70, 50, 0.32),
+        text: hsl(h, 40, 20),
+        textDim: hsl(h, 35, 20, 0.6),
+        particle: hsl(h, 70, 34),
+        shadow: hsl(h, 45, 20, 0.2),
+        padFg: hsl(h, 45, 18),
+        padLine: hsl(h, 45, 20, 0.28),
+        padBg: hsl(h, 60, 98, 0.28)
+      };
+    }
     const gm = GREEN_MODES[mode];
     if (gm) {
       const h = hue;
