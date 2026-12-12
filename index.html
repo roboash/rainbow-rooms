@@ -174,7 +174,7 @@
     <span class="bars"><i></i><i></i></span>
   </button>
   <button id="quitBtn" type="button">Quit</button>
-  <div id="verLabel">ver.2.07</div>
+  <div id="verLabel">ver.2.275</div>
   <div id="touch" aria-hidden="true">
     <button class="tbtn" id="btnL" tabindex="-1">←</button>
     <button class="tbtn" id="btnR" tabindex="-1">→</button>
@@ -1128,21 +1128,22 @@
     {
       name: 'Dark Pink', mode: 'deep',
       spawn: { x: 70, foot: 460 },
-      // A wide chasm crossed by two moving platforms you must chain.
+      // A wide chasm crossed by two moving platforms you must chain. The far
+      // pillar is extended left, and carries a four-spike strip you have to
+      // clear in one jump before you can reach the door.
       solids: [
         floor(0, 200),
-        floor(860, 100)
+        floor(680, 280)
       ],
       spikes: [
-        { x: 300, w: 48, base: 460 },
-        { x: 620, w: 48, base: 460 }
+        { x: 750, w: 104, base: 460 }    // four spikes, jumped in one go
       ],
       movers: [
         { x: 210, y: 420, w: 100, h: 16, ax: 150, period: 3.0 },
         { x: 500, y: 380, w: 100, h: 16, ax: 140, period: 3.0, phase: 0.5 }
       ],
       exit: { x: 900, base: 460 },
-      hint: 'CHAIN THE TWO RIDES'
+      hint: 'CHAIN THE RIDES · FOUR-SPIKE JUMP'
     },
     {
       name: 'Hot Pink', mode: 'deep',

@@ -88,7 +88,7 @@ Every room is monochrome — one hue drives the background, geometry, hazards, p
 | 30 | Lavender | Lavender | 30/45 | Climb four ascending pillars to the top |
 | 31 | Watermelon Pink | Watermelon Pink | 31/45 | Spike strips with stepping blocks between them — or take the high route over two of them |
 | 32 | Light Pink | Light Pink | 32/45 | Floating pads over open air — overshoot and you fall |
-| 33 | Dark Pink | Dark Pink | 33/45 | Wide chasm crossed by two chained moving platforms |
+| 33 | Dark Pink | Dark Pink | 33/45 | Chained movers over a chasm, then a four-spike jump to the door |
 | 34 | Hot Pink | Hot Pink | 34/45 | Low ceilings with hanging spikes; single narrow ground spikes to hop |
 | 35 | Rose | Rose | 35/45 | The finale of the pink chapter: pillar, hidden trap, corridor and spike |
 | 36 | Beige-Brown | Beige-Brown | 36/45 | Three rising stones, each with a spike on its far end |
@@ -202,7 +202,7 @@ Five pinks, the hardest chapter, running from soft ballet pink to deep rose:
 
 - **31 Watermelon Pink** — juicy red-pink. Narrow stepping blocks with a spike strip in every gap.
 - **32 Light Pink** — soft ballet pink. Floating pads over open air; overshoot and you fall.
-- **33 Dark Pink** — deep saturated pink. A wide chasm crossed by two moving platforms you must chain.
+- **33 Dark Pink** — deep saturated pink. A wide chasm crossed by two moving platforms, then a four-spike strip you must clear in one jump before the door.
 - **34 Hot Pink** — vivid magenta-pink. Low ceilings with spikes hanging underneath, between ground spikes.
 - **35 Rose** — deep rose. The finale: a narrow pillar to high-jump, a spike corridor, a crushing ceiling and a hidden trap.
 
