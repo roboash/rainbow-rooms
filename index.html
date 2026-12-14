@@ -77,8 +77,8 @@
     50%{opacity:1; border-color:var(--start-fg,#f5f2ff)}
   }
   @media (prefers-reduced-motion: reduce){.uiBtn.pulse{animation:none;opacity:.92}}
-  #startBtn{left:50%; top:68.15%}   /* title screen: where the start text was */
-  #charsBtn{left:50%; top:78.5%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
+  #startBtn{left:50%; top:63.5%}   /* title screen: clear of the room-count text */
+  #charsBtn{left:50%; top:73.5%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
   #charsBackBtn{left:50%; top:92%; font-size:11px; letter-spacing:2.2px; padding:11px 24px}
   #winBtn{left:50%; top:66.5%; --start-fg:#f5f2ff}      /* win screen: primary */
   #menuBtn{left:50%; top:78%; font-size:11px; letter-spacing:2.2px; padding:11px 20px}
@@ -3404,12 +3404,12 @@
     // How many rooms there are, in black, between the title and the PLAY button.
     ctx.globalAlpha = 1;
     ctx.font = `700 13px ${SANS}`;
-    textSpaced(ROOMS.length + ' ROOMS', W / 2, 280, 3.2, 'center');
+    textSpaced(ROOMS.length + ' ROOMS', W / 2, 274, 3.2, 'center');
 
     if (game.best !== null) {
       ctx.globalAlpha = 1;
       ctx.font = `700 11px ${MONO}`;
-      textSpaced('BEST  ' + fmtTime(game.best), W / 2, 308, 1.6, 'center');
+      textSpaced('BEST  ' + fmtTime(game.best), W / 2, 300, 1.6, 'center');
     }
 
     ctx.globalAlpha = 1;
@@ -3418,7 +3418,7 @@
       TOUCH
         ? 'TAP ◀ ▶ TO MOVE  ·  TAP ↑ TO JUMP'
         : '← → / A D  MOVE      SPACE / W  JUMP      R  RESTART ROOM      M  MUTE',
-      W / 2, 404, 1.4, 'center');
+      W / 2, 486, 1.4, 'center');
 
     ctx.shadowBlur = 0;
     ctx.shadowColor = 'transparent';
