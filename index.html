@@ -78,6 +78,8 @@
   }
   @media (prefers-reduced-motion: reduce){.uiBtn.pulse{animation:none;opacity:.92}}
   #startBtn{left:50%; top:68.15%}   /* title screen: where the start text was */
+  #charsBtn{left:50%; top:78.5%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
+  #charsBackBtn{left:50%; top:92%; font-size:11px; letter-spacing:2.2px; padding:11px 24px}
   #winBtn{left:50%; top:66.5%; --start-fg:#f5f2ff}      /* win screen: primary */
   #menuBtn{left:50%; top:78%; font-size:11px; letter-spacing:2.2px; padding:11px 20px}
   #quitBtn{
@@ -168,6 +170,8 @@
 <div id="stage">
   <canvas id="game" width="960" height="540" aria-label="Rainbow Rooms platformer"></canvas>
   <button id="startBtn" class="uiBtn pulse" type="button">Play</button>
+  <button id="charsBtn" class="uiBtn" type="button">Characters</button>
+  <button id="charsBackBtn" class="uiBtn" type="button">Back</button>
   <button id="winBtn" class="uiBtn pulse" type="button">Try Again</button>
   <button id="menuBtn" class="uiBtn" type="button">Back to Main Menu</button>
   <button id="pauseBtn" type="button" aria-label="Pause">
@@ -2177,6 +2181,8 @@
   const menuBtn = document.getElementById('menuBtn');
   const pauseBtn = document.getElementById('pauseBtn');
   const quitBtn = document.getElementById('quitBtn');
+  const charsBtn = document.getElementById('charsBtn');
+  const charsBackBtn = document.getElementById('charsBackBtn');
 
   function fitCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2198,6 +2204,8 @@
 
   const game = {
     state: 'title',
+    character: 'dawn',        // selected character id (see CHARACTERS)
+    charT: 0,                 // time on the characters screen
     roomIndex: 0,
     def: null,
     pal: null,
@@ -2311,6 +2319,7 @@
   }
 
   function loadRoom(i) {
+    noteRoomVisited(i);
     const def = ROOMS[i];
     const pal = makePalette(def.hue, def.mode);
     game.roomIndex = i;
@@ -2342,6 +2351,111 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ */
+  /*  characters + achievements                                          */
+  /* ------------------------------------------------------------------ */
+  // Every character uses the same basic body shape (the rounded-rect player).
+  // They differ by colour plus a couple of tiny face/accessory details, so the
+  // silhouette stays consistent. `body` overrides the room palette's player
+  // colour; `ink` is the outline/eye colour.
+  const CHARACTERS = [
+    { id: 'dawn',      name: 'Dawn',       body: null,      ink: null,
+      desc: 'The original', ach: null },
+    { id: 'rookie',    name: 'Rookie',     body: '#4fc3f7', ink: '#0b2536',
+      desc: 'Bright blue', ach: 'Finish room 1' },
+    { id: 'halfway',   name: 'Halfway',    body: '#8bc34a', ink: '#17300a',
+      desc: 'Fresh green', ach: 'Reach room 23' },
+    { id: 'persistent',name: 'Persistent', body: '#ffb74d', ink: '#3a2205',
+      desc: 'Warm amber', ach: 'Die 100 times' },
+    { id: 'explorer',  name: 'Explorer',   body: '#ba68c8', ink: '#2b0a33',
+      desc: 'Violet', ach: 'Visit 20 different rooms' },
+    { id: 'speedrun',  name: 'Speedrunner',body: '#ff5252', ink: '#3d0505',
+      desc: 'Racing red', ach: 'Beat the game in under 6 minutes' },
+    { id: 'flawless',  name: 'Flawless',   body: '#f5f5f5', ink: '#1b1b1b',
+      desc: 'Pure white', ach: 'Beat the game with no deaths' },
+    { id: 'champion',  name: 'Champion',   body: '#ffd54f', ink: '#3d2c00',
+      desc: 'Gold', ach: 'Beat all 45 rooms' },
+    { id: 'completionist', name: 'Completionist', body: '#26c6da', ink: '#04303a',
+      desc: 'Cyan, for finishing everything', ach: 'Unlock every other character' }
+  ];
+
+  // Persistent progress. Survives between sessions so unlocks stick.
+  const PROGRESS_KEY = 'mono-rooms.progress.v1';
+  const CHAR_KEY = 'mono-rooms.character.v1';
+
+  const progress = {
+    roomsCleared: 0,      // highest room number reached (1-based)
+    maxRoom: 0,           // highest room index visited
+    beatGame: false,
+    bestRunTime: null,
+    bestRunDeaths: null,
+    totalDeaths: 0,
+    visited: {}           // room index -> true
+  };
+
+  function loadProgress() {
+    try {
+      const raw = localStorage.getItem(PROGRESS_KEY);
+      if (raw) {
+        const o = JSON.parse(raw);
+        Object.assign(progress, o);
+        progress.visited = o.visited || {};
+      }
+    } catch (e) {}
+    try {
+      const c = localStorage.getItem(CHAR_KEY);
+      if (c && CHARACTERS.some(ch => ch.id === c)) game.character = c;
+    } catch (e) {}
+  }
+
+  function saveProgress() {
+    try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {}
+  }
+
+  function saveCharacter() {
+    try { localStorage.setItem(CHAR_KEY, game.character); } catch (e) {}
+  }
+
+  // Has this character's achievement been earned?
+  function isUnlocked(ch) {
+    if (!ch.ach) return true;                       // default is always available
+    if (ch.id === 'rookie')     return progress.roomsCleared >= 1;
+    if (ch.id === 'halfway')    return progress.maxRoom >= 22;
+    if (ch.id === 'persistent') return progress.totalDeaths >= 100;
+    if (ch.id === 'explorer')   return Object.keys(progress.visited).length >= 20;
+    if (ch.id === 'champion')   return progress.beatGame;
+    if (ch.id === 'speedrun')   return progress.beatGame && progress.bestRunTime !== null && progress.bestRunTime < 360;
+    if (ch.id === 'flawless')   return progress.beatGame && progress.bestRunDeaths === 0;
+    if (ch.id === 'completionist') {
+      return CHARACTERS.every(c => c.id === 'completionist' || isUnlocked(c));
+    }
+    return false;
+  }
+
+  function currentCharacter() {
+    return CHARACTERS.find(c => c.id === game.character) || CHARACTERS[0];
+  }
+
+  // Called as the player makes progress.
+  function noteRoomVisited(i) {
+    progress.visited[i] = true;
+    if (i > progress.maxRoom) progress.maxRoom = i;
+    if (i + 1 > progress.roomsCleared) progress.roomsCleared = i + 1;
+    saveProgress();
+  }
+
+  function noteDeath() {
+    progress.totalDeaths++;
+    saveProgress();
+  }
+
+  function noteGameBeaten(runTime, runDeaths) {
+    progress.beatGame = true;
+    if (progress.bestRunTime === null || runTime < progress.bestRunTime) progress.bestRunTime = runTime;
+    if (progress.bestRunDeaths === null || runDeaths < progress.bestRunDeaths) progress.bestRunDeaths = runDeaths;
+    saveProgress();
+  }
+
   /*  flow                                                              */
   /* ------------------------------------------------------------------ */
   function startRun(startIndex = 0) {
@@ -2379,6 +2493,7 @@
     game.state = 'dying';
     game.dyingT = 0;
     game.deaths++;
+    noteDeath();
     game.shake = 13;
     input.queue = false;
     const pal = game.pal;
@@ -2411,6 +2526,7 @@
   }
 
   function finishRun() {
+    noteGameBeaten(game.runTime, game.deaths);
     game.state = 'win';
     game.winT = 0;
     game.transition = null;
@@ -2983,22 +3099,132 @@
     ctx.rotate(clamp(p.vx / RUN, -1, 1) * 0.045);
     ctx.scale(sx, sy);
 
+    // The chosen character overrides the room palette's player colour. Every
+    // character keeps the same body shape, so the silhouette is unchanged.
+    const ch = currentCharacter();
     roundRectPath(-12, -32, 24, 32, 9);
-    ctx.fillStyle = pal.player;
+    ctx.fillStyle = ch.body || pal.player;
     ctx.fill();
-    ctx.strokeStyle = pal.playerOutline;
+    ctx.strokeStyle = ch.ink || pal.playerOutline;
     ctx.lineWidth = 2;
     ctx.stroke();
 
     const blink = (game.roomT % 3.8) < 0.11;
     const ex = p.facing * 2;
-    ctx.fillStyle = pal.eye;
+    ctx.fillStyle = ch.ink || pal.eye;
     const eh = blink ? 1.6 : 4.4;
     roundRectPath(-6 + ex, -23, 3.6, eh, 1.7);
     ctx.fill();
     roundRectPath(2.4 + ex, -23, 3.6, eh, 1.7);
     ctx.fill();
 
+    ctx.restore();
+  }
+
+  // The characters screen: a grid of every character, drawn with the same body
+  // shape as the player. Locked ones are dimmed with their unlock requirement.
+  function drawCharacters() {
+    ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
+
+    const COLS = 5;
+    const CW = 150, CH = 126;
+    const gx = W / 2 - (COLS * CW) / 2;
+    const gy = 112;
+
+    ctx.save();
+    ctx.textAlign = 'center';
+
+    // heading, in black over the rainbow like the other menu text
+    ctx.fillStyle = '#000000';
+    ctx.shadowColor = 'rgba(255,255,255,0.6)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 0;
+    ctx.globalAlpha = 1;
+    ctx.font = `800 34px ${SANS}`;
+    textSpaced('CHARACTERS', W / 2, 62, 5, 'center');
+
+    const done = CHARACTERS.filter(c => isUnlocked(c)).length;
+    ctx.globalAlpha = 0.75;
+    ctx.font = `700 11px ${SANS}`;
+    textSpaced(done + ' / ' + CHARACTERS.length + ' UNLOCKED', W / 2, 86, 2.4, 'center');
+
+    CHARACTERS.forEach((c, i) => {
+      const col = i % COLS, row = (i / COLS) | 0;
+      const cx = gx + col * CW + CW / 2;
+      const cy = gy + row * CH + 34;
+      const unlocked = isUnlocked(c);
+      const selected = game.character === c.id;
+
+      // tile
+      const pulse = selected ? 0.5 + 0.5 * Math.sin(game.charT * 3.2) : 0;
+      ctx.globalAlpha = unlocked ? 0.30 + pulse * 0.16 : 0.16;
+      roundRectPath(cx - 60, cy - 44, 120, 108, 14);
+      ctx.fillStyle = '#000000';
+      ctx.fill();
+      ctx.globalAlpha = unlocked ? (selected ? 1 : 0.55) : 0.3;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = selected ? 3 : 1.5;
+      ctx.stroke();
+
+      // the character, same basic body shape as the player
+      ctx.save();
+      ctx.translate(cx, cy + 16);
+      ctx.globalAlpha = unlocked ? 1 : 0.28;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 16, 4.5, 0, 0, TAU);
+      ctx.fillStyle = 'rgba(0,0,0,0.22)';
+      ctx.fill();
+      roundRectPath(-12, -32, 24, 32, 9);
+      ctx.fillStyle = c.body || '#f2eefb';
+      ctx.fill();
+      ctx.strokeStyle = c.ink || '#2a2438';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.fillStyle = c.ink || '#2a2438';
+      roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
+      roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
+      if (!unlocked) {
+        // padlock hint
+        ctx.globalAlpha = 0.85;
+        ctx.fillStyle = '#000000';
+        roundRectPath(-5, -6, 10, 8, 2); ctx.fill();
+        ctx.beginPath();
+        ctx.arc(0, -7, 3.4, Math.PI, 0);
+        ctx.lineWidth = 2; ctx.strokeStyle = '#000000'; ctx.stroke();
+      }
+      ctx.restore();
+
+      // name
+      ctx.globalAlpha = unlocked ? 0.95 : 0.45;
+      ctx.fillStyle = '#000000';
+      ctx.font = `700 10px ${SANS}`;
+      textSpaced(c.name.toUpperCase(), cx, cy + 34, 1.4, 'center');
+
+      // unlock requirement for locked characters, wrapped to the tile width
+      ctx.font = `600 8px ${SANS}`;
+      ctx.globalAlpha = unlocked ? 0.5 : 0.68;
+      if (unlocked) {
+        textSpaced(selected ? 'SELECTED' : 'TAP TO USE', cx, cy + 48, 0.9, 'center');
+      } else {
+        // wrap into at most two short lines so it never spills into a neighbour
+        const words = c.ach.split(' ');
+        const lines = [];
+        let line = '';
+        for (const w of words) {
+          const t = line ? line + ' ' + w : w;
+          if (ctx.measureText(t).width > 104 && line) { lines.push(line); line = w; }
+          else line = t;
+        }
+        if (line) lines.push(line);
+        lines.slice(0, 2).forEach((ln, li) => {
+          textSpaced(ln.toUpperCase(), cx, cy + 45 + li * 9, 0.6, 'center');
+        });
+      }
+    });
+
+
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
     ctx.restore();
   }
 
@@ -3275,6 +3501,10 @@
     switch (game.state) {
       case 'title':
         game.titleT += dt;
+        game.charT += dt;
+        break;
+      case 'characters':
+        game.charT += dt;
         break;
       case 'play':
         game.runTime += dt;
@@ -3303,6 +3533,7 @@
   /* ------------------------------------------------------------------ */
   function draw() {
     if (game.state === 'title') { drawTitle(); return; }
+    if (game.state === 'characters') { drawCharacters(); return; }
     if (game.state === 'win') { drawWin(); return; }
 
     ctx.save();
@@ -3370,12 +3601,54 @@
   });
   winBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
+  // Main menu -> characters screen.
+  charsBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'title') { game.state = 'characters'; game.charT = 0; }
+  });
+  charsBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  charsBackBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'characters') game.state = 'title';
+  });
+  charsBackBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
   menuBtn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
     if (game.state === 'win') goToTitle();
   });
   menuBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  // Tap a character tile to select it (if unlocked).
+  const stageEl = document.getElementById('stage');
+  const canvasEl = document.getElementById('game');
+  canvasEl.addEventListener('pointerdown', e => {
+    if (game.state !== 'characters') return;
+    const r = canvasEl.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width * W;
+    const my = (e.clientY - r.top) / r.height * H;
+    const COLS = 5, CW = 150, CH = 132;
+    const gx = W / 2 - (COLS * CW) / 2;
+    const gy = 118;
+    for (let i = 0; i < CHARACTERS.length; i++) {
+      const col = i % COLS, row = (i / COLS) | 0;
+      const cx = gx + col * CW + CW / 2;
+      const cy = gy + row * CH + 34;
+      if (mx > cx - 60 && mx < cx + 60 && my > cy - 44 && my < cy + 64) {
+        const c = CHARACTERS[i];
+        if (isUnlocked(c)) {
+          game.character = c.id;
+          saveCharacter();
+          Sound.ui();
+        }
+        return;
+      }
+    }
+  });
 
   // In-game quit: leave the run and go back to the main menu.
   quitBtn.addEventListener('click', e => {
@@ -3546,6 +3819,9 @@
     //   paused  -> pause control, to resume
     //   win     -> Try Again + Back to Main Menu
     const atTitle = game.state === 'title';
+    const atChars = game.state === 'characters';
+    charsBtn.classList.toggle('shown', atTitle);
+    charsBackBtn.classList.toggle('shown', atChars);
     const atWin = game.state === 'win';
     const canPause = game.state === 'play' || game.state === 'paused';
     // Quit shows whenever a run is in progress (including while dying/paused).
@@ -3579,6 +3855,7 @@
     window.__MONO = {
       game, input, ROOMS, Sound,
       startRun, loadRoom, resetPlayer, die, completeRoom, finishRun,
+      CHARACTERS, progress, isUnlocked, currentCharacter, saveProgress, saveCharacter,
       teleport(x, footY) {
         const p = game.player;
         p.x = x; p.y = footY - p.h; p.vx = 0; p.vy = 0; p.onGround = false; p.ride = null;
@@ -3586,6 +3863,8 @@
       setInput(obj) { Object.assign(input, obj); }
     };
   }
+
+  loadProgress();
 
   requestAnimationFrame(loop);
 })();

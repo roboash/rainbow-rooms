@@ -31,6 +31,7 @@ Best played in a desktop browser. On a phone or tablet, landscape orientation gi
 | Quit to menu | The **Quit** button beside the room number |
 | Mute | `M` |
 | Start / play again | `Space`, `Enter`, or tap |
+| Characters | The **Characters** button on the main menu |
 
 Touch: `←` / `→` pads on the left, jump pad on the right.
 
@@ -255,6 +256,26 @@ Five greys. Grey has no hue, so lightness is the only variable — each room car
 - **43 Slate Grey** — mid grey, blue lean. A wide chasm crossed by three chained movers.
 - **44 Ash Grey** — pale warm grey. A ceiling maze: duck under slabs with spikes beneath.
 - **45 Charcoal** — deep grey. The chapter finale: high-jump pillar, spike corridor with a hidden trap, and a mover.
+
+## Characters
+
+The main menu has a **Characters** button that opens a gallery of nine characters. Every one uses the **same basic body shape** as the player — they differ only by colour, so the silhouette never changes.
+
+Eight are unlocked by achievements, which are tracked in `localStorage` and persist between sessions:
+
+| Character | Unlock |
+| --- | --- |
+| Dawn | available from the start |
+| Rookie | finish room 1 |
+| Halfway | reach room 23 |
+| Persistent | die 100 times |
+| Explorer | visit 20 different rooms |
+| Speedrunner | beat the game in under 6 minutes |
+| Flawless | beat the game with no deaths |
+| Champion | beat all 45 rooms |
+| Completionist | unlock every other character |
+
+Locked characters appear dimmed with a padlock and their unlock requirement. Tap an unlocked one to select it; the choice is saved and used in every room.
 
 ## Background
 
