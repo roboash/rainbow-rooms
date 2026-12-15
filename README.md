@@ -276,9 +276,11 @@ Ten arenas, one boss each. There is no door — instead you must **survive 10 se
 
 Each boss uses three attacks, and all three get faster and denser as you climb from arena 1 to 10:
 
-- **Fireballs** — arcing projectiles you jump over. They bounce a little off the floor. Later bosses throw more, faster.
-- **Lasers** — a horizontal beam at one of two heights. It flickers as a thin warning line first, then fires; duck or jump depending on the height. Appears from arena 4.
+- **Fireballs** — the boss first **homes**: it locks onto where you are and shows a dashed aim line, then fires. Once fired the shot travels in a perfectly straight line along that locked-in direction, so you dodge by moving after the aim line appears. Later bosses throw more at once (with a small spread) and faster.
+- **Lasers** — the boss charges up, then fires a beam **from itself** leftwards across the room. The beam stays on for a full **2 seconds**, and because the boss keeps drifting the beam **moves with it**, sweeping up and down. Outrun the beam or get above/below it. Appears from arena 4.
 - **Slam** — the boss leaps and crashes into the floor, sending a **spike wave** rippling across the ground. Appears from arena 3.
+
+The boss also **drifts up and down** continuously, so its firing height changes and the laser sweeps rather than sitting at one fixed height.
 
 The spike wave rises and falls smoothly like a wave travelling left to right. Only **2-3 spikes are ever fully raised** at once, with the surrounding spikes part-way up forming the crest's shoulders — so there is always a gap to be in, and the room stays fair even at its fastest.
 

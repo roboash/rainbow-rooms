@@ -3430,7 +3430,10 @@
       homeX: W - 140, homeY: 300,
       vy: 0, state: 'idle', t: 0,
       nextAttack: 1.1, nextLaser: 2.4, nextSlam: 0,
-      hurtFlash: 0
+      hurtFlash: 0,
+      // slow vertical drift so the boss "moves around". The laser fires from
+      // the boss and rides with it, so the beam sweeps as the boss moves.
+      driftDir: 1, driftSpeed: 46
     };
     game.fireballs = [];
     game.lasers = [];
@@ -3494,19 +3497,39 @@
     }
 
     // ---- fireballs ----
+    // The boss first HOMES: it aims at where the player is, showing a telegraph
+    // line, and then fires. Once fired the shot travels in a perfectly straight
+    // line along the direction it locked in - no gravity, no arc.
     b.nextAttack -= dt;
     if (b.nextAttack <= 0) {
       b.nextAttack = T.interval;
-      for (let k = 0; k < T.fb; k++) {
-        const fromX = b.x + b.w * 0.3;
-        const fromY = b.y + 24;
-        const tx = game.player.x + game.player.w / 2;
-        const dir = tx < fromX ? -1 : 1;
+      const fromX = b.x + b.w * 0.2;
+      const fromY = b.y + b.h / 2;
+      const tx = game.player.x + game.player.w / 2;
+      const ty = game.player.y + game.player.h / 2;
+      // the aim vector is locked in NOW and does not track the player afterwards
+      let ax = tx - fromX, ay = ty - fromY;
+      const len = Math.hypot(ax, ay) || 1;
+      ax /= len; ay /= len;
+      game.fireballs.push({
+        x: fromX, y: fromY,
+        dx: ax, dy: ay,
+        speed: T.speed,
+        r: 9,
+        // homing telegraph, then the straight shot
+        aim: 0.42 + (T.fb > 1 ? 0.06 : 0),
+        life: 6,
+        fired: false
+      });
+      // extra fireballs in the volley get a small angular spread
+      for (let k = 1; k < T.fb; k++) {
+        const spread = (k % 2 === 0 ? 1 : -1) * (0.12 + Math.floor(k / 2) * 0.09);
+        const ca = Math.cos(spread), sa = Math.sin(spread);
         game.fireballs.push({
           x: fromX, y: fromY,
-          vx: dir * T.speed,
-          vy: -190 - k * 26,
-          r: 9, life: 6
+          dx: ax * ca - ay * sa, dy: ax * sa + ay * ca,
+          speed: T.speed, r: 9,
+          aim: 0.42 + 0.06 * k, life: 6, fired: false
         });
       }
       Sound.blip(180, 0.12, 'sawtooth', 0.05, 120);
@@ -3514,36 +3537,55 @@
 
     for (const f of game.fireballs) {
       f.life -= dt;
-      f.vy += 620 * dt;                                // gravity -> arcs
-      f.x += f.vx * dt;
-      f.y += f.vy * dt;
-      if (f.y > 452) { f.y = 452; f.vy = -Math.abs(f.vy) * 0.42; }  // small bounce
-      if (f.x < -40 || f.x > W + 40) f.life = 0;
+      if (!f.fired) {
+        // still aiming: hold position while the telegraph shows
+        f.aim -= dt;
+        if (f.aim <= 0) f.fired = true;
+        continue;
+      }
+      f.x += f.dx * f.speed * dt;
+      f.y += f.dy * f.speed * dt;
+      if (f.x < -40 || f.x > W + 40 || f.y < -40 || f.y > H + 40) f.life = 0;
     }
     game.fireballs = game.fireballs.filter(f => f.life > 0);
 
     // ---- lasers ----
+    // The beam fires FROM the boss and rides with it, so as the boss drifts the
+    // beam sweeps up and down. It stays on for LASER_FIRE seconds.
+    const LASER_FIRE = 2.0;
     if (T.laser) {
       b.nextLaser -= dt;
       if (b.nextLaser <= 0) {
-        b.nextLaser = T.interval * 1.9 + 0.5;
-        // alternate between two heights so you duck or jump
-        const heights = [398, 352];
-        const y = heights[(Math.random() * heights.length) | 0];
-        game.lasers.push({ y, warn: 0.75, fire: 0.42, t: 0, hit: false });
+        b.nextLaser = T.interval * 2.4 + 1.4;
+        game.lasers.push({ t: 0, warn: 0.8, fire: LASER_FIRE, hit: false, y: b.y + b.h / 2 });
         Sound.blip(660, 0.16, 'square', 0.04, 880);
       }
     }
     for (const l of game.lasers) {
       l.t += dt;
+      // the beam tracks the boss, so it moves with them
+      l.y = b.y + b.h / 2;
       if (!l.hit && l.t > l.warn && l.t < l.warn + l.fire) {
-        // the beam is live: a horizontal band across the whole room
         const p = game.player;
-        const beamY = l.y, beamH = 16;
-        if (p.y < beamY + beamH && p.y + p.h > beamY) { l.hit = true; die('laser'); }
+        const beamH = 16;
+        // the beam runs from the boss leftwards across the room
+        const beamLeft = 0, beamRight = b.x;
+        if (p.x + p.w > beamLeft && p.x < beamRight &&
+            p.y < l.y + beamH / 2 && p.y + p.h > l.y - beamH / 2) {
+          l.hit = true; die('laser');
+        }
       }
     }
-    game.lasers = game.lasers.filter(l => l.t < l.warn + l.fire + 0.25);
+    game.lasers = game.lasers.filter(l => l.t < l.warn + l.fire + 0.3);
+
+    // ---- boss drift ----
+    // A gentle up-and-down patrol when not slamming. This is what makes the
+    // laser sweep, and it gives the fireballs different firing heights.
+    if (b.state === 'idle') {
+      b.y += b.driftDir * b.driftSpeed * dt;
+      if (b.y < b.homeY - 70) { b.y = b.homeY - 70; b.driftDir = 1; }
+      if (b.y > b.homeY + 70) { b.y = b.homeY + 70; b.driftDir = -1; }
+    }
 
     // ---- slam + spike wave ----
     if (T.slam) {
@@ -3567,11 +3609,7 @@
             Sound.blip(90, 0.3, 'sawtooth', 0.06, 40);
           }
         }
-        // return to home height while idle
-        if (b.state === 'idle' && b.y > b.homeY) {
-          b.vy = 0;
-          b.y += (b.homeY - b.y) * Math.min(1, dt * 5);
-        }
+        // (boss height is driven by the drift/patrol block below)
       }
     }
 
@@ -3595,7 +3633,7 @@
     // ---- fireball collisions ----
     const p = game.player;
     for (const f of game.fireballs) {
-      if (f.life <= 0) continue;
+      if (f.life <= 0 || !f.fired) continue;   // charging shots are harmless
       if (f.x + f.r > p.x && f.x - f.r < p.x + p.w &&
           f.y + f.r > p.y && f.y - f.r < p.y + p.h) {
         die('fireball');
@@ -3633,23 +3671,42 @@
       }
     }
 
-    // lasers
+    // lasers: fired from the boss, running left across the room, and riding
+    // with the boss as it drifts
     for (const l of game.lasers) {
+      const bx = game.boss ? game.boss.x : W - 140;
       if (l.t < l.warn) {
-        // telegraph: a thin flickering line
-        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(l.t * 40);
+        // charge-up telegraph at the boss's muzzle
+        ctx.globalAlpha = 0.4 + 0.4 * Math.sin(l.t * 42);
         ctx.fillStyle = pal.hazard;
-        ctx.fillRect(0, l.y + 6, W, 2);
+        ctx.fillRect(0, l.y - 1, bx, 2);
+        const cr = 10 + 6 * Math.sin(l.t * 42);
+        ctx.beginPath();
+        ctx.arc(bx, l.y, cr, 0, TAU);
+        ctx.fill();
         ctx.globalAlpha = 1;
       } else if (l.t < l.warn + l.fire) {
-        const a = 1 - (l.t - l.warn) / l.fire * 0.35;
+        // fade in over the first 0.15s, stay full, then fade out at the very end
+        const into = Math.min(1, (l.t - l.warn) / 0.15);
+        const left = l.warn + l.fire - l.t;
+        const out = Math.min(1, left / 0.2);
+        const a = Math.min(into, out);
         ctx.globalAlpha = a;
-        const g = ctx.createLinearGradient(0, l.y, 0, l.y + 16);
+        const g = ctx.createLinearGradient(0, l.y - 8, 0, l.y + 8);
         g.addColorStop(0, pal.hazardEdge);
         g.addColorStop(0.5, '#ffffff');
         g.addColorStop(1, pal.hazardEdge);
         ctx.fillStyle = g;
-        ctx.fillRect(0, l.y, W, 16);
+        ctx.fillRect(0, l.y - 8, bx, 16);
+        // bright core line
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, l.y - 2, bx, 4);
+        // muzzle flare
+        const fl = ctx.createRadialGradient(bx, l.y, 2, bx, l.y, 30);
+        fl.addColorStop(0, 'rgba(255,255,255,0.85)');
+        fl.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = fl;
+        ctx.fillRect(bx - 30, l.y - 30, 60, 60);
         ctx.globalAlpha = 1;
       }
     }
@@ -3680,8 +3737,34 @@
       ctx.restore();
     }
 
-    // fireballs
+    // fireballs: a dashed aim line while homing, then a straight streaking shot
     for (const f of game.fireballs) {
+      if (!f.fired) {
+        // aiming: draw a dashed line along the locked-in direction
+        ctx.save();
+        ctx.globalAlpha = 0.5 + 0.35 * Math.sin(game.roomT * 38);
+        ctx.strokeStyle = pal.hazard;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([7, 6]);
+        ctx.beginPath();
+        ctx.moveTo(f.x, f.y);
+        ctx.lineTo(f.x + f.dx * 260, f.y + f.dy * 260);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.restore();
+      } else {
+        // motion streak behind the shot
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.strokeStyle = pal.hazard;
+        ctx.lineWidth = f.r * 1.3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(f.x - f.dx * 26, f.y - f.dy * 26);
+        ctx.lineTo(f.x, f.y);
+        ctx.stroke();
+        ctx.restore();
+      }
       const gl = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, f.r * 3);
       gl.addColorStop(0, 'rgba(255,240,200,0.95)');
       gl.addColorStop(0.4, pal.hazard);
