@@ -2363,9 +2363,9 @@
     { id: 'dawn',      name: 'Dawn',       body: null,      ink: null,
       desc: 'The original', ach: null },
     { id: 'rookie',    name: 'Rookie',     body: '#4fc3f7', ink: '#0b2536',
-      desc: 'Bright blue', ach: 'Finish room 1' },
-    { id: 'halfway',   name: 'Halfway',    body: '#8bc34a', ink: '#17300a',
-      desc: 'Fresh green', ach: 'Reach room 23' },
+      desc: 'Bright blue', ach: 'Finish room 5' },
+    { id: 'halfway',   name: 'Tricked!',   body: '#8bc34a', ink: '#17300a',
+      desc: 'Fresh green', ach: 'Die to the invisible spike' },
     { id: 'persistent',name: 'Persistent', body: '#ffb74d', ink: '#3a2205',
       desc: 'Warm amber', ach: 'Die 100 times' },
     { id: 'cat',       name: 'Cat',        body: '#ba68c8', ink: '#2b0a33',
@@ -2391,6 +2391,7 @@
     bestRunTime: null,
     bestRunDeaths: null,
     totalDeaths: 0,
+    tricked: false,       // died to a hidden spike
     visited: {}           // room index -> true
   };
 
@@ -2420,8 +2421,8 @@
   // Has this character's achievement been earned?
   function isUnlocked(ch) {
     if (!ch.ach) return true;                       // default is always available
-    if (ch.id === 'rookie')     return progress.roomsCleared >= 1;
-    if (ch.id === 'halfway')    return progress.maxRoom >= 22;
+    if (ch.id === 'rookie')     return progress.roomsCleared >= 6;   // finished room 5
+    if (ch.id === 'halfway')    return !!progress.tricked;
     if (ch.id === 'persistent') return progress.totalDeaths >= 100;
     if (ch.id === 'cat')        return Object.keys(progress.visited).length >= 20;
     if (ch.id === 'champion')   return progress.beatGame;
@@ -2445,8 +2446,11 @@
     saveProgress();
   }
 
-  function noteDeath() {
+  function noteDeath(cause) {
     progress.totalDeaths++;
+    // "Tricked!" is earned by dying to a hidden spike - the traps that are
+    // invisible until you get close (rooms 15, 40 and 45).
+    if (cause === 'hiddenSpike') progress.tricked = true;
     saveProgress();
   }
 
@@ -2488,13 +2492,13 @@
     Sound.ui();
   }
 
-  function die() {
+  function die(cause) {
     if (game.state !== 'play') return;
     const p = game.player;
     game.state = 'dying';
     game.dyingT = 0;
     game.deaths++;
-    noteDeath();
+    noteDeath(cause);
     game.shake = 13;
     input.queue = false;
     const pal = game.pal;
@@ -2846,7 +2850,7 @@
       if (sp.revealNear) updateSpikeReveal(sp);
       // A hidden spike is inert until it has actually appeared.
       if (!sp.revealed) continue;
-      if (aabb(hit, sp.hit)) { die(); return; }
+      if (aabb(hit, sp.hit)) { die(sp.hidden ? 'hiddenSpike' : 'spike'); return; }
     }
     if (p.y > H + 90) { die(); return; }
     if (aabb(hit, lvl.exit.trigger)) completeRoom();

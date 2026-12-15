@@ -266,8 +266,8 @@ Eight are unlocked by achievements, which are tracked in `localStorage` and pers
 | Character | Unlock |
 | --- | --- |
 | Dawn | available from the start |
-| Rookie | finish room 1 |
-| Halfway | reach room 23 |
+| Rookie | finish room 5 |
+| Tricked! | die to the invisible spike |
 | Persistent | die 100 times |
 | Cat | visit 20 different rooms |
 | Speedrunner | beat the game in under 4 minutes |
