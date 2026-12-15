@@ -2,7 +2,9 @@
 
 A tiny platformer built around one rule: **every room is one colour.**
 
-Forty-five short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple, pink, brown and grey. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
+Two game types: **Classic** (45 rooms) and **Boss Fight** (10 survival arenas).
+
+Classic is forty-five short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple, pink, brown and grey. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
 
 No build step, no dependencies, no image or audio assets — everything lives in `index.html`.
 
@@ -31,6 +33,7 @@ Best played in a desktop browser. On a phone or tablet, landscape orientation gi
 | Quit to menu | The **Quit** button beside the room number |
 | Mute | `M` |
 | Start / play again | `Space`, `Enter`, or tap |
+| Browse game types | `←` `→` or swipe on the select screen |
 | Characters | The **Characters** button on the main menu |
 
 Touch: `←` / `→` pads on the left, jump pad on the right.
@@ -256,6 +259,26 @@ Five greys. Grey has no hue, so lightness is the only variable — each room car
 - **43 Slate Grey** — mid grey, blue lean. A wide chasm crossed by three chained movers.
 - **44 Ash Grey** — pale warm grey. A ceiling maze: duck under slabs with spikes beneath.
 - **45 Charcoal** — deep grey. Rising climb of three pillars; each carries a spike near its far edge and one is a hidden trap.
+
+## Game types
+
+Pressing **Play** on the main menu opens a **game type select** screen. One type is shown at a time as a card with an illustrated preview; `←` `→` (or a swipe, or tapping the side arrows) slides smoothly to the next type. Press **Play** to start the highlighted one.
+
+### Classic
+The 45-room platformer described below. One colour per room, jump, ride and climb.
+
+### Boss Fight
+Ten arenas, one boss each. There is no door — instead you must **survive 10 seconds**. A bar and countdown show how long is left.
+
+Each boss uses three attacks, and all three get faster and denser as you climb from arena 1 to 10:
+
+- **Fireballs** — arcing projectiles you jump over. They bounce a little off the floor. Later bosses throw more, faster.
+- **Lasers** — a horizontal beam at one of two heights. It flickers as a thin warning line first, then fires; duck or jump depending on the height. Appears from arena 4.
+- **Slam** — the boss leaps and crashes into the floor, sending a **spike wave** rippling across the ground. Appears from arena 3.
+
+The spike wave rises and falls smoothly like a wave travelling left to right. Only **2-3 spikes are ever fully raised** at once, with the surrounding spikes part-way up forming the crest's shoulders — so there is always a gap to be in, and the room stays fair even at its fastest.
+
+Boss arenas use a dark palette so the hazards read clearly against the floor.
 
 ## Characters
 

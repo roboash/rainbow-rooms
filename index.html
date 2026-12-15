@@ -80,6 +80,8 @@
   #startBtn{left:50%; top:63.5%}   /* title screen: clear of the room-count text */
   #charsBtn{left:50%; top:73.5%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
   #charsBackBtn{left:50%; top:92%; font-size:11px; letter-spacing:2.2px; padding:11px 24px}
+  #selPlayBtn{left:50%; top:88.5%; font-size:12px; letter-spacing:2.6px; padding:12px 34px}
+  #selBackBtn{left:50%; top:96%; font-size:10px; letter-spacing:2px; padding:8px 18px}
   #winBtn{left:50%; top:66.5%; --start-fg:#f5f2ff}      /* win screen: primary */
   #menuBtn{left:50%; top:78%; font-size:11px; letter-spacing:2.2px; padding:11px 20px}
   #quitBtn{
@@ -172,13 +174,15 @@
   <button id="startBtn" class="uiBtn pulse" type="button">Play</button>
   <button id="charsBtn" class="uiBtn" type="button">Characters</button>
   <button id="charsBackBtn" class="uiBtn" type="button">Back</button>
+  <button id="selPlayBtn" class="uiBtn pulse" type="button">Play</button>
+  <button id="selBackBtn" class="uiBtn" type="button">Back</button>
   <button id="winBtn" class="uiBtn pulse" type="button">Try Again</button>
   <button id="menuBtn" class="uiBtn" type="button">Back to Main Menu</button>
   <button id="pauseBtn" type="button" aria-label="Pause">
     <span class="bars"><i></i><i></i></span>
   </button>
   <button id="quitBtn" type="button">Quit</button>
-  <div id="verLabel">ver.2.277</div>
+  <div id="verLabel">ver.2.278</div>
   <div id="touch" aria-hidden="true">
     <button class="tbtn" id="btnL" tabindex="-1">←</button>
     <button class="tbtn" id="btnR" tabindex="-1">→</button>
@@ -1969,11 +1973,20 @@
     g.scale(2, 2);
     const rnd = mulberry32(seed);
 
-    // --- mint green base -------------------------------------------------
+    // --- base ------------------------------------------------------------
+    // Boss arenas pass a dark palette, so use a dark base with a coloured
+    // vignette. Everything else gets the familiar mint green.
+    const dark = !!(pal && pal.dark);
     const grad = g.createLinearGradient(0, 0, 0, H);
-    grad.addColorStop(0, '#d8f5e4');
-    grad.addColorStop(0.55, '#c3efd6');
-    grad.addColorStop(1, '#a9e6c4');
+    if (dark) {
+      grad.addColorStop(0, hsl(pal.hue, 22, 13));
+      grad.addColorStop(0.55, hsl(pal.hue, 26, 10));
+      grad.addColorStop(1, hsl(pal.hue, 30, 7));
+    } else {
+      grad.addColorStop(0, '#d8f5e4');
+      grad.addColorStop(0.55, '#c3efd6');
+      grad.addColorStop(1, '#a9e6c4');
+    }
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
 
@@ -1981,7 +1994,7 @@
     for (let i = 0; i < 7; i++) {
       const bx = rnd() * W, by = rnd() * H, br = 120 + rnd() * 220;
       const bg = g.createRadialGradient(bx, by, 4, bx, by, br);
-      bg.addColorStop(0, 'rgba(255,255,255,0.30)');
+      bg.addColorStop(0, dark ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.30)');
       bg.addColorStop(1, 'rgba(255,255,255,0)');
       g.fillStyle = bg;
       g.fillRect(bx - br, by - br, br * 2, br * 2);
@@ -2097,7 +2110,11 @@
     };
 
     // Draw big first, then smaller ones into the remaining gaps.
-    const LAYERS = [
+    const LAYERS = dark ? [
+      { count: 16, min: 15, max: 30, alpha: 0.10 },
+      { count: 26, min: 8,  max: 14, alpha: 0.13 },
+      { count: 40, min: 3,  max: 7,  alpha: 0.16 }
+    ] : [
       { count: 20, min: 15, max: 30, alpha: 0.30 },
       { count: 34, min: 8,  max: 14, alpha: 0.42 },
       { count: 54, min: 3,  max: 7,  alpha: 0.55 }
@@ -2127,9 +2144,11 @@
       }
     }
 
-    // very light wash so the shapes sit back behind gameplay
-    g.fillStyle = 'rgba(255,255,255,0.16)';
-    g.fillRect(0, 0, W, H);
+    // very light wash so the shapes sit back behind gameplay (skipped on dark)
+    if (!dark) {
+      g.fillStyle = 'rgba(255,255,255,0.16)';
+      g.fillRect(0, 0, W, H);
+    }
 
     return c;
   }
@@ -2184,6 +2203,8 @@
   const quitBtn = document.getElementById('quitBtn');
   const charsBtn = document.getElementById('charsBtn');
   const charsBackBtn = document.getElementById('charsBackBtn');
+  const selPlayBtn = document.getElementById('selPlayBtn');
+  const selBackBtn = document.getElementById('selBackBtn');
 
   function fitCanvas() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -2207,6 +2228,10 @@
     state: 'title',
     character: 'dawn',        // selected character id (see CHARACTERS)
     charT: 0,                 // time on the characters screen
+    mode: 'classic',          // 'classic' | 'boss'
+    selectT: 0,               // time on the game-type select screen
+    selectX: 0,               // slide offset (animated)
+    selectTarget: 0,          // which type is highlighted
     roomIndex: 0,
     def: null,
     pal: null,
@@ -2320,7 +2345,7 @@
   }
 
   function loadRoom(i) {
-    noteRoomVisited(i);
+    if (game.mode !== 'boss') noteRoomVisited(i);
     const def = ROOMS[i];
     const pal = makePalette(def.hue, def.mode);
     game.roomIndex = i;
@@ -2509,6 +2534,7 @@
   }
 
   function respawn() {
+    if (game.mode === 'boss') { loadBossRoom(game.roomIndex); game.state = 'play'; return; }
     game.state = 'play';
     game.shake = 0;
     game.particles = [];
@@ -2592,7 +2618,7 @@
     if (!tr.switched && tr.t >= 0.4) {
       tr.switched = true;
       if (tr.last) { finishRun(); return; }
-      loadRoom(tr.next);
+      if (tr.boss) loadBossRoom(tr.next); else loadRoom(tr.next);
       game.reveal = 0;
     }
     if (!tr.last && tr.t >= 0.86) {
@@ -2853,7 +2879,7 @@
       if (aabb(hit, sp.hit)) { die(sp.hidden ? 'hiddenSpike' : 'spike'); return; }
     }
     if (p.y > H + 90) { die(); return; }
-    if (aabb(hit, lvl.exit.trigger)) completeRoom();
+    if (lvl.exit.trigger && aabb(hit, lvl.exit.trigger)) completeRoom();
   }
 
   // Hidden trap spikes: reveal when the player gets close, stay shown while
@@ -3177,6 +3203,552 @@
 
     if (ch.cat) drawCatFeatures(ch.ink || pal.playerOutline, blink);
 
+    ctx.restore();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /*  boss fight mode                                                   */
+  /* ------------------------------------------------------------------ */
+  // Ten arenas. Survive SURVIVE_TIME seconds in each to move on. Bosses get
+  // faster and add attacks as you climb.
+  const SURVIVE_TIME = 10;
+  const BOSS_ROOMS = 10;
+
+  // Per-room difficulty. interval = seconds between attacks, fb = fireballs per
+  // volley, speed = fireball speed, laser/slam unlock at later rooms.
+  function bossTuning(i) {
+    const t = i / (BOSS_ROOMS - 1);                 // 0..1
+    return {
+      interval: 1.65 - t * 0.85,                    // 1.65s -> 0.80s
+      fb: 1 + Math.floor(t * 2.999),                // 1 -> 3 fireballs
+      speed: 210 + t * 190,                         // 210 -> 400 px/s
+      laser: i >= 3,                                // lasers from room 4
+      slam: i >= 2,                                 // slams from room 3
+      waveSpeed: 2.0 + t * 1.6,                     // spike wave travel speed
+      slamGap: 2.9 - t * 1.2                        // slams get more frequent
+    };
+  }
+
+  function startBossRun(index) {
+    Sound.init();
+    game.mode = 'boss';
+    game.runTime = 0;
+    game.deaths = 0;
+    game.newBest = false;
+    game.state = 'play';
+    game.reveal = 1;
+    game.shake = 0;
+    game.transition = null;
+    loadBossRoom(index);
+  }
+
+  function loadBossRoom(i) {
+    game.roomIndex = i;
+    game.def = {
+      name: 'Boss ' + (i + 1), mode: 'charcoal',
+      spawn: { x: 70, foot: 460 },
+      hint: 'SURVIVE ' + SURVIVE_TIME + ' SECONDS'
+    };
+    const pal = makePalette(258, 'darkgrey');   // dark, dramatic arena
+    game.pal = pal;
+    game.backdrop = makeBackdrop(pal, 9001 + i * 77);
+    game.floaters = makeFloaters(9001 + i * 77);
+    game.level = {
+      solids: [{ x: 0, y: 460, w: W, h: 160, kind: 'solid' }],
+      movers: [], spikes: [], keys: [],
+      // no door in boss mode, but the exit object must still be well-formed
+      exit: { x: -999, y: 0, w: 1, h: 1, base: 0, trigger: { x: -999, y: 0, w: 1, h: 1 } }
+    };
+    game.boss = {
+      x: W - 140, y: 300, w: 76, h: 76,
+      homeX: W - 140, homeY: 300,
+      vy: 0, state: 'idle', t: 0,
+      nextAttack: 1.1, nextLaser: 2.4, nextSlam: 0,
+      hurtFlash: 0
+    };
+    game.fireballs = [];
+    game.lasers = [];
+    game.wave = null;                                   // spike wave
+    game.bossT = 0;                                     // survival timer
+    game.bossSurvived = false;
+    game.bossClear = 0;                                 // win flash timer
+    resetPlayer();
+  }
+
+  // ---- spike wave -----------------------------------------------------
+  // Each spike's height follows a travelling sine. The crest moves left to
+  // right, so only the 2-3 spikes near the crest are fully extended.
+  function startWave(speed, maxH) {
+    const SP = 26;                                      // spike spacing
+    const n = Math.floor(W / SP);
+    const margin = 120;                                 // start just off-screen
+    game.wave = {
+      t: 0, speed, maxH: maxH || 42,
+      n, sp: SP,
+      crestX: -margin,
+      from: -margin,
+      to: W + margin
+    };
+  }
+
+  // The wave is a single travelling crest shaped like a bell, not a sine: a sine
+  // repeats across the room and would put 7-8 spikes up at once. A bell gives one
+  // narrow crest, so exactly 2-3 spikes are fully raised with the rest rising and
+  // falling smoothly either side of it.
+  const WAVE_SIGMA = 44;
+  function waveHeightAt(x, wave) {
+    if (!wave) return 0;
+    const crest = wave.crestX;
+    const d = x - crest;
+    const h = wave.maxH * Math.exp(-(d * d) / (2 * WAVE_SIGMA * WAVE_SIGMA));
+    return h < 0.7 ? 0 : h;              // exactly 0 away from the wave
+  }
+
+  function updateBoss(dt) {
+    const b = game.boss;
+    if (!b) return;
+    const T = bossTuning(game.roomIndex);
+
+    game.bossT += dt;
+    if (b.hurtFlash > 0) b.hurtFlash -= dt;
+
+    // survival complete?
+    if (!game.bossSurvived && game.bossT >= SURVIVE_TIME) {
+      game.bossSurvived = true;
+      game.bossClear = 1;
+      Sound.win();
+      burst(W / 2, H * 0.42, 40, [game.pal.doorOuter, game.pal.player, game.pal.particle],
+        { speed: 260, up: 170, gravity: 620, life: 1.2, size: 3.4 });
+      game.transition = { t: 0, switched: false, last: game.roomIndex >= BOSS_ROOMS - 1,
+                          next: game.roomIndex + 1, boss: true };
+      game.state = 'transition';
+      return;
+    }
+
+    // ---- fireballs ----
+    b.nextAttack -= dt;
+    if (b.nextAttack <= 0) {
+      b.nextAttack = T.interval;
+      for (let k = 0; k < T.fb; k++) {
+        const fromX = b.x + b.w * 0.3;
+        const fromY = b.y + 24;
+        const tx = game.player.x + game.player.w / 2;
+        const dir = tx < fromX ? -1 : 1;
+        game.fireballs.push({
+          x: fromX, y: fromY,
+          vx: dir * T.speed,
+          vy: -190 - k * 26,
+          r: 9, life: 6
+        });
+      }
+      Sound.blip(180, 0.12, 'sawtooth', 0.05, 120);
+    }
+
+    for (const f of game.fireballs) {
+      f.life -= dt;
+      f.vy += 620 * dt;                                // gravity -> arcs
+      f.x += f.vx * dt;
+      f.y += f.vy * dt;
+      if (f.y > 452) { f.y = 452; f.vy = -Math.abs(f.vy) * 0.42; }  // small bounce
+      if (f.x < -40 || f.x > W + 40) f.life = 0;
+    }
+    game.fireballs = game.fireballs.filter(f => f.life > 0);
+
+    // ---- lasers ----
+    if (T.laser) {
+      b.nextLaser -= dt;
+      if (b.nextLaser <= 0) {
+        b.nextLaser = T.interval * 1.9 + 0.5;
+        // alternate between two heights so you duck or jump
+        const heights = [398, 352];
+        const y = heights[(Math.random() * heights.length) | 0];
+        game.lasers.push({ y, warn: 0.75, fire: 0.42, t: 0, hit: false });
+        Sound.blip(660, 0.16, 'square', 0.04, 880);
+      }
+    }
+    for (const l of game.lasers) {
+      l.t += dt;
+      if (!l.hit && l.t > l.warn && l.t < l.warn + l.fire) {
+        // the beam is live: a horizontal band across the whole room
+        const p = game.player;
+        const beamY = l.y, beamH = 16;
+        if (p.y < beamY + beamH && p.y + p.h > beamY) { l.hit = true; die('laser'); }
+      }
+    }
+    game.lasers = game.lasers.filter(l => l.t < l.warn + l.fire + 0.25);
+
+    // ---- slam + spike wave ----
+    if (T.slam) {
+      if (b.state === 'idle') {
+        b.nextSlam -= dt;
+        if (b.nextSlam <= 0) {
+          b.state = 'leap'; b.t = 0; b.vy = -520;
+          Sound.blip(140, 0.2, 'sawtooth', 0.05, 70);
+        }
+      } else {
+        b.t += dt;
+        if (b.state === 'leap') {
+          b.vy += 1500 * dt;
+          b.y += b.vy * dt;
+          if (b.y >= b.homeY + 60) {                 // hit the floor
+            b.y = b.homeY + 60;
+            b.state = 'idle'; b.t = 0;
+            b.nextSlam = T.slamGap + Math.random() * 0.6;
+            startWave(T.waveSpeed, 42);
+            game.shake = 12;
+            Sound.blip(90, 0.3, 'sawtooth', 0.06, 40);
+          }
+        }
+        // return to home height while idle
+        if (b.state === 'idle' && b.y > b.homeY) {
+          b.vy = 0;
+          b.y += (b.homeY - b.y) * Math.min(1, dt * 5);
+        }
+      }
+    }
+
+    // ---- the wave ----
+    if (game.wave) {
+      game.wave.t += dt;
+      // the crest sweeps left to right across the room
+      game.wave.crestX = game.wave.from + (game.wave.to - game.wave.from) *
+        Math.min(1, game.wave.t * game.wave.speed * 26 / (W + 240));
+      if (game.wave.crestX >= game.wave.to - 0.5) game.wave = null;
+    }
+    if (game.wave) {
+      const p = game.player;
+      // sample the wave under the player; a tall spike there kills
+      const feet = p.y + p.h;
+      const mid = p.x + p.w / 2;
+      const h = waveHeightAt(mid, game.wave);
+      if (h > 20 && feet > 460 - h) { die('spike'); return; }
+    }
+
+    // ---- fireball collisions ----
+    const p = game.player;
+    for (const f of game.fireballs) {
+      if (f.life <= 0) continue;
+      if (f.x + f.r > p.x && f.x - f.r < p.x + p.w &&
+          f.y + f.r > p.y && f.y - f.r < p.y + p.h) {
+        die('fireball');
+        return;
+      }
+    }
+  }
+
+  function drawBossWorld() {
+    const pal = game.pal;
+    ctx.drawImage(game.backdrop, 0, 0, W, H);
+    drawAmbient(game.floaters, pal, game.roomT);
+
+    const b = game.boss;
+    const lvl = game.level;
+    for (const s of lvl.solids) drawSolid(s, pal, false);
+
+    // spike wave, drawn before the player
+    if (game.wave) {
+      const SP = game.wave.sp;
+      for (let i = 0; i < game.wave.n; i++) {
+        const x = i * SP;
+        const h = waveHeightAt(x + SP / 2, game.wave);
+        if (h < 1.5) continue;
+        ctx.beginPath();
+        ctx.moveTo(x + 1, 460);
+        ctx.lineTo(x + SP / 2, 460 - h);
+        ctx.lineTo(x + SP - 1, 460);
+        ctx.closePath();
+        ctx.fillStyle = pal.hazard;
+        ctx.fill();
+        ctx.strokeStyle = pal.hazardEdge;
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+      }
+    }
+
+    // lasers
+    for (const l of game.lasers) {
+      if (l.t < l.warn) {
+        // telegraph: a thin flickering line
+        ctx.globalAlpha = 0.35 + 0.35 * Math.sin(l.t * 40);
+        ctx.fillStyle = pal.hazard;
+        ctx.fillRect(0, l.y + 6, W, 2);
+        ctx.globalAlpha = 1;
+      } else if (l.t < l.warn + l.fire) {
+        const a = 1 - (l.t - l.warn) / l.fire * 0.35;
+        ctx.globalAlpha = a;
+        const g = ctx.createLinearGradient(0, l.y, 0, l.y + 16);
+        g.addColorStop(0, pal.hazardEdge);
+        g.addColorStop(0.5, '#ffffff');
+        g.addColorStop(1, pal.hazardEdge);
+        ctx.fillStyle = g;
+        ctx.fillRect(0, l.y, W, 16);
+        ctx.globalAlpha = 1;
+      }
+    }
+
+    // boss body
+    if (b) {
+      const bob = Math.sin(game.roomT * 2.4) * 5;
+      ctx.save();
+      ctx.translate(b.x + b.w / 2, b.y + b.h / 2 + bob);
+      // glow
+      const gl = ctx.createRadialGradient(0, 0, 4, 0, 0, 78);
+      gl.addColorStop(0, pal.doorGlow);
+      gl.addColorStop(1, hsl(pal.hue, 60, 50, 0));
+      ctx.fillStyle = gl;
+      ctx.fillRect(-78, -78, 156, 156);
+
+      roundRectPath(-b.w / 2, -b.h / 2, b.w, b.h, 22);
+      ctx.fillStyle = b.state === 'leap' ? pal.hazard : pal.solidTop;
+      ctx.fill();
+      ctx.strokeStyle = pal.playerOutline;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // angry eyes
+      ctx.fillStyle = b.state === 'leap' ? '#fff' : pal.hazard;
+      roundRectPath(-18, -14, 12, 6, 3); ctx.fill();
+      roundRectPath(6, -14, 12, 6, 3); ctx.fill();
+      ctx.restore();
+    }
+
+    // fireballs
+    for (const f of game.fireballs) {
+      const gl = ctx.createRadialGradient(f.x, f.y, 1, f.x, f.y, f.r * 3);
+      gl.addColorStop(0, 'rgba(255,240,200,0.95)');
+      gl.addColorStop(0.4, pal.hazard);
+      gl.addColorStop(1, hsl(pal.hue, 90, 55, 0));
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 3, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#fff4d6';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 0.6, 0, TAU); ctx.fill();
+    }
+
+    drawParticles();
+    drawPlayer(pal);
+  }
+
+  function drawBossHUD() {
+    const pal = game.pal;
+    ctx.save();
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#0b0f0d';
+    ctx.shadowColor = 'rgba(255,255,255,0.65)';
+    ctx.shadowBlur = 5;
+    ctx.font = `700 17px ${MONO}`;
+    ctx.fillText(pad2(game.roomIndex + 1), 32, 34);
+    ctx.globalAlpha = 0.62;
+    ctx.font = `500 12px ${MONO}`;
+    const nw = ctx.measureText('00').width;
+    ctx.fillText('/ ' + pad2(BOSS_ROOMS), 32 + nw + 7, 35);
+    ctx.globalAlpha = 0.78;
+    ctx.font = `600 10px ${SANS}`;
+    textSpaced(game.def.name.toUpperCase(), 32, 55, 2.2, 'left');
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    // survival bar + countdown, centred
+    const left = Math.max(0, SURVIVE_TIME - game.bossT);
+    const w = 300, x = W / 2 - w / 2, y = 30;
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#0b0f0d';
+    roundRectPath(x, y, w, 10, 5); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0b0f0d';
+    roundRectPath(x, y, w * (1 - left / SURVIVE_TIME), 10, 5); ctx.fill();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#0b0f0d';
+    ctx.font = `800 22px ${SANS}`;
+    textSpaced('SURVIVE ' + left.toFixed(1), W / 2, 66, 2.6, 'center');
+
+    ctx.textAlign = 'right';
+    ctx.globalAlpha = 0.7;
+    ctx.font = `600 10px ${SANS}`;
+    textSpaced('DEATHS ' + game.deaths, W - 32, 55, 1.8, 'right');
+    ctx.restore();
+  }
+
+  // Game type select: one card at a time, sliding smoothly between them.
+  // Left/right arrows (or a swipe / tap on the arrows) move to the next type.
+  const GAME_TYPES = [
+    { id: 'classic', name: 'CLASSIC', tag: '45 ROOMS',
+      blurb: 'One colour per room. Jump, ride and climb\nthrough all 45 rooms.' },
+    { id: 'boss', name: 'BOSS FIGHT', tag: '10 ROOMS',
+      blurb: 'Survive 10 seconds against a boss.\nFireballs, lasers and spike waves.' }
+  ];
+
+  function drawGameSelect() {
+    ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
+    ctx.save();
+
+    // heading
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#000000';
+    ctx.shadowColor = 'rgba(255,255,255,0.6)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 0;
+    ctx.font = `800 30px ${SANS}`;
+    textSpaced('CHOOSE A GAME TYPE', W / 2, 58, 4.4, 'center');
+
+    const CARD_W = 560, CARD_H = 250;
+    const cy = 92;
+    const cx = W / 2;
+
+    GAME_TYPES.forEach((t, i) => {
+      // selectX is a float index; each card sits at (i - selectX) cards away
+      const off = (i - game.selectX) * (CARD_W + 60);
+      const x = cx + off;
+      if (Math.abs(x - cx) > CARD_W * 1.4) return;      // off-screen, skip
+      const focus = 1 - Math.min(1, Math.abs(i - game.selectX));
+
+      ctx.save();
+      ctx.globalAlpha = 0.35 + focus * 0.65;
+
+      // card
+      roundRectPath(x - CARD_W / 2, cy, CARD_W, CARD_H, 20);
+      ctx.fillStyle = 'rgba(12,10,24,0.72)';
+      ctx.fill();
+      ctx.strokeStyle = `rgba(255,255,255,${0.35 + focus * 0.6})`;
+      ctx.lineWidth = 2 + focus * 2;
+      ctx.stroke();
+
+      // preview rectangle inside the card
+      const px = x - CARD_W / 2 + 26, py = cy + 26;
+      const pw = CARD_W - 52, ph = 132;
+      drawTypePreview(t.id, px, py, pw, ph);
+
+      // labels
+      ctx.fillStyle = '#ffffff';
+      ctx.globalAlpha = 0.55 + focus * 0.45;
+      ctx.font = `800 22px ${SANS}`;
+      textSpaced(t.name, x, cy + CARD_H - 66, 4, 'center');
+      ctx.globalAlpha = 0.45 + focus * 0.4;
+      ctx.font = `700 10px ${SANS}`;
+      textSpaced(t.tag, x, cy + CARD_H - 46, 3, 'center');
+      ctx.globalAlpha = 0.42 + focus * 0.38;
+      ctx.font = `600 11px ${SANS}`;
+      t.blurb.split('\n').forEach((line, li) => {
+        textSpaced(line, x, cy + CARD_H - 26 + li * 14, 0.8, 'center');
+      });
+
+      // selection bracket on the focused card
+      if (focus > 0.5) {
+        ctx.globalAlpha = focus;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        const bx = x - CARD_W / 2 - 7, by = cy - 7;
+        const bw = CARD_W + 14, bh = CARD_H + 14, bl = 26;
+        ctx.beginPath();
+        ctx.moveTo(bx, by + bl); ctx.lineTo(bx, by); ctx.lineTo(bx + bl, by);
+        ctx.moveTo(bx + bw - bl, by); ctx.lineTo(bx + bw, by); ctx.lineTo(bx + bw, by + bl);
+        ctx.moveTo(bx + bw, by + bh - bl); ctx.lineTo(bx + bw, by + bh); ctx.lineTo(bx + bw - bl, by + bh);
+        ctx.moveTo(bx + bl, by + bh); ctx.lineTo(bx, by + bh); ctx.lineTo(bx, by + bh - bl);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+
+    // dots
+    const dy = cy + CARD_H + 34;
+    GAME_TYPES.forEach((t, i) => {
+      const on = Math.abs(i - game.selectX) < 0.5;
+      ctx.globalAlpha = on ? 0.95 : 0.35;
+      ctx.fillStyle = '#000000';
+      ctx.beginPath();
+      ctx.arc(W / 2 + (i - (GAME_TYPES.length - 1) / 2) * 22, dy, on ? 5.5 : 4, 0, TAU);
+      ctx.fill();
+    });
+
+    // arrows + prompt
+    ctx.globalAlpha = 0.75;
+    ctx.fillStyle = '#000000';
+    ctx.font = `800 26px ${SANS}`;
+    ctx.fillText('‹', 34, cy + CARD_H / 2);
+    ctx.fillText('›', W - 52, cy + CARD_H / 2);
+
+    ctx.globalAlpha = 0.8;
+    ctx.font = `700 10px ${SANS}`;
+    textSpaced('← →  OR SWIPE TO CHANGE      ·      PLAY TO START', W / 2, H - 92, 1.8, 'center');
+
+    ctx.shadowBlur = 0;
+    ctx.restore();
+  }
+
+  // A small illustrated preview for each game type, drawn into a rectangle.
+  function drawTypePreview(id, x, y, w, h) {
+    ctx.save();
+    roundRectPath(x, y, w, h, 12);
+    ctx.clip();
+
+    if (id === 'classic') {
+      // a tiny platformer scene: floor, steps, spikes, door
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, '#cdedd9');
+      g.addColorStop(1, '#a9e6c4');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#2f5b45';
+      ctx.fillRect(x, y + h - 26, w, 26);
+      ctx.fillRect(x + 60, y + h - 52, 78, 26);
+      ctx.fillRect(x + 190, y + h - 78, 78, 52);
+      ctx.fillStyle = '#e05a72';
+      for (let i = 0; i < 3; i++) {
+        const sx = x + 160 + i * 12;
+        ctx.beginPath();
+        ctx.moveTo(sx, y + h - 26);
+        ctx.lineTo(sx + 6, y + h - 42);
+        ctx.lineTo(sx + 12, y + h - 26);
+        ctx.closePath(); ctx.fill();
+      }
+      // player
+      ctx.fillStyle = '#fdfbff';
+      ctx.strokeStyle = '#2a2438'; ctx.lineWidth = 1.6;
+      roundRectPath(x + 28, y + h - 56, 20, 26, 7); ctx.fill(); ctx.stroke();
+      // door
+      ctx.fillStyle = '#1d3a2c';
+      archPath(x + 300, y + h - 74, 30, 48, 15); ctx.fill();
+    } else {
+      // boss arena: dark floor, a big boss, fireballs and a spike wave
+      const g = ctx.createLinearGradient(0, y, 0, y + h);
+      g.addColorStop(0, '#2a2140');
+      g.addColorStop(1, '#120d1f');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#0b0814';
+      ctx.fillRect(x, y + h - 26, w, 26);
+
+      // spike wave across the floor
+      for (let i = 0; i < 14; i++) {
+        const sx = x + 90 + i * 16;
+        const amp = Math.max(0, Math.sin(i * 0.55 - game.selectT * 2.2));
+        const hh = 6 + amp * 26;
+        ctx.fillStyle = '#ff7a5c';
+        ctx.beginPath();
+        ctx.moveTo(sx, y + h - 26);
+        ctx.lineTo(sx + 5, y + h - 26 - hh);
+        ctx.lineTo(sx + 10, y + h - 26);
+        ctx.closePath(); ctx.fill();
+      }
+      // boss
+      ctx.fillStyle = '#6b4bd6';
+      roundRectPath(x + w - 120, y + 40, 74, 74, 20); ctx.fill();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(x + w - 96, y + 68, 6, 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + w - 72, y + 68, 6, 0, TAU); ctx.fill();
+      // fireballs arcing toward the player
+      for (let i = 0; i < 3; i++) {
+        const t = (game.selectT * 0.6 + i * 0.33) % 1;
+        const fx = x + w - 150 - t * 150;
+        const fy = y + h - 60 - Math.sin(t * Math.PI) * 46;
+        ctx.fillStyle = '#ff9f43';
+        ctx.beginPath(); ctx.arc(fx, fy, 7, 0, TAU); ctx.fill();
+      }
+      // player
+      ctx.fillStyle = '#fdfbff';
+      ctx.strokeStyle = '#2a2438'; ctx.lineWidth = 1.6;
+      roundRectPath(x + 40, y + h - 56, 20, 26, 7); ctx.fill(); ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -3566,11 +4138,18 @@
       case 'characters':
         game.charT += dt;
         break;
+      case 'select':
+        game.selectT += dt;
+        // ease the slide toward the highlighted type
+        game.selectX += (game.selectTarget - game.selectX) * Math.min(1, dt * 13);
+        if (Math.abs(game.selectTarget - game.selectX) < 0.001) game.selectX = game.selectTarget;
+        break;
       case 'play':
         game.runTime += dt;
         game.roomT += dt;
         game.enterT += dt;
         updatePlayer(dt);
+        if (game.mode === 'boss' && game.state === 'play') updateBoss(dt);
         break;
       case 'dying':
         game.dyingT += dt;
@@ -3594,6 +4173,7 @@
   function draw() {
     if (game.state === 'title') { drawTitle(); return; }
     if (game.state === 'characters') { drawCharacters(); return; }
+    if (game.state === 'select') { drawGameSelect(); return; }
     if (game.state === 'win') { drawWin(); return; }
 
     ctx.save();
@@ -3603,11 +4183,12 @@
         (Math.random() * 2 - 1) * game.shake
       );
     }
-    if (game.level) drawRoomWorld();
+    if (game.mode === 'boss') { if (game.level) drawBossWorld(); }
+    else if (game.level) drawRoomWorld();
     ctx.restore();
 
     if (game.state === 'play' || game.state === 'dying' || game.state === 'paused') {
-      drawHUD();
+      if (game.mode === 'boss') drawBossHUD(); else drawHUD();
       drawHint();
     }
 
@@ -3634,6 +4215,15 @@
     Sound.startMusic();
   }
 
+  // Move the game-type highlight by one, clamped to the ends.
+  function selectType(dir) {
+    const n = GAME_TYPES.length;
+    const next = clamp(Math.round(game.selectTarget) + dir, 0, n - 1);
+    if (next === Math.round(game.selectTarget)) return;
+    game.selectTarget = next;
+    Sound.ui();
+  }
+
   function primaryAction() {
     Sound.init();
     if (game.state === 'title' || game.state === 'win') {
@@ -3649,7 +4239,17 @@
   startBtn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
-    if (game.state === 'title') primaryAction();
+    if (game.state === 'title') {
+      // go to the game type select screen first
+      game.state = 'select';
+      game.selectT = 0;
+      game.selectX = GAME_TYPES.findIndex(t => t.id === game.mode);
+      if (game.selectX < 0) game.selectX = 0;
+      game.selectTarget = game.selectX;
+      Sound.ui();
+    } else if (game.state === 'win') {
+      startRun(0);
+    }
   });
   startBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
@@ -3676,6 +4276,25 @@
   });
   charsBackBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
+  // Select screen: start the highlighted game type.
+  selPlayBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state !== 'select') return;
+    game.mode = GAME_TYPES[Math.round(game.selectTarget)].id;
+    Sound.ui();
+    if (game.mode === 'boss') startBossRun(0);
+    else startRun(0);
+  });
+  selPlayBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  selBackBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'select') game.state = 'title';
+  });
+  selBackBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
   menuBtn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
@@ -3683,9 +4302,32 @@
   });
   menuBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
+  const canvasEl = document.getElementById('game');
+
+  // Swipe or tap the arrows on the select screen.
+  let swipeX = null, swipeId = null;
+  canvasEl.addEventListener('pointerdown', e => {
+    if (game.state !== 'select') return;
+    swipeX = e.clientX; swipeId = e.pointerId;
+  });
+  canvasEl.addEventListener('pointerup', e => {
+    if (game.state !== 'select' || swipeX === null) return;
+    const dx = e.clientX - swipeX;
+    swipeX = null; swipeId = null;
+    if (Math.abs(dx) < 28) {
+      // a tap: left third = previous, right third = next
+      const r = canvasEl.getBoundingClientRect();
+      const mx = (e.clientX - r.left) / r.width;
+      if (mx < 0.32) selectType(-1);
+      else if (mx > 0.68) selectType(1);
+      return;
+    }
+    selectType(dx < 0 ? 1 : -1);
+  });
+  canvasEl.addEventListener('pointercancel', () => { swipeX = null; swipeId = null; });
+
   // Tap a character tile to select it (if unlocked).
   const stageEl = document.getElementById('stage');
-  const canvasEl = document.getElementById('game');
   canvasEl.addEventListener('pointerdown', e => {
     if (game.state !== 'characters') return;
     const r = canvasEl.getBoundingClientRect();
@@ -3746,6 +4388,18 @@
     if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
     if (e.repeat) return;
     beginAudio();
+
+    // On the game-type select screen the arrows browse the types instead.
+    if (game.state === 'select') {
+      if (code === 'ArrowLeft' || code === 'KeyA') { selectType(-1); return; }
+      if (code === 'ArrowRight' || code === 'KeyD') { selectType(1); return; }
+      if (code === 'Enter' || code === 'Space') {
+        selPlayBtn.click();
+        return;
+      }
+      if (code === 'Escape') { game.state = 'title'; return; }
+      return;
+    }
 
     switch (code) {
       case 'ArrowLeft': case 'KeyA':
@@ -3880,8 +4534,11 @@
     //   win     -> Try Again + Back to Main Menu
     const atTitle = game.state === 'title';
     const atChars = game.state === 'characters';
+    const atSelect = game.state === 'select';
     charsBtn.classList.toggle('shown', atTitle);
     charsBackBtn.classList.toggle('shown', atChars);
+    selPlayBtn.classList.toggle('shown', atSelect);
+    selBackBtn.classList.toggle('shown', atSelect);
     const atWin = game.state === 'win';
     const canPause = game.state === 'play' || game.state === 'paused';
     // Quit shows whenever a run is in progress (including while dying/paused).
@@ -3916,6 +4573,7 @@
       game, input, ROOMS, Sound,
       startRun, loadRoom, resetPlayer, die, completeRoom, finishRun,
       CHARACTERS, progress, isUnlocked, currentCharacter, saveProgress, saveCharacter,
+      startBossRun, loadBossRoom, BOSS_ROOMS, GAME_TYPES, bossTuning, waveHeightAt, startWave,
       teleport(x, footY) {
         const p = game.player;
         p.x = x; p.y = footY - p.h; p.vx = 0; p.vy = 0; p.onGround = false; p.ride = null;
