@@ -178,7 +178,7 @@
     <span class="bars"><i></i><i></i></span>
   </button>
   <button id="quitBtn" type="button">Quit</button>
-  <div id="verLabel">ver.2.276</div>
+  <div id="verLabel">ver.2.277</div>
   <div id="touch" aria-hidden="true">
     <button class="tbtn" id="btnL" tabindex="-1">←</button>
     <button class="tbtn" id="btnR" tabindex="-1">→</button>
@@ -1396,27 +1396,28 @@
     {
       name: 'Charcoal', mode: 'charcoal',
       spawn: { x: 70, foot: 460 },
-      // The chapter finale: a high-jump pillar, a spike corridor with a hidden
-      // trap, a moving platform and a precise landing.
+      // The finale: a rising climb of four pillars. Every gap is well inside the
+      // jump envelope and every landing pad is wide, so it is demanding without
+      // ever being unfair. Each pillar carries a spike near its far edge, and one
+      // is a hidden trap that only appears as you get close.
       solids: [
-        floor(0, 200),
-        block(350, 375, 46, 245),      // narrow pillar
-        block(460, 400, 110, 60),
-        block(620, 300, 180, 60),      // ceiling slab
-        block(620, 400, 180, 60),      // corridor floor
-        floor(880, 80)
+        floor(0, 330),                 // ground A - long enough to land after the spike
+        block(460, 415, 140, 400),     // pillar 1 - wide landing, spike near its far end
+        block(730, 370, 110, 400),     // pillar 2
+        floor(900, 60, 330)            // pillar 3 - holds the door
       ],
       spikes: [
-        { x: 350, w: 46, base: 375 },                    // on the pillar
-        { x: 590, w: 48, base: 460 },
-        { x: 680, w: 90, base: 400, revealNear: 110, revealTo: 260, hidden: true },
-        { x: 840, w: 40, base: 460 }
+        { x: 160, w: 48, base: 460 },                    // opening hop, room to run up
+        { x: 556, w: 40, base: 415 },                    // far end of pillar 1
+        // hidden trap on pillar 2, revealed as you approach
+        { x: 790, w: 40, base: 370, revealNear: 120, revealTo: 280, hidden: true }
       ],
       movers: [
-        { x: 520, y: 300, w: 80, h: 16, ax: 70, period: 3.0 }
+        // a lift that rises alongside the climb as an optional assist
+        { x: 615, y: 400, w: 80, h: 16, ay: -70, period: 3.2 }
       ],
-      exit: { x: 910, base: 460 },
-      hint: 'THE GREY FINALE'
+      exit: { x: 918, base: 330 },
+      hint: 'CLIMB THE CHARCOAL STEPS'
     }
   ];
 
@@ -2367,10 +2368,10 @@
       desc: 'Fresh green', ach: 'Reach room 23' },
     { id: 'persistent',name: 'Persistent', body: '#ffb74d', ink: '#3a2205',
       desc: 'Warm amber', ach: 'Die 100 times' },
-    { id: 'explorer',  name: 'Explorer',   body: '#ba68c8', ink: '#2b0a33',
-      desc: 'Violet', ach: 'Visit 20 different rooms' },
+    { id: 'cat',       name: 'Cat',        body: '#ba68c8', ink: '#2b0a33',
+      desc: 'Purple cat', ach: 'Visit 20 different rooms', cat: true },
     { id: 'speedrun',  name: 'Speedrunner',body: '#ff5252', ink: '#3d0505',
-      desc: 'Racing red', ach: 'Beat the game in under 6 minutes' },
+      desc: 'Racing red', ach: 'Beat the game in under 4 minutes' },
     { id: 'flawless',  name: 'Flawless',   body: '#f5f5f5', ink: '#1b1b1b',
       desc: 'Pure white', ach: 'Beat the game with no deaths' },
     { id: 'champion',  name: 'Champion',   body: '#ffd54f', ink: '#3d2c00',
@@ -2422,9 +2423,9 @@
     if (ch.id === 'rookie')     return progress.roomsCleared >= 1;
     if (ch.id === 'halfway')    return progress.maxRoom >= 22;
     if (ch.id === 'persistent') return progress.totalDeaths >= 100;
-    if (ch.id === 'explorer')   return Object.keys(progress.visited).length >= 20;
+    if (ch.id === 'cat')        return Object.keys(progress.visited).length >= 20;
     if (ch.id === 'champion')   return progress.beatGame;
-    if (ch.id === 'speedrun')   return progress.beatGame && progress.bestRunTime !== null && progress.bestRunTime < 360;
+    if (ch.id === 'speedrun')   return progress.beatGame && progress.bestRunTime !== null && progress.bestRunTime < 240;
     if (ch.id === 'flawless')   return progress.beatGame && progress.bestRunDeaths === 0;
     if (ch.id === 'completionist') {
       return CHARACTERS.every(c => c.id === 'completionist' || isUnlocked(c));
@@ -3071,6 +3072,58 @@
     ctx.restore();
   }
 
+  // Cat accessories: two ears poking out of the head, whiskers and a pink nose.
+  // These are decoration only - the player's hitbox is unchanged (24x32).
+  function drawCatFeatures(ink, blinking) {
+    const EAR = '#f2b6c6';          // inner ear pink
+    ctx.save();
+
+    // ears, sitting on top of the head (drawn above the body)
+    for (const side of [-1, 1]) {
+      const bx = side * 7.2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 4.6, -31);
+      ctx.lineTo(bx, -41.5);
+      ctx.lineTo(bx + 4.6, -31);
+      ctx.closePath();
+      ctx.fillStyle = ink;
+      ctx.fill();
+      // inner pink
+      ctx.beginPath();
+      ctx.moveTo(bx - 2.2, -31.6);
+      ctx.lineTo(bx, -38.2);
+      ctx.lineTo(bx + 2.2, -31.6);
+      ctx.closePath();
+      ctx.fillStyle = EAR;
+      ctx.fill();
+    }
+
+    // whiskers, three per side, no hitbox
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 0.9;
+    ctx.lineCap = 'round';
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const y = -16.5 + k * 2.6;
+        ctx.beginPath();
+        ctx.moveTo(side * 5.5, y);
+        ctx.lineTo(side * 14.5, y - 1.6 + k * 1.6);
+        ctx.stroke();
+      }
+    }
+
+    // pink nose
+    ctx.beginPath();
+    ctx.moveTo(-2.1, -19.4);
+    ctx.lineTo(2.1, -19.4);
+    ctx.lineTo(0, -16.8);
+    ctx.closePath();
+    ctx.fillStyle = EAR;
+    ctx.fill();
+
+    ctx.restore();
+  }
+
   function drawPlayer(pal) {
     const p = game.player;
     if (!p) return;
@@ -3117,6 +3170,8 @@
     ctx.fill();
     roundRectPath(2.4 + ex, -23, 3.6, eh, 1.7);
     ctx.fill();
+
+    if (ch.cat) drawCatFeatures(ch.ink || pal.playerOutline, blink);
 
     ctx.restore();
   }
@@ -3183,6 +3238,7 @@
       ctx.fillStyle = c.ink || '#2a2438';
       roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
       roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
+      if (c.cat) drawCatFeatures(c.ink || '#2a2438', false);
       if (!unlocked) {
         // padlock hint
         ctx.globalAlpha = 0.85;

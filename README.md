@@ -101,7 +101,7 @@ Every room is monochrome — one hue drives the background, geometry, hazards, p
 | 42 | Dark Grey | Dark Grey | 42/45 | Precision pads climbing over open air |
 | 43 | Slate Grey | Slate Grey | 43/45 | A wide chasm crossed by three chained moving platforms |
 | 44 | Ash Grey | Ash Grey | 44/45 | Ceiling maze — duck under slabs with spikes beneath |
-| 45 | Charcoal | Charcoal | 45/45 | The grey finale: pillar, corridor, hidden trap, mover |
+| 45 | Charcoal | Charcoal | 45/45 | Rising climb of three pillars with spikes and a hidden trap |
 
 ### Honeycomb minimaze (room 11)
 
@@ -255,7 +255,7 @@ Five greys. Grey has no hue, so lightness is the only variable — each room car
 - **42 Dark Grey** — dark charcoal. Precision pads climbing over open air.
 - **43 Slate Grey** — mid grey, blue lean. A wide chasm crossed by three chained movers.
 - **44 Ash Grey** — pale warm grey. A ceiling maze: duck under slabs with spikes beneath.
-- **45 Charcoal** — deep grey. The chapter finale: high-jump pillar, spike corridor with a hidden trap, and a mover.
+- **45 Charcoal** — deep grey. Rising climb of three pillars; each carries a spike near its far edge and one is a hidden trap.
 
 ## Characters
 
@@ -269,8 +269,8 @@ Eight are unlocked by achievements, which are tracked in `localStorage` and pers
 | Rookie | finish room 1 |
 | Halfway | reach room 23 |
 | Persistent | die 100 times |
-| Explorer | visit 20 different rooms |
-| Speedrunner | beat the game in under 6 minutes |
+| Cat | visit 20 different rooms |
+| Speedrunner | beat the game in under 4 minutes |
 | Flawless | beat the game with no deaths |
 | Champion | beat all 45 rooms |
 | Completionist | unlock every other character |
