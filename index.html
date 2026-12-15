@@ -325,6 +325,12 @@
       setTimeout(() => this.blip(587, 0.16, 'sine', 0.045, 784), 90);
     },
     ui()    { this.blip(440, 0.05, 'sine', 0.035, 520); },
+    ding()  {
+      // a bright two-note chime for unlocking a character
+      this.blip(1046, 0.14, 'sine', 0.06, 1046);
+      setTimeout(() => this.blip(1568, 0.30, 'sine', 0.055, 1568), 105);
+      setTimeout(() => this.blip(2093, 0.22, 'triangle', 0.03, 2093), 190);
+    },
     key()   {
       this.blip(660, 0.1, 'triangle', 0.06, 880);
       setTimeout(() => this.blip(990, 0.18, 'sine', 0.05, 1320), 70);
@@ -2420,6 +2426,7 @@
     totalDeaths: 0,
     tricked: false,       // died to a hidden spike
     bossBeaten: false,    // cleared all 10 boss arenas
+    seen: {},             // character ids whose unlock pop-up has been shown
     visited: {}           // room index -> true
   };
 
@@ -2436,6 +2443,11 @@
       const c = localStorage.getItem(CHAR_KEY);
       if (c && CHARACTERS.some(ch => ch.id === c)) game.character = c;
     } catch (e) {}
+    // Anything already earned before this session is marked as seen, so a
+    // returning player is not buried in pop-ups for characters they already had.
+    for (const ch of CHARACTERS) {
+      if (isUnlocked(ch)) progress.seen[ch.id] = true;
+    }
   }
 
   function saveProgress() {
@@ -2463,6 +2475,147 @@
     return false;
   }
 
+  // ------------------------------------------------------------------
+  //  character unlock notifications
+  // ------------------------------------------------------------------
+  // A small banner slides in at the top of the screen showing the character,
+  // its name and what earned it, with a chime. Notifications queue up so
+  // several unlocks in one moment are shown one after another.
+  const notify = { queue: [], current: null, t: 0, life: 3.4 };
+
+  function checkUnlocks(announce) {
+    let newly = null;
+    for (const c of CHARACTERS) {
+      if (progress.seen[c.id]) continue;
+      if (!isUnlocked(c)) continue;
+      progress.seen[c.id] = true;
+      if (!newly) newly = c; else notify.queue.push(c);
+    }
+    if (newly) {
+      saveProgress();
+      if (announce !== false) {
+        notify.queue.push(newly);
+        // the default character is available from the start; do not announce it
+        notify.queue = notify.queue.filter(c => c.id !== 'dawn');
+        if (!notify.current && notify.queue.length) {
+          notify.current = notify.queue.shift();
+          notify.t = 0;
+          Sound.ding();
+        }
+      }
+    }
+  }
+
+  function updateNotify(dt) {
+    if (!notify.current) {
+      if (notify.queue.length) {
+        notify.current = notify.queue.shift();
+        notify.t = 0;
+        Sound.ding();
+      }
+      return;
+    }
+    notify.t += dt;
+    if (notify.t >= notify.life) {
+      notify.current = null;
+      notify.t = 0;
+    }
+  }
+
+  function drawNotify() {
+    const c = notify.current;
+    if (!c) return;
+    // slide in quickly, hold, slide out at the end
+    const IN = 0.42, OUT = 0.42;
+    let a = 1, slide = 0;
+    if (notify.t < IN) {
+      const k = smooth(notify.t / IN);
+      a = k; slide = (1 - k) * -70;
+    } else if (notify.t > notify.life - OUT) {
+      const k = smooth((notify.t - (notify.life - OUT)) / OUT);
+      a = 1 - k; slide = k * -70;
+    }
+
+    const BW = 320, BH = 74;
+    const x = W / 2 - BW / 2 + slide;
+    const y = 14;
+
+    ctx.save();
+    ctx.globalAlpha = a;
+
+    // panel
+    ctx.shadowColor = 'rgba(0,0,0,0.45)';
+    ctx.shadowBlur = 14;
+    ctx.shadowOffsetY = 4;
+    roundRectPath(x, y, BW, BH, 14);
+    ctx.fillStyle = 'rgba(16,13,28,0.92)';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.shadowOffsetY = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // a warm glow behind the portrait on the left
+    const gl = ctx.createRadialGradient(x + 43, y + BH / 2, 3, x + 43, y + BH / 2, 46);
+    gl.addColorStop(0, 'rgba(255,225,140,0.30)');
+    gl.addColorStop(1, 'rgba(255,225,140,0)');
+    ctx.fillStyle = gl;
+    ctx.fillRect(x + 2, y + 2, 82, BH - 4);
+
+    // the character, same body shape as the player
+    ctx.save();
+    ctx.translate(x + 43, y + BH / 2 + 15);
+    ctx.scale(0.86, 0.86);
+    ctx.beginPath();
+    ctx.ellipse(0, 4, 16, 4.5, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.fill();
+    roundRectPath(-12, -32, 24, 32, 9);
+    ctx.fillStyle = c.body || '#f2eefb';
+    ctx.fill();
+    ctx.strokeStyle = c.ink || '#2a2438';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = c.ink || '#2a2438';
+    roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
+    roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
+    if (c.cat) drawCatFeatures(c.ink || '#2a2438', false);
+    ctx.restore();
+
+    // text: label, name (big), requirement (small)
+    const tx = x + 84;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffd98a';
+    ctx.globalAlpha = a * 0.95;
+    ctx.font = `700 8px ${SANS}`;
+    textSpaced('CHARACTER UNLOCKED', tx, y + 20, 1.6, 'left');
+
+    ctx.globalAlpha = a;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 17px ${SANS}`;
+    textSpaced(c.name.toUpperCase(), tx, y + 42, 1.6, 'left');
+
+    ctx.globalAlpha = a * 0.72;
+    ctx.fillStyle = '#e8e3f5';
+    ctx.font = `600 9px ${SANS}`;
+    // the requirement can be long; wrap it into at most two short lines
+    const words = c.ach.replace(/\n/g, ' ').split(' ');
+    const lines = [];
+    let line = '';
+    for (const w of words) {
+      const t2 = line ? line + ' ' + w : w;
+      if (ctx.measureText(t2).width > BW - 96 && line) { lines.push(line); line = w; }
+      else line = t2;
+    }
+    if (line) lines.push(line);
+    lines.slice(0, 2).forEach((ln, li) => {
+      textSpaced(ln, tx, y + 56 + li * 10, 0.5, 'left');
+    });
+
+    ctx.restore();
+  }
+
   function currentCharacter() {
     return CHARACTERS.find(c => c.id === game.character) || CHARACTERS[0];
   }
@@ -2473,6 +2626,7 @@
     if (i > progress.maxRoom) progress.maxRoom = i;
     if (i + 1 > progress.roomsCleared) progress.roomsCleared = i + 1;
     saveProgress();
+    checkUnlocks();
   }
 
   function noteDeath(cause) {
@@ -2481,11 +2635,13 @@
     // invisible until you get close (rooms 15, 40 and 45).
     if (cause === 'hiddenSpike') progress.tricked = true;
     saveProgress();
+    checkUnlocks();
   }
 
   function noteBossBeaten() {
     progress.bossBeaten = true;
     saveProgress();
+    checkUnlocks();
   }
 
   function noteGameBeaten(runTime, runDeaths) {
@@ -2493,6 +2649,7 @@
     if (progress.bestRunTime === null || runTime < progress.bestRunTime) progress.bestRunTime = runTime;
     if (progress.bestRunDeaths === null || runDeaths < progress.bestRunDeaths) progress.bestRunDeaths = runDeaths;
     saveProgress();
+    checkUnlocks();
   }
 
   /*  flow                                                              */
@@ -4143,6 +4300,7 @@
   function update(dt) {
     if (game.state === 'paused') return;
 
+    updateNotify(dt);
     if (game.reveal > 0) game.reveal = Math.max(0, game.reveal - dt * 2.3);
     if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 30);
     updateParticles(dt);
@@ -4188,10 +4346,13 @@
   /*  draw                                                              */
   /* ------------------------------------------------------------------ */
   function draw() {
-    if (game.state === 'title') { drawTitle(); return; }
-    if (game.state === 'characters') { drawCharacters(); return; }
-    if (game.state === 'select') { drawGameSelect(); return; }
-    if (game.state === 'win') { drawWin(); return; }
+    // The unlock pop-up floats above every screen, so these early returns
+    // still show it.
+    const overlay = () => { if (notify.current) drawNotify(); };
+    if (game.state === 'title') { drawTitle(); overlay(); return; }
+    if (game.state === 'characters') { drawCharacters(); overlay(); return; }
+    if (game.state === 'select') { drawGameSelect(); overlay(); return; }
+    if (game.state === 'win') { drawWin(); overlay(); return; }
 
     ctx.save();
     if (game.shake > 0.2) {
@@ -4207,6 +4368,7 @@
     if (game.state === 'play' || game.state === 'dying' || game.state === 'paused') {
       if (game.mode === 'boss') drawBossHUD(); else drawHUD();
       drawHint();
+      if (notify.current) drawNotify();
     }
 
     if (game.state === 'paused') drawPause();
@@ -4591,6 +4753,7 @@
       startRun, loadRoom, resetPlayer, die, completeRoom, finishRun,
       CHARACTERS, progress, isUnlocked, currentCharacter, saveProgress, saveCharacter,
       startBossRun, loadBossRoom, BOSS_ROOMS, GAME_TYPES, bossTuning, waveHeightAt, startWave,
+      notify, checkUnlocks, noteRoomVisited, noteDeath, noteGameBeaten, noteBossBeaten,
       teleport(x, footY) {
         const p = game.player;
         p.x = x; p.y = footY - p.h; p.vx = 0; p.vy = 0; p.onGround = false; p.ride = null;

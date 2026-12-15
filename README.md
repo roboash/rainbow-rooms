@@ -301,6 +301,10 @@ Nine are unlocked by achievements, which are tracked in `localStorage` and persi
 
 Locked characters appear dimmed with a padlock and their unlock requirement. Tap an unlocked one to select it; the choice is saved and used in every room.
 
+When you **earn** a character, a small banner slides in at the top of the screen with a chime: the character on the left, its name in larger text, and what you did to earn it in small text underneath. It holds for a few seconds, then slides away. Several unlocks at once queue up and are shown one after another, each with its own chime.
+
+Characters you had already earned before a session are not announced again, so a returning player is not buried in pop-ups.
+
 ## Background
 
 The menu and victory screens use a full-screen rainbow. The **playing screens** use a mint green background scattered with small colourful **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
