@@ -3473,6 +3473,38 @@
     return h < 0.7 ? 0 : h;              // exactly 0 away from the wave
   }
 
+  // A fireball hitting the floor vanishes in a small poof of orange fire sparks.
+  function fireballImpact(x, y) {
+    const ORANGES = ['#ffd27a', '#ffab40', '#ff8a1f', '#ff6a13', '#ffb74d', '#fff0c2'];
+    for (let i = 0; i < 16; i++) {
+      const a = -Math.PI * Math.random();               // spray upward, both ways
+      const sp = 60 + Math.random() * 190;
+      const lf = 0.26 + Math.random() * 0.34;
+      game.particles.push({
+        x: x + (Math.random() - 0.5) * 8,
+        y: y + (Math.random() - 0.5) * 4,
+        vx: Math.cos(a) * sp,
+        vy: Math.sin(a) * sp * 0.7 - 40,
+        life: lf, max: lf,
+        size: 1.8 + Math.random() * 2.6,
+        color: ORANGES[(Math.random() * ORANGES.length) | 0],
+        g: 520, drag: 2.2,
+        shape: Math.random() < 0.35 ? 'square' : 'dot',
+        rot: Math.random() * TAU,
+        vr: (Math.random() - 0.5) * 12
+      });
+    }
+    // a soft flash of light at the impact point
+    game.particles.push({
+      x, y, vx: 0, vy: 0, life: 0.16, max: 0.16,
+      size: 11, color: 'rgba(255,190,110,0.85)',
+      g: 0, drag: 6, shape: 'dot', rot: 0, vr: 0
+    });
+    // keep one impact from flooding the particle pool
+    if (game.particles.length > 300) game.particles.splice(0, game.particles.length - 300);
+    Sound.blip(220, 0.1, 'sawtooth', 0.035, 90);
+  }
+
   function updateBoss(dt) {
     const b = game.boss;
     if (!b) return;
@@ -3545,7 +3577,15 @@
       }
       f.x += f.dx * f.speed * dt;
       f.y += f.dy * f.speed * dt;
-      if (f.x < -40 || f.x > W + 40 || f.y < -40 || f.y > H + 40) f.life = 0;
+      // hitting the floor ends the shot in a burst of orange fire sparks.
+      // It never bounces.
+      const floorY = 460 - f.r * 0.5;
+      if (f.y >= floorY) {
+        fireballImpact(f.x, floorY);
+        f.life = 0;
+        continue;
+      }
+      if (f.x < -40 || f.x > W + 40 || f.y < -40) f.life = 0;
     }
     game.fireballs = game.fireballs.filter(f => f.life > 0);
 
