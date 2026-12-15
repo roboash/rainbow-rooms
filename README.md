@@ -262,7 +262,11 @@ Five greys. Grey has no hue, so lightness is the only variable — each room car
 
 ## Game types
 
-Pressing **Play** on the main menu opens a **game type select** screen. One type is shown at a time as a card with an illustrated preview; `←` `→` (or a swipe, or tapping the side arrows) slides smoothly to the next type. Press **Play** to start the highlighted one.
+Pressing **Play** on the main menu opens a **game type select** screen. One type is shown at a time as a card with an illustrated preview; `←` `→` (or a swipe, or tapping a dimmed side card) slides smoothly to the next type.
+
+**Tap the focused preview to start that game type.** There is no Play button on this screen — tapping the card is what begins the game. `Enter` or `Space` works too, and **Back** returns to the menu.
+
+The Classic card shows Dawn mid-jump onto a platform, with a spike on the platform's left end and the door waiting on the ground past its right end.
 
 ### Classic
 The 45-room platformer described below. One colour per room, jump, ride and climb.

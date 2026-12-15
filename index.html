@@ -3837,7 +3837,7 @@
 
     ctx.globalAlpha = 0.8;
     ctx.font = `700 10px ${SANS}`;
-    textSpaced('← →  OR SWIPE TO CHANGE      ·      PLAY TO START', W / 2, H - 92, 1.8, 'center');
+    textSpaced('← →  OR SWIPE TO CHANGE      ·      TAP A PREVIEW TO PLAY', W / 2, H - 92, 1.8, 'center');
 
     ctx.shadowBlur = 0;
     ctx.restore();
@@ -3850,32 +3850,65 @@
     ctx.clip();
 
     if (id === 'classic') {
-      // a tiny platformer scene: floor, steps, spikes, door
+      // Dawn mid-jump onto a platform: a spike sits on the platform's left end
+      // and the door waits on the ground just past its right end.
       const g = ctx.createLinearGradient(0, y, 0, y + h);
       g.addColorStop(0, '#cdedd9');
       g.addColorStop(1, '#a9e6c4');
       ctx.fillStyle = g;
       ctx.fillRect(x, y, w, h);
+
+      const groundY = y + h - 22;            // ground surface
+      const platX = x + 210, platW = 160, platTop = groundY - 52;
+
+      // ground
       ctx.fillStyle = '#2f5b45';
-      ctx.fillRect(x, y + h - 26, w, 26);
-      ctx.fillRect(x + 60, y + h - 52, 78, 26);
-      ctx.fillRect(x + 190, y + h - 78, 78, 52);
+      ctx.fillRect(x, groundY, w, h - (groundY - y));
+
+      // platform
+      ctx.fillStyle = '#2f5b45';
+      ctx.fillRect(platX, platTop, platW, groundY - platTop);
+
+      // spike on the platform's LEFT end
       ctx.fillStyle = '#e05a72';
-      for (let i = 0; i < 3; i++) {
-        const sx = x + 160 + i * 12;
+      for (let i = 0; i < 2; i++) {
+        const sx = platX + i * 13;
         ctx.beginPath();
-        ctx.moveTo(sx, y + h - 26);
-        ctx.lineTo(sx + 6, y + h - 42);
-        ctx.lineTo(sx + 12, y + h - 26);
-        ctx.closePath(); ctx.fill();
+        ctx.moveTo(sx + 1, platTop);
+        ctx.lineTo(sx + 7, platTop - 17);
+        ctx.lineTo(sx + 13, platTop);
+        ctx.closePath();
+        ctx.fill();
       }
-      // player
+
+      // Dawn, mid-jump: above and to the left of the platform, tilted forward
+      const px = platX - 78, py = platTop - 34;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(0.20);
+      ctx.beginPath();
+      ctx.ellipse(-9, 17, 15, 4, 0, 0, TAU);
+      ctx.fillStyle = 'rgba(30,60,45,0.25)';
+      ctx.fill();
+      roundRectPath(-11, -15, 22, 30, 8);
       ctx.fillStyle = '#fdfbff';
-      ctx.strokeStyle = '#2a2438'; ctx.lineWidth = 1.6;
-      roundRectPath(x + 28, y + h - 56, 20, 26, 7); ctx.fill(); ctx.stroke();
-      // door
-      ctx.fillStyle = '#1d3a2c';
-      archPath(x + 300, y + h - 74, 30, 48, 15); ctx.fill();
+      ctx.fill();
+      ctx.strokeStyle = '#2a2438';
+      ctx.lineWidth = 1.8;
+      ctx.stroke();
+      ctx.fillStyle = '#2a2438';
+      roundRectPath(-5.5, -8, 3.4, 4.2, 1.6); ctx.fill();
+      roundRectPath(2.2, -8, 3.4, 4.2, 1.6); ctx.fill();
+      ctx.restore();
+
+      // door on the ground past the platform
+      const doorX = platX + platW + 42, doorW = 30, doorH = 46;
+      ctx.fillStyle = '#2f5b45';
+      archPath(doorX, groundY - doorH, doorW, doorH, doorW / 2);
+      ctx.fill();
+      ctx.fillStyle = '#0f2a1e';
+      archPath(doorX + 6, groundY - doorH + 7, doorW - 12, doorH - 7, (doorW - 12) / 2);
+      ctx.fill();
     } else {
       // boss arena: dark floor, a big boss, fireballs and a spike wave
       const g = ctx.createLinearGradient(0, y, 0, y + h);
@@ -4403,6 +4436,15 @@
     Sound.ui();
   }
 
+  // Start whichever game type is highlighted on the select screen.
+  function startSelectedType() {
+    if (game.state !== 'select') return;
+    game.mode = GAME_TYPES[Math.round(game.selectTarget)].id;
+    Sound.ui();
+    if (game.mode === 'boss') startBossRun(0);
+    else startRun(0);
+  }
+
   function primaryAction() {
     Sound.init();
     if (game.state === 'title' || game.state === 'win') {
@@ -4459,11 +4501,7 @@
   selPlayBtn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
-    if (game.state !== 'select') return;
-    game.mode = GAME_TYPES[Math.round(game.selectTarget)].id;
-    Sound.ui();
-    if (game.mode === 'boss') startBossRun(0);
-    else startRun(0);
+    startSelectedType();
   });
   selPlayBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
@@ -4493,10 +4531,20 @@
     if (game.state !== 'select' || swipeX === null) return;
     const dx = e.clientX - swipeX;
     swipeX = null; swipeId = null;
+    const r = canvasEl.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width;
+    const my = (e.clientY - r.top) / r.height * H;
+
     if (Math.abs(dx) < 28) {
-      // a tap: left third = previous, right third = next
-      const r = canvasEl.getBoundingClientRect();
-      const mx = (e.clientX - r.left) / r.width;
+      // A tap. Tapping the dimmed card either side browses to it; tapping the
+      // focused card starts that game type straight away.
+      if (my > 80 && my < 350) {
+        if (mx < 0.28) { selectType(-1); return; }
+        if (mx > 0.72) { selectType(1); return; }
+        startSelectedType();
+        return;
+      }
+      // taps elsewhere on the screen also browse
       if (mx < 0.32) selectType(-1);
       else if (mx > 0.68) selectType(1);
       return;
@@ -4573,7 +4621,7 @@
       if (code === 'ArrowLeft' || code === 'KeyA') { selectType(-1); return; }
       if (code === 'ArrowRight' || code === 'KeyD') { selectType(1); return; }
       if (code === 'Enter' || code === 'Space') {
-        selPlayBtn.click();
+        startSelectedType();
         return;
       }
       if (code === 'Escape') { game.state = 'title'; return; }
@@ -4716,7 +4764,7 @@
     const atSelect = game.state === 'select';
     charsBtn.classList.toggle('shown', atTitle);
     charsBackBtn.classList.toggle('shown', atChars);
-    selPlayBtn.classList.toggle('shown', atSelect);
+    selPlayBtn.classList.toggle('shown', false);   // tapping a preview starts the game
     selBackBtn.classList.toggle('shown', atSelect);
     const atWin = game.state === 'win';
     const canPause = game.state === 'play' || game.state === 'paused';
