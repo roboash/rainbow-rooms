@@ -2396,11 +2396,13 @@
     { id: 'cat',       name: 'Cat',        body: '#ba68c8', ink: '#2b0a33',
       desc: 'Purple cat', ach: 'Visit 20 different rooms', cat: true },
     { id: 'speedrun',  name: 'Speedrunner',body: '#ff5252', ink: '#3d0505',
-      desc: 'Racing red', ach: 'Beat the game in under 4 minutes' },
+      desc: 'Racing red', ach: 'Beat classic in\nunder 4 minutes' },
     { id: 'flawless',  name: 'Flawless',   body: '#f5f5f5', ink: '#1b1b1b',
       desc: 'Pure white', ach: 'Beat the game with no deaths' },
     { id: 'champion',  name: 'Champion',   body: '#ffd54f', ink: '#3d2c00',
       desc: 'Gold', ach: 'Beat all 45 rooms' },
+    { id: 'bossslayer', name: 'Boss Slayer', body: '#ff7043', ink: '#3a1405',
+      desc: 'Furnace orange', ach: 'Beat all 10 boss arenas' },
     { id: 'completionist', name: 'Completionist', body: '#26c6da', ink: '#04303a',
       desc: 'Cyan, for finishing everything', ach: 'Unlock every other character' }
   ];
@@ -2417,6 +2419,7 @@
     bestRunDeaths: null,
     totalDeaths: 0,
     tricked: false,       // died to a hidden spike
+    bossBeaten: false,    // cleared all 10 boss arenas
     visited: {}           // room index -> true
   };
 
@@ -2453,6 +2456,7 @@
     if (ch.id === 'champion')   return progress.beatGame;
     if (ch.id === 'speedrun')   return progress.beatGame && progress.bestRunTime !== null && progress.bestRunTime < 240;
     if (ch.id === 'flawless')   return progress.beatGame && progress.bestRunDeaths === 0;
+    if (ch.id === 'bossslayer') return !!progress.bossBeaten;
     if (ch.id === 'completionist') {
       return CHARACTERS.every(c => c.id === 'completionist' || isUnlocked(c));
     }
@@ -2476,6 +2480,11 @@
     // "Tricked!" is earned by dying to a hidden spike - the traps that are
     // invisible until you get close (rooms 15, 40 and 45).
     if (cause === 'hiddenSpike') progress.tricked = true;
+    saveProgress();
+  }
+
+  function noteBossBeaten() {
+    progress.bossBeaten = true;
     saveProgress();
   }
 
@@ -3319,7 +3328,9 @@
       Sound.win();
       burst(W / 2, H * 0.42, 40, [game.pal.doorOuter, game.pal.player, game.pal.particle],
         { speed: 260, up: 170, gravity: 620, life: 1.2, size: 3.4 });
-      game.transition = { t: 0, switched: false, last: game.roomIndex >= BOSS_ROOMS - 1,
+      const wasLast = game.roomIndex >= BOSS_ROOMS - 1;
+      if (wasLast) noteBossBeaten();
+      game.transition = { t: 0, switched: false, last: wasLast,
                           next: game.roomIndex + 1, boss: true };
       game.state = 'transition';
       return;
@@ -3838,18 +3849,24 @@
       if (unlocked) {
         textSpaced(selected ? 'SELECTED' : 'TAP TO USE', cx, cy + 48, 0.9, 'center');
       } else {
-        // wrap into at most two short lines so it never spills into a neighbour
-        const words = c.ach.split(' ');
+        // An explicit \n in the achievement text forces a break; otherwise the
+        // text wraps into at most two short lines so it never spills into a
+        // neighbouring tile. Either way it stays inside its own column.
         const lines = [];
-        let line = '';
-        for (const w of words) {
-          const t = line ? line + ' ' + w : w;
-          if (ctx.measureText(t).width > 104 && line) { lines.push(line); line = w; }
-          else line = t;
+        for (const para of c.ach.split('\n')) {
+          let line = '';
+          for (const w of para.split(' ')) {
+            const t = line ? line + ' ' + w : w;
+            if (ctx.measureText(t).width > 104 && line) { lines.push(line); line = w; }
+            else line = t;
+          }
+          if (line) lines.push(line);
         }
-        if (line) lines.push(line);
-        lines.slice(0, 2).forEach((ln, li) => {
-          textSpaced(ln.toUpperCase(), cx, cy + 45 + li * 9, 0.6, 'center');
+        // shrink the font if three lines are needed, so it still fits
+        const size = lines.length > 2 ? 7 : 8;
+        ctx.font = `600 ${size}px ${SANS}`;
+        lines.slice(0, 3).forEach((ln, li) => {
+          textSpaced(ln.toUpperCase(), cx, cy + 44 + li * 8.5, size > 7 ? 0.6 : 0.5, 'center');
         });
       }
     });

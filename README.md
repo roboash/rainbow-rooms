@@ -282,9 +282,9 @@ Boss arenas use a dark palette so the hazards read clearly against the floor.
 
 ## Characters
 
-The main menu has a **Characters** button that opens a gallery of nine characters. Every one uses the **same basic body shape** as the player — they differ only by colour, so the silhouette never changes.
+The main menu has a **Characters** button that opens a gallery of ten characters. Every one uses the **same basic body shape** as the player — they differ only by colour, so the silhouette never changes.
 
-Eight are unlocked by achievements, which are tracked in `localStorage` and persist between sessions:
+Nine are unlocked by achievements, which are tracked in `localStorage` and persist between sessions:
 
 | Character | Unlock |
 | --- | --- |
@@ -293,9 +293,10 @@ Eight are unlocked by achievements, which are tracked in `localStorage` and pers
 | Tricked! | die to the invisible spike |
 | Persistent | die 100 times |
 | Cat | visit 20 different rooms |
-| Speedrunner | beat the game in under 4 minutes |
+| Speedrunner | beat Classic in under 4 minutes |
 | Flawless | beat the game with no deaths |
 | Champion | beat all 45 rooms |
+| Boss Slayer | beat all 10 boss arenas |
 | Completionist | unlock every other character |
 
 Locked characters appear dimmed with a padlock and their unlock requirement. Tap an unlocked one to select it; the choice is saved and used in every room.
