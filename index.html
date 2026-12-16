@@ -186,7 +186,7 @@
     <span class="bars"><i></i><i></i></span>
   </button>
   <button id="quitBtn" type="button">Quit</button>
-  <div id="verLabel">ver.2.494</div>
+  <div id="verLabel">ver.2.505</div>
   <div id="touch" aria-hidden="true">
     <button class="tbtn" id="btnL" tabindex="-1">←</button>
     <button class="tbtn" id="btnR" tabindex="-1">→</button>
@@ -4410,8 +4410,11 @@
         // An explicit \n in the achievement text forces a break; otherwise the
         // text wraps into at most two short lines so it never spills into a
         // neighbouring tile. Either way it stays inside its own column.
+        // Shop characters have a price but no achievement text, so fall back to
+        // telling you where to get them rather than reading an undefined value.
+        const reqText = c.ach ? c.ach : ('Buy in the shop \u00b7 ' + c.price + ' coins');
         const lines = [];
-        for (const para of c.ach.split('\n')) {
+        for (const para of reqText.split('\n')) {
           let line = '';
           for (const w of para.split(' ')) {
             const t = line ? line + ' ' + w : w;
