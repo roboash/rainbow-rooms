@@ -2,7 +2,7 @@
 
 A tiny platformer built around one rule: **every room is one colour.**
 
-Two game types: **Classic** (45 rooms) and **Boss Fight** (10 survival arenas).
+Two game types: **Classic** (45 rooms) and **Trail Dash** (10 rooms).
 
 Classic is forty-five short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple, pink, brown and grey. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
 
@@ -34,6 +34,7 @@ Best played in a desktop browser. On a phone or tablet, landscape orientation gi
 | Mute | `M` |
 | Start / play again | `Space`, `Enter`, or tap |
 | Browse game types | `←` `→` or swipe on the select screen |
+| Paint trail | Jump — the trail appears behind you and is solid |
 | Characters | The **Characters** button on the main menu |
 
 Touch: `←` / `→` pads on the left, jump pad on the right.
@@ -271,20 +272,14 @@ The Classic card shows Dawn mid-jump onto a platform, with a spike on the platfo
 ### Classic
 The 45-room platformer described below. One colour per room, jump, ride and climb.
 
-### Boss Fight
-Ten arenas, one boss each. There is no door — instead you must **survive 10 seconds**. A bar and countdown show how long is left.
+### Trail Dash
+Ten rooms. **Jumping paints a glowing blue trail behind you**, and the trail is **solid** — you land on it, run along it and stand on it. It never breaks, falls or disappears while you are using it.
 
-Each boss uses three attacks, and all three get faster and denser as you climb from arena 1 to 10:
+The trail only starts to go once you have **not touched it for 5 seconds**. Then the dissolve sweeps **from the start of the trail to its end**, and each part turns into **glowing dust that drifts down to the floor slowly like snowflakes** before fading out. Touch the trail again at any point and the timer resets — so a trail you are actively using stays forever.
 
-- **Fireballs** — the boss first **homes**: it locks onto where you are and shows a dashed aim line, then fires. Once fired the shot travels in a perfectly straight line along that locked-in direction, so you dodge by moving after the aim line appears. Later bosses throw more at once (with a small spread) and faster.
-- **Lasers** — the boss charges up, then fires a beam **from itself** leftwards across the room. The beam stays on for a full **2 seconds**, and because the boss keeps drifting the beam **moves with it**, sweeping up and down. Outrun the beam or get above/below it. Appears from arena 4.
-- **Slam** — the boss leaps and crashes into the floor, sending a **spike wave** rippling across the ground. Appears from arena 3.
+Every room is a climb you cannot finish without laying your own path: the stepping stones run out, leaving gaps far wider than a jump. Later rooms add spike pits on the floor and drifting platforms, and the stones get further apart, so the bridges you build have to be longer.
 
-The boss also **drifts up and down** continuously, so its firing height changes and the laser sweeps rather than sitting at one fixed height.
-
-The spike wave rises and falls smoothly like a wave travelling left to right. Only **2-3 spikes are ever fully raised** at once, with the surrounding spikes part-way up forming the crest's shoulders — so there is always a gap to be in, and the room stays fair even at its fastest.
-
-Boss arenas use a dark backdrop so the hazards read clearly against the floor; Classic rooms always keep the mint one.
+A bar at the top shows how long the trail will hold before it starts to fade.
 
 ## Characters
 
@@ -302,7 +297,7 @@ Nine are unlocked by achievements, which are tracked in `localStorage` and persi
 | Speedrunner | beat Classic in under 4 minutes |
 | Flawless | beat the game with no deaths |
 | Champion | beat all 45 rooms |
-| Boss Slayer | beat all 10 boss arenas |
+| Trailblazer | beat all 10 trail rooms |
 | Completionist | unlock every other character |
 
 Locked characters appear dimmed with a padlock and their unlock requirement. Tap an unlocked one to select it; the choice is saved and used in every room.
@@ -313,7 +308,7 @@ Characters you had already earned before a session are not announced again, so a
 
 ## Background
 
-The menu and victory screens use a full-screen rainbow. **Every Classic room** uses a mint green background scattered with small colourful **curly, wrinkly blobs**, whatever its palette — a dark room still gets a mint backdrop, so the rooms stay visually consistent. Boss arenas are the only exception, using a dark backdrop so the hazards read clearly. — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
+The menu and victory screens use a full-screen rainbow. **Every Classic room** uses a mint green background scattered with small colourful **curly, wrinkly blobs**, whatever its palette — a dark room still gets a mint backdrop, so the rooms stay visually consistent. Trail Dash rooms are the only exception, using a dark backdrop so the glowing trail reads clearly. The shapes themselves are **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
 
 Shapes are scattered across the whole screen but **never overlap each other** — each one records its true maximum extent (including the wobble of its outline) and any candidate that would touch an existing shape is rejected. They are also **kept clear of every level object** — platforms, spikes, moving platforms, the door and the spawn point are all computed per room and excluded, so nothing is ever drawn behind something you need to see.
 
