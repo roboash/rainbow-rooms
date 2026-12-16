@@ -2,7 +2,7 @@
 
 A tiny platformer built around one rule: **every room is one colour.**
 
-Two game types: **Classic** (45 rooms) and **Trail Dash** (10 rooms).
+Two game types: **Classic** (45 rooms) and **Orbit** (10 rooms).
 
 Classic is forty-five short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple, pink, brown and grey. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
 
@@ -34,7 +34,8 @@ Best played in a desktop browser. On a phone or tablet, landscape orientation gi
 | Mute | `M` |
 | Start / play again | `Space`, `Enter`, or tap |
 | Browse game types | `←` `→` or swipe on the select screen |
-| Paint trail | Jump — the trail appears behind you and is solid |
+| Run around a planet | `←` `→` — you orbit the planet's surface |
+| Launch off a planet | Jump — you fly along the surface normal |
 | Characters | The **Characters** button on the main menu |
 
 Touch: `←` / `→` pads on the left, jump pad on the right.
@@ -272,14 +273,26 @@ The Classic card shows Dawn mid-jump onto a platform, with a spike on the platfo
 ### Classic
 The 45-room platformer described below. One colour per room, jump, ride and climb.
 
-### Trail Dash
-Ten rooms. **Jumping paints a glowing blue trail behind you**, and the trail is **solid** — you land on it, run along it and stand on it. It never breaks, falls or disappears while you are using it.
+### Orbit
+Ten rooms set in space. **Planets are the platforms, and they are circles** — land on one and gravity pulls you to its centre, so you run around the outside of it. Jump and you launch off along the surface normal.
 
-The trail only starts to go once you have **not touched it for 5 seconds**. Then the dissolve sweeps **from the start of the trail to its end**, and each part turns into **glowing dust that drifts down to the floor slowly like snowflakes** before fading out. Touch the trail again at any point and the timer resets — so a trail you are actively using stays forever.
+Fly near another planet and its **gravity bends your path**, so you swing around it instead of flying straight past. The pull is strongest when you are close, and tapers as you arrive so you settle onto the surface rather than overshooting.
 
-Every room is a climb you cannot finish without laying your own path: the stepping stones run out, leaving gaps far wider than a jump. Later rooms add spike pits on the floor and drifting platforms, and the stones get further apart, so the bridges you build have to be longer.
+Each room is a chain of planets leading to a door on the last one. Later rooms add more planets, smaller planets, and spinning spike hazards floating between them — those sit *off* the direct line, so they punish a sloppy route without walling it off.
 
-A bar at the top shows how long the trail will hold before it starts to fade.
+The HUD tells you whether you are **orbiting** (jump to launch) or **flying** (gravity is pulling you in).
+
+### Coins and the Shop
+Clearing a room pays **coins**, more for later (harder) rooms — room 1 gives 1, room 45 gives 14. Finishing a whole game type pays a bonus: **100 for Classic, 20 for Orbit**.
+
+The main menu has a **Shop** button showing your balance. Characters there are bought with coins rather than earned:
+- **Cinder** — 40
+- **Jade** — 60
+- **Bubblegum** — 80
+- **Robot** — 100 (square glowing blue eyes, an antenna, a toggle switch and a red lever)
+- **Midnight** — 150
+
+Bought characters behave like any other: pick them on the Characters screen and they appear in every room.
 
 ## Characters
 
@@ -297,7 +310,7 @@ Nine are unlocked by achievements, which are tracked in `localStorage` and persi
 | Speedrunner | beat Classic in under 4 minutes |
 | Flawless | beat the game with no deaths |
 | Champion | beat all 45 rooms |
-| Trailblazer | beat all 10 trail rooms |
+| Orbiter | beat all 10 orbit rooms |
 | Completionist | unlock every other character |
 
 Locked characters appear dimmed with a padlock and their unlock requirement. Tap an unlocked one to select it; the choice is saved and used in every room.
@@ -308,7 +321,7 @@ Characters you had already earned before a session are not announced again, so a
 
 ## Background
 
-The menu and victory screens use a full-screen rainbow. **Every Classic room** uses a mint green background scattered with small colourful **curly, wrinkly blobs**, whatever its palette — a dark room still gets a mint backdrop, so the rooms stay visually consistent. Trail Dash rooms are the only exception, using a dark backdrop so the glowing trail reads clearly. The shapes themselves are **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
+The menu and victory screens use a full-screen rainbow. **Every Classic room** uses a mint green background scattered with small colourful **curly, wrinkly blobs**, whatever its palette — a dark room still gets a mint backdrop, so the rooms stay visually consistent. Orbit rooms are the only exception, using a dark starfield backdrop. The shapes themselves are **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
 
 Shapes are scattered across the whole screen but **never overlap each other** — each one records its true maximum extent (including the wobble of its outline) and any candidate that would touch an existing shape is rejected. They are also **kept clear of every level object** — platforms, spikes, moving platforms, the door and the spawn point are all computed per room and excluded, so nothing is ever drawn behind something you need to see.
 

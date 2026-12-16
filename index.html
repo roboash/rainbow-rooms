@@ -79,6 +79,8 @@
   @media (prefers-reduced-motion: reduce){.uiBtn.pulse{animation:none;opacity:.92}}
   #startBtn{left:50%; top:63.5%}   /* title screen: clear of the room-count text */
   #charsBtn{left:50%; top:73.5%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
+  #shopBtn{left:50%; top:82%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
+  #shopBackBtn{left:50%; top:94.5%; font-size:11px; letter-spacing:2.2px; padding:10px 24px}
   #charsBackBtn{left:50%; top:92%; font-size:11px; letter-spacing:2.2px; padding:11px 24px}
   #selPlayBtn{left:50%; top:88.5%; font-size:12px; letter-spacing:2.6px; padding:12px 34px}
   #selBackBtn{left:50%; top:96%; font-size:10px; letter-spacing:2px; padding:8px 18px}
@@ -173,6 +175,8 @@
   <canvas id="game" width="960" height="540" aria-label="Rainbow Rooms platformer"></canvas>
   <button id="startBtn" class="uiBtn pulse" type="button">Play</button>
   <button id="charsBtn" class="uiBtn" type="button">Characters</button>
+  <button id="shopBtn" class="uiBtn" type="button">Shop</button>
+  <button id="shopBackBtn" class="uiBtn" type="button">Back</button>
   <button id="charsBackBtn" class="uiBtn" type="button">Back</button>
   <button id="selPlayBtn" class="uiBtn pulse" type="button">Play</button>
   <button id="selBackBtn" class="uiBtn" type="button">Back</button>
@@ -325,6 +329,14 @@
       setTimeout(() => this.blip(587, 0.16, 'sine', 0.045, 784), 90);
     },
     ui()    { this.blip(440, 0.05, 'sine', 0.035, 520); },
+    coin()  {
+      this.blip(1319, 0.07, 'square', 0.035, 1319);
+      setTimeout(() => this.blip(1760, 0.16, 'square', 0.03, 1760), 70);
+    },
+    buy()   {
+      this.blip(523, 0.1, 'triangle', 0.05, 659);
+      setTimeout(() => this.blip(784, 0.2, 'triangle', 0.045, 1046), 90);
+    },
     ding()  {
       // a bright two-note chime for unlocking a character
       this.blip(1046, 0.14, 'sine', 0.06, 1046);
@@ -2209,6 +2221,8 @@
   const quitBtn = document.getElementById('quitBtn');
   const charsBtn = document.getElementById('charsBtn');
   const charsBackBtn = document.getElementById('charsBackBtn');
+  const shopBtn = document.getElementById('shopBtn');
+  const shopBackBtn = document.getElementById('shopBackBtn');
   const selPlayBtn = document.getElementById('selPlayBtn');
   const selBackBtn = document.getElementById('selBackBtn');
 
@@ -2351,7 +2365,7 @@
   }
 
   function loadRoom(i) {
-    if (game.mode !== 'trail') noteRoomVisited(i);
+    if (game.mode !== 'orbit') noteRoomVisited(i);
     const def = ROOMS[i];
     const pal = makePalette(def.hue, def.mode);
     game.roomIndex = i;
@@ -2407,8 +2421,19 @@
       desc: 'Pure white', ach: 'Beat the game with no deaths' },
     { id: 'champion',  name: 'Champion',   body: '#ffd54f', ink: '#3d2c00',
       desc: 'Gold', ach: 'Beat all 45 rooms' },
-    { id: 'trailblazer', name: 'Trailblazer', body: '#4aa8ff', ink: '#062138',
-      desc: 'Glowing blue', ach: 'Beat all 10 trail rooms' },
+    { id: 'orbiter', name: 'Orbiter', body: '#6b7bff', ink: '#0a1030',
+      desc: 'Deep space blue', ach: 'Beat all 10 orbit rooms' },
+    // ---- shop characters: bought with coins, no achievement required ----
+    { id: 'robot',     name: 'Robot',      body: '#9aa4b0', ink: '#151a22',
+      desc: 'Square glowing eyes, levers and switches', price: 100, robot: true },
+    { id: 'ember',     name: 'Cinder',     body: '#ff7a3d', ink: '#331002',
+      desc: 'Warm orange', price: 40 },
+    { id: 'jade',      name: 'Jade',       body: '#2fbf8f', ink: '#05271c',
+      desc: 'Deep green', price: 60 },
+    { id: 'midnight',  name: 'Midnight',   body: '#2b2f6b', ink: '#c9d2ff',
+      desc: 'Dark blue with pale eyes', price: 150 },
+    { id: 'bubblegum', name: 'Bubblegum',  body: '#ff8fd0', ink: '#4a0b30',
+      desc: 'Bright pink', price: 80 },
     { id: 'completionist', name: 'Completionist', body: '#26c6da', ink: '#04303a',
       desc: 'Cyan, for finishing everything', ach: 'Unlock every other character' }
   ];
@@ -2426,6 +2451,9 @@
     totalDeaths: 0,
     tricked: false,       // died to a hidden spike
     trailBeaten: false,   // cleared all 10 trail rooms
+    orbitBeaten: false,   // cleared all 10 orbit rooms
+    coins: 0,             // earned by clearing rooms and game types
+    owned: {},            // shop character ids that have been bought
     seen: {},             // character ids whose unlock pop-up has been shown
     visited: {}           // room index -> true
   };
@@ -2460,6 +2488,7 @@
 
   // Has this character's achievement been earned?
   function isUnlocked(ch) {
+    if (ch.price) return !!progress.owned[ch.id];   // shop characters are bought
     if (!ch.ach) return true;                       // default is always available
     if (ch.id === 'rookie')     return progress.roomsCleared >= 6;   // finished room 5
     if (ch.id === 'halfway')    return !!progress.tricked;
@@ -2468,7 +2497,7 @@
     if (ch.id === 'champion')   return progress.beatGame;
     if (ch.id === 'speedrun')   return progress.beatGame && progress.bestRunTime !== null && progress.bestRunTime < 240;
     if (ch.id === 'flawless')   return progress.beatGame && progress.bestRunDeaths === 0;
-    if (ch.id === 'trailblazer') return !!progress.trailBeaten;
+    if (ch.id === 'orbiter') return !!progress.orbitBeaten;
     if (ch.id === 'completionist') {
       return CHARACTERS.every(c => c.id === 'completionist' || isUnlocked(c));
     }
@@ -2621,6 +2650,27 @@
   }
 
   // Called as the player makes progress.
+  // ------------------------------------------------------------------
+  //  coins
+  // ------------------------------------------------------------------
+  // Rooms pay out on the way through, more for later (harder) rooms, and
+  // finishing a whole game type pays a bonus.
+  function roomCoinReward(i, total) {
+    // 1 coin for the first room rising to 6 for the last, plus 1 every 5 rooms
+    const t = total > 1 ? i / (total - 1) : 0;
+    return 1 + Math.round(t * 5) + Math.floor(i / 5);
+  }
+
+  function awardCoins(n, label) {
+    if (n <= 0) return;
+    progress.coins += n;
+    saveProgress();
+    game.coinPops = game.coinPops || [];
+    game.coinPops.push({ n, label: label || '', t: 0 });
+    if (game.coinPops.length > 4) game.coinPops.shift();
+    Sound.coin();
+  }
+
   function noteRoomVisited(i) {
     progress.visited[i] = true;
     if (i > progress.maxRoom) progress.maxRoom = i;
@@ -2638,8 +2688,9 @@
     checkUnlocks();
   }
 
-  function noteTrailBeaten() {
-    progress.trailBeaten = true;
+  function noteOrbitBeaten() {
+    progress.orbitBeaten = true;
+    awardCoins(20, 'ORBIT COMPLETE');
     saveProgress();
     checkUnlocks();
   }
@@ -2700,7 +2751,7 @@
   }
 
   function respawn() {
-    if (game.mode === 'trail') { loadTrailRoom(game.roomIndex); game.state = 'play'; return; }
+    if (game.mode === 'orbit') { loadOrbitRoom(game.roomIndex); game.state = 'play'; return; }
     game.state = 'play';
     game.shake = 0;
     game.particles = [];
@@ -2716,6 +2767,7 @@
       game.level.exit.y + game.level.exit.h * 0.55, 24,
       [pal.doorOuter, pal.particle, pal.player],
       { speed: 190, up: 150, gravity: 520, life: 1.0, size: 3 });
+    awardCoins(roomCoinReward(game.roomIndex, ROOMS.length), 'ROOM CLEARED');
     game.transition = { t: 0, switched: false, last, next: game.roomIndex + 1 };
     game.state = 'transition';
     input.queue = false;
@@ -2724,6 +2776,7 @@
 
   function finishRun() {
     noteGameBeaten(game.runTime, game.deaths);
+    if (game.mode === 'classic') awardCoins(100, 'CLASSIC COMPLETE');
     game.state = 'win';
     game.winT = 0;
     game.transition = null;
@@ -2784,7 +2837,7 @@
     if (!tr.switched && tr.t >= 0.4) {
       tr.switched = true;
       if (tr.last) { finishRun(); return; }
-      if (tr.trail) loadTrailRoom(tr.next); else loadRoom(tr.next);
+      if (tr.orbit) loadOrbitRoom(tr.next); else loadRoom(tr.next);
       game.reveal = 0;
     }
     if (!tr.last && tr.t >= 0.86) {
@@ -2974,29 +3027,6 @@
         p.onGround = true;
       }
     }
-    // Trail Dash: the painted trail is solid. It behaves one-way like a moving
-    // platform - you land on top of it, walk along it and stand on it, but you
-    // never clip through its side, and it never breaks or falls.
-    if (game.mode === 'trail' && game.trail && game.trail.length) {
-      for (const seg of game.trail) {
-        if (seg.gone) continue;
-        const t = trailSolid(seg);
-        if (!t) continue;
-        const horiz = p.x + p.w > t.x + 1 && p.x < t.x + t.w - 1;
-        if (!horiz || p.vy < 0) continue;
-        const feet = p.y + p.h;
-        const prevFeet = feet - p.vy * dt;
-        if (feet >= t.y - 1 && feet <= t.y + TRAIL_H + 6 && prevFeet <= t.y + TRAIL_H + 6) {
-          const impact = p.vy;
-          p.y = t.y - p.h;
-          p.vy = 0;
-          p.onGround = true;
-          p.ride = null;
-          if (impact > 400 && !wasGround) landFX(impact);
-        }
-      }
-    }
-
     // moving platforms are one-way: you land on top, never clip a side
     for (const m of lvl.movers) {
       const horiz = p.x + p.w > m.x + 1 && p.x < m.x + m.w - 1;
@@ -3293,6 +3323,67 @@
 
   // Cat accessories: two ears poking out of the head, whiskers and a pink nose.
   // These are decoration only - the player's hitbox is unchanged (24x32).
+  // Robot: square glowing blue eyes, plus levers and switches bolted to its
+  // body. All decoration - the hitbox is unchanged.
+  function drawRobotFeatures(blinking) {
+    const GLOW = '#5fd8ff';
+    ctx.save();
+
+    // square glowing eyes
+    for (const side of [-1, 1]) {
+      const cx = side * 4.4;
+      const w = 5.4, h = 5.4;
+      // glow behind
+      const gl = ctx.createRadialGradient(cx, -21, 1, cx, -21, 10);
+      gl.addColorStop(0, 'rgba(95,216,255,0.85)');
+      gl.addColorStop(1, 'rgba(95,216,255,0)');
+      ctx.fillStyle = gl;
+      ctx.fillRect(cx - 10, -31, 20, 20);
+      // the eye itself: a bright square
+      ctx.fillStyle = GLOW;
+      const eh = blinking ? 1.6 : h;
+      roundRectPath(cx - w / 2, -21 - eh / 2, w, eh, 1.2);
+      ctx.fill();
+      // dark pupil bar
+      if (!blinking) {
+        ctx.fillStyle = 'rgba(10,20,30,0.75)';
+        ctx.fillRect(cx - 1, -21 - h / 2 + 1, 2, h - 2);
+      }
+    }
+
+    // a small antenna with a glowing tip
+    ctx.strokeStyle = '#3d454f';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -32); ctx.lineTo(0, -40);
+    ctx.stroke();
+    ctx.fillStyle = GLOW;
+    ctx.beginPath(); ctx.arc(0, -41.4, 2.3, 0, TAU); ctx.fill();
+
+    // a switch on the lower body (a little toggle)
+    ctx.fillStyle = '#39414b';
+    roundRectPath(-7, -12.5, 6.4, 4, 1.6); ctx.fill();
+    ctx.fillStyle = GLOW;
+    roundRectPath(-6.4, -12, 2.8, 3, 1.2); ctx.fill();
+
+    // a lever on the other side
+    ctx.strokeStyle = '#39414b';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(4.4, -10.4);
+    ctx.lineTo(7.4, -15.2);
+    ctx.stroke();
+    ctx.fillStyle = '#ff6b5a';                 // red lever knob
+    ctx.beginPath(); ctx.arc(7.9, -16, 1.9, 0, TAU); ctx.fill();
+
+    // a couple of rivets
+    ctx.fillStyle = 'rgba(20,26,34,0.5)';
+    ctx.beginPath(); ctx.arc(-7, -20, 1.1, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(7, -4, 1.1, 0, TAU); ctx.fill();
+
+    ctx.restore();
+  }
+
   // Rookie's face: a smug, smiling expression - two happy closed eyes and a
   // lopsided smirk. Drawn with the same primitives as the other faces.
   function drawSmugFace(ink, blinking) {
@@ -3427,7 +3518,10 @@
     ctx.stroke();
 
     const blink = (game.roomT % 3.8) < 0.11;
-    if (ch.smug) {
+    if (ch.robot) {
+      // Robot: square glowing eyes and body hardware
+      drawRobotFeatures(blink);
+    } else if (ch.smug) {
       // Rookie wears a smug, smiling face instead of the default eyes
       drawSmugFace(ch.ink || pal.playerOutline, blink);
     } else {
@@ -3446,36 +3540,28 @@
   }
 
   /* ------------------------------------------------------------------ */
-  /*  trail dash mode                                                   */
+  /*  orbit mode                                                        */
   /* ------------------------------------------------------------------ */
-  // Ten rooms. Jumping lays down a glowing blue trail that becomes SOLID:
-  // you can land on it, walk up it and stand on it. It never breaks or falls.
-  //
-  // The trail only starts to vanish once you have not touched it for
-  // TOUCH_GRACE seconds. The dissolve sweeps from the START of the trail to its
-  // END, and as each part goes it turns into glowing dust that drifts down to
-  // the floor slowly, like snowflakes, then fades out.
-  const TRAIL_ROOMS = 10;
-  const TOUCH_GRACE = 5;          // seconds of no contact before it starts to go
-  const TRAIL_STEP = 9;           // px between sampled trail points
-  const TRAIL_H = 9;              // thickness of the solid ribbon
-  const TRAIL_LIFE = 1.5;         // how long the dissolve sweep takes
+  // Ten rooms of planets. A planet is a CIRCLE you can stand on: land on one and
+  // gravity pulls you to its centre, so you walk around the outside of it. Jump
+  // and you launch along the surface normal; fly close to another planet and
+  // its pull bends your path, so you swing around it before you land.
+  const ORBIT_ROOMS = 10;
 
-  // Per-room difficulty.
-  function trailTuning(i) {
-    const t = i / (TRAIL_ROOMS - 1);
+  function orbitTuning(i) {
+    const t = i / (ORBIT_ROOMS - 1);
     return {
-      gap: 210 + t * 210,          // widest gap you must bridge (px)
-      // gravity is normal; nothing else changes - the challenge is that you must
-      // build your own platforms out of trail
-      spikes: i >= 1,              // spike pits appear from room 2
-      moving: i >= 5               // drifting platforms from room 6
+      // how hard a planet tugs on a passing player (the swing)
+      pull: 210 + t * 300,
+      planets: 3 + Math.min(3, Math.floor(t * 3.4)),
+      spikes: i >= 3,
+      small: i >= 5
     };
   }
 
-  function startTrailRun(index) {
+  function startOrbitRun(index) {
     Sound.init();
-    game.mode = 'trail';
+    game.mode = 'orbit';
     game.runTime = 0;
     game.deaths = 0;
     game.newBest = false;
@@ -3483,343 +3569,314 @@
     game.reveal = 1;
     game.shake = 0;
     game.transition = null;
-    loadTrailRoom(index);
+    loadOrbitRoom(index);
   }
 
-  // Build a level out of hand-placed geometry plus generated gaps. Each room is
-  // a climb: floor, a few pillars, then gaps too wide to clear without trail.
-  function loadTrailRoom(i) {
+  function loadOrbitRoom(i) {
     game.roomIndex = i;
-    const T = trailTuning(i);
+    const T = orbitTuning(i);
     game.def = {
-      name: 'Trail ' + (i + 1), mode: 'charcoal',
-      spawn: { x: 70, foot: 460 },
-      hint: 'JUMP TO PAINT YOUR PATH'
+      name: 'Orbit ' + (i + 1), mode: 'charcoal',
+      spawn: { x: 90, foot: 300 },
+      hint: 'RUN AROUND THE PLANETS'
     };
-    const pal = makePalette(206, 'charcoal');       // blue-leaning, for the trail
+    const pal = makePalette(268, 'charcoal');       // deep violet space
     game.pal = pal;
-    game.backdrop = makeBackdrop(pal, 4100 + i * 61, null, true);
-    game.floaters = makeFloaters(4100 + i * 61);
+    game.backdrop = makeBackdrop(pal, 7000 + i * 53, null, true);
+    game.floaters = makeFloaters(7000 + i * 53);
 
-    const solids = [{ x: 0, y: 460, w: 200, h: 160, kind: 'solid' }];
-    const spikes = [];
-
-    // Stepping stones that get further apart as the rooms go on, so later rooms
-    // need longer trail bridges. The LAST stone is anchored at a fixed spot so
-    // the door always stays on screen; the earlier ones spread toward it.
-    const lastX = 830;
-    const layout = [
-      // [x, top, width]
-      [240, 430, 90],
-      [400, 380, 80],
-      [620, 340, 90],
-      [lastX, 300, 90]
-    ];
-    layout.forEach(([x, top, w], k) => {
-      // spread the earlier stones further right as difficulty rises, but never
-      // let anything leave the 960-wide screen
-      const grow = k * i * 9;
-      const px = Math.min(x + grow, lastX - (layout.length - 1 - k) * 60);
-      solids.push({ x: px, y: top, w, h: 460 - top + 40, kind: 'solid' });
-    });
-
-    if (T.spikes) {
-      // a spike strip on the floor between the first two stones
-      spikes.push({ x: 210 + i * 4, w: 40 + i * 6, base: 460 });
-    }
-
-    const movers = [];
-    if (T.moving) {
-      movers.push({
-        x: 520 + i * 8, y: 400 - i * 4, w: 90, h: 16,
-        ax: 60 + i * 9, period: 3.4
+    // Planets as circles. The first is under the player; the rest lead to the
+    // door, further apart and smaller as the rooms go on.
+    // Planets are spread evenly across the usable width, not by accumulating
+    // gaps - accumulating pushed the later ones off the right edge and made
+    // them overlap. The radii shrink a little as the rooms go on, so the
+    // surface-to-surface gaps grow even though the spacing is fixed.
+    const baseR = T.small ? 40 : 52;
+    const count = T.planets;
+    const X0 = 140, X1 = 780;   // keep every planet within pull range
+    const planets = [];
+    for (let k = 0; k < count; k++) {
+      const f = count > 1 ? k / (count - 1) : 0;
+      // later planets are a bit smaller and higher, so the route climbs
+      const r = baseR + (k === 0 ? 8 : 0) - f * 8;
+      planets.push({
+        x: X0 + (X1 - X0) * f,
+        y: 330 - f * 70 + Math.sin(k * 1.9 + i) * 46,
+        r
       });
     }
-
-    // the door sits on the final stone
-    const last = solids[solids.length - 1];
-    const exit = { x: Math.min(last.x + last.w - 44, W - 60), base: last.y };
+    // the door sits on the last planet's top
+    const last = planets[planets.length - 1];
+    const exit = { x: last.x - 24, base: last.y - last.r };
 
     game.level = {
-      solids: solids.map(s => ({ ...s })),
-      movers: movers.map(m => ({
-        x: m.x, y: m.y, x0: m.x, y0: m.y,
-        w: m.w, h: m.h,
-        ax: m.ax || 0, ay: m.ay || 0,
-        period: m.period || 3.5,
-        phase: m.phase || 0,
-        t: 0, dx: 0, dy: 0
-      })),
-      spikes: spikes.map((s, k) => buildSpike(s, k, spikes)),
-      keys: [],
-      exit: makeExit(exit, pal)
+      solids: [],                       // planets are the platforms here
+      movers: [], keys: [],
+      spikes: [],
+      exit: {
+        x: exit.x, y: exit.base - 68, w: 48, h: 68, base: exit.base,
+        trigger: { x: exit.x, y: exit.base - 68, w: 70, h: 68 }
+      }
     };
-    resetPlayer();
-    game.trail = [];
-    game.dust = [];
-    game.trailHeld = false;
+    game.planets = planets;
+    game.spikes = [];
+    if (T.spikes) {
+      // Floating spike hazards BETWEEN planets, but offset off the direct line
+      // so the straight planet-to-planet arc stays flyable. They punish a
+      // sloppy line without walling the route off.
+      for (let k = 1; k < planets.length; k++) {
+        const a = planets[k - 1], b = planets[k];
+        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+        // push the hazard perpendicular to the a->b line
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const px = -dy / len, py = dx / len;
+        const off = 78 + k * 6;
+        game.spikes.push({ x: mx + px * off, y: my + py * off, r: 11, spin: 0 });
+      }
+    }
+    // the player starts standing on the first planet
+    const p0 = planets[0];
+    game.player = {
+      x: p0.x, y: p0.y - p0.r - 32, w: 24, h: 32,
+      vx: 0, vy: 0,
+      onGround: false, coyote: 0, buffer: 0,
+      facing: 1, ride: null, squash: 0, dustT: 0,
+      // orbit state
+      planet: null, ang: 0, angVel: 0, r: 0
+    };
+    game.orbitT = 0;
+    input.queue = false;
   }
 
-  // small helpers so trail rooms build the same shaped objects as classic ones
-  function buildSpike(s, i, all) {
-    const heights = s.pattern ? s.pattern.slice() : (() => {
-      const count = Math.max(1, Math.round(s.w / 26));
-      return new Array(count).fill(1);
-    })();
-    const count = heights.length;
-    const sw = s.w / count;
-    const tallest = Math.max(...heights);
-    const hitH = 21 * tallest;
-    const flip = !!s.flip;
-    return {
-      ...s, index: i, count, sw, heights, active: true, gate: null,
-      revealNear: 0, revealTo: 90, revealed: true, revealT: 0, flip,
-      hit: flip
-        ? { x: s.x + 3, y: s.base, w: s.w - 6, h: hitH }
-        : { x: s.x + 3, y: s.base - hitH, w: s.w - 6, h: hitH }
-    };
+  // Which planet (if any) is the player standing on? A planet holds you if you
+  // are on its surface and gravity is pulling you into it.
+  function planetUnder(p) {
+    if (!game.planets) return null;
+    for (const pl of game.planets) {
+      const dx = p.x + p.w / 2 - pl.x, dy = p.y + p.h / 2 - pl.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= pl.r + 30) return pl;
+    }
+    return null;
   }
 
-  function makeExit(e, pal) {
-    const doorW = 48, doorH = 68;
-    return {
-      x: e.x, y: e.base - doorH, w: doorW, h: doorH, base: e.base,
-      trigger: { x: e.x, y: e.base - doorH, w: W - e.x, h: doorH }
-    };
+  // Stick the player to a planet: convert their position to an angle on the
+  // circle and let them run around it.
+  function attachToPlanet(p, pl) {
+    p.planet = pl;
+    p.r = pl.r;
+    const dx = (p.x + p.w / 2) - pl.x;
+    const dy = (p.y + p.h) - pl.y;              // feet on the surface
+    p.ang = Math.atan2(dy, dx);
+    p.angVel = 0;
+    p.onGround = true;
+    p.vy = 0;
   }
 
-  /* ---- the trail ---------------------------------------------------- */
-  // Jumping lays trail. Every point is solid; the whole thing is treated as a
-  // stack of thin platforms, so you can land on it and walk along it.
-
-  function layTrail(dt) {
+  function updateOrbit(dt) {
     const p = game.player;
-    if (game.state !== 'play') return;
-    if (!game.trail) game.trail = [];
+    if (!p) return;
+    const T = orbitTuning(game.roomIndex);
+    game.orbitT += dt;
 
-    // Lay while rising or falling through open air (that is what "when I jump"
-    // means). The take-off frame is skipped: painting a point at ground level
-    // would leave a one-point ledge hanging in the void that you could stand on.
-    if (!p.onGround && p.vy < -40) {
-      const last = game.trail[game.trail.length - 1];
-      const cx = p.x + p.w / 2;
-      const cy = p.y + p.h;                 // the trail runs along the feet
-      // never lay a point that sits inside solid ground
-      let insideSolid = false;
-      for (const so of game.level.solids) {
-        if (cx > so.x && cx < so.x + so.w && cy > so.y && cy < so.y + so.h) {
-          insideSolid = true; break;
+    // spin the floating hazards
+    for (const s of game.spikes) s.spin += dt * 1.6;
+
+    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
+    if (dir !== 0) p.facing = dir;
+
+    // ---- standing on a planet: run around the circle ----
+    if (p.planet) {
+      const pl = p.planet;
+      // walking speed around the surface, as angular velocity
+      const target = dir * (RUN / Math.max(20, p.r));
+      const acc = dir !== 0 ? 22 : 16;
+      if (p.angVel < target) p.angVel = Math.min(target, p.angVel + acc * dt);
+      else if (p.angVel > target) p.angVel = Math.max(target, p.angVel - acc * dt);
+
+      // jump leaves the surface along the outward normal. The buffer comes
+      // straight from input, since orbit does not run the platformer physics.
+      if (input.queue) { p.buffer = BUFFER; input.queue = false; }
+      else p.buffer = Math.max(0, (p.buffer || 0) - dt);
+
+      // jump leaves the surface along the outward normal
+      if (p.buffer > 0 && p.coyote > 0) {
+        const nx = Math.cos(p.ang), ny = Math.sin(p.ang);
+        p.x = pl.x + nx * (p.r + p.h) - p.w / 2;
+        p.y = pl.y + ny * (p.r + p.h) - p.h;
+        p.vx = nx * JUMP_V * 0.52;
+        p.vy = ny * JUMP_V * 0.52;
+        p.planet = null;
+        p.onGround = false;
+        p.coyote = 0;
+        p.buffer = 0;
+        jumpFX();
+        return;
+      }
+
+      p.ang += p.angVel * dt;
+      // recompute position so feet sit on the surface
+      const nx = Math.cos(p.ang), ny = Math.sin(p.ang);
+      p.x = pl.x + nx * (p.r + p.h) - p.w / 2;
+      p.y = pl.y + ny * (p.r + p.h) - p.h;
+      p.onGround = true;
+      p.coyote = COYOTE;
+
+      // hazard check while orbiting
+      if (orbitHazardHit(p)) return;
+      if (orbitAtDoor(p)) return;
+      return;
+    }
+
+    // ---- free flight: gravity from the nearest planet(s) ----
+    let gx = 0, gy = 0;
+    let nearest = null, nearestD = Infinity;
+    for (const pl of game.planets) {
+      const dx = pl.x - (p.x + p.w / 2);
+      const dy = pl.y - (p.y + p.h / 2);
+      const d = Math.max(1, Math.hypot(dx, dy));
+      if (d < nearestD) { nearestD = d; nearest = pl; }
+      // pull falls off with distance
+      // taper the pull as the player gets close, so they do not accelerate
+      // into an overshoot right at the surface
+      const close = clamp((d - pl.r) / 150, 0.35, 1);
+      const strength = T.pull * (pl.r / 58) * close / (1 + (d / 340) * (d / 340));
+      gx += (dx / d) * strength;
+      gy += (dy / d) * strength;
+    }
+    // gravity only really grabs you when reasonably close
+    const near = nearest && nearestD < nearest.r + 270;
+    if (near) {
+      p.vx += gx * dt;
+      p.vy += gy * dt;
+      // The swing: a gentle sideways bend so you curve around a planet you fly
+      // close to. It is a modest fixed acceleration (not a multiple of your
+      // speed, which previously flung the player past everything).
+      const dx = nearest.x - (p.x + p.w / 2), dy = nearest.y - (p.y + p.h / 2);
+      const d = Math.max(1, Math.hypot(dx, dy));
+      const nx = dx / d, ny = dy / d;
+      const closeness = clamp((nearest.r + 130 - d) / 130, 0, 1);
+      const swing = 230 * closeness;
+      p.vx += -ny * swing * dt * (p.facing || 1);
+      p.vy += nx * swing * dt * (p.facing || 1);
+    } else {
+      p.vy += GRAV * 0.55 * dt;                 // gentle drift in deep space
+    }
+    p.vy = Math.min(MAX_FALL, p.vy);
+
+    // horizontal control in flight (reduced)
+    if (dir !== 0) {
+      p.vx += dir * 380 * dt;
+      p.vx = clamp(p.vx, -RUN * 1.5, RUN * 1.5);
+    }
+
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    if (p.x < 0) { p.x = 0; p.vx = Math.abs(p.vx) * 0.35; }
+    if (p.x + p.w > W) { p.x = W - p.w; p.vx = -Math.abs(p.vx) * 0.35; }
+
+    // ---- landing: touch a planet surface while moving into it ----
+    // The catch radius grows with approach speed. The pull accelerates you as
+    // you close in, so a fast arrival can cross the whole planet in a frame or
+    // two - a fixed radius would miss it entirely.
+    const speedNow = Math.hypot(p.vx, p.vy);
+    const catchPad = p.h * 1.15 + Math.min(46, speedNow * 0.075);
+    for (const pl of game.planets) {
+      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+      const dx = cx - pl.x, dy = cy - pl.y;
+      const d = Math.hypot(dx, dy);
+      if (d <= pl.r + catchPad && d >= pl.r - 8) {
+        // moving toward the planet centre?
+        const nx = dx / Math.max(1, d), ny = dy / Math.max(1, d);
+        const radial = p.vx * nx + p.vy * ny;
+        if (radial <= 0) {
+          attachToPlanet(p, pl);
+          landFX(Math.abs(radial));
+          return;
         }
       }
-      if (!insideSolid && (!last || Math.hypot(cx - last.x, cy - last.y) >= TRAIL_STEP)) {
-        game.trail.push({ x: cx, y: cy, born: game.trailT });
-      }
     }
+
+    // fell off the world
+    if (p.y > H + 140) { die(); return; }
+
+    if (orbitHazardHit(p)) return;
+    if (orbitAtDoor(p)) return;
   }
 
-  function updateTrail(dt) {
-    game.trailT = (game.trailT || 0) + dt;
-    layTrail(dt);
-
-    const p = game.player;
-    const trail = game.trail || [];
-
-    // Are we actually touching the trail? The player must be horizontally over a
-    // segment AND either standing on it or overlapping its band. Merely being
-    // near the ground beneath a segment must not count, or standing beside a
-    // trail on the floor would keep it alive forever.
-    let touching = false;
-    const feet = p.y + p.h;
-    for (const s of game.trail) {
-      if (s.gone) continue;
-      const seg = trailSolid(s);
-      if (!seg) continue;
-      const overX = p.x + p.w > seg.x && p.x < seg.x + seg.w;
-      if (!overX) continue;
-      const top = seg.y, bot = seg.y + seg.h;
-      // standing on top (within a small tolerance) or overlapping the band
-      if (feet >= top - 3 && p.y <= bot) { touching = true; break; }
+  function orbitHazardHit(p) {
+    for (const s of game.spikes) {
+      const dx = (p.x + p.w / 2) - s.x, dy = (p.y + p.h / 2) - s.y;
+      if (Math.hypot(dx, dy) < s.r + 13) { die('spike'); return true; }
     }
-
-    if (touching) {
-      // touching resets the whole trail's timer - it stays forever while used
-      game.touchT = 0;
-    } else {
-      game.touchT = (game.touchT || 0) + dt;
-    }
-
-    // Once untouched for TOUCH_GRACE, the dissolve sweeps start -> end.
-    if (game.touchT > TOUCH_GRACE) {
-      game.dissolveT = (game.dissolveT || 0) + dt;
-    } else {
-      game.dissolveT = 0;
-    }
-
-    // The dissolve front travels from the trail's first point to its last.
-    const n = trail.length;
-    const front = n ? (game.dissolveT / TRAIL_LIFE) * n : 0;
-    for (let k = 0; k < n; k++) {
-      const s = trail[k];
-      if (s.gone) continue;
-      if (k < front) {
-        s.gone = true;
-        // each vanishing point becomes glowing dust that drifts to the floor
-        spawnTrailDust(s.x, s.y);
-      }
-    }
-    // once everything has dissolved, clear the trail
-    if (n && trail.every(s => s.gone)) {
-      game.trail = [];
-      game.dissolveT = 0;
-      game.touchT = 0;
-    }
+    return false;
   }
 
-  // A trail point as a thin solid platform the player can stand on.
-  function trailSolid(s) {
-    if (!s || s.gone) return null;
-    return { x: s.x - TRAIL_STEP / 2, y: s.y, w: TRAIL_STEP, h: TRAIL_H };
+  function orbitAtDoor(p) {
+    const e = game.level.exit;
+    if (p.x + p.w > e.x && p.x < e.x + e.w &&
+        p.y + p.h > e.y && p.y < e.y + e.h) { completeRoom(); return true; }
+    return false;
   }
 
-  // Glowing dust: drifts down slowly like a snowflake, then fades.
-  function spawnTrailDust(x, y) {
-    const COLORS = ['#bfe6ff', '#8fd0ff', '#6cb8ff', '#dff2ff', '#a9dcff'];
-    for (let i = 0; i < 3; i++) {
-      game.dust.push({
-        x: x + (Math.random() - 0.5) * 8,
-        y: y + (Math.random() - 0.5) * 6,
-        vx: (Math.random() - 0.5) * 14,          // very slight sideways drift
-        vy: 12 + Math.random() * 16,             // slow, snowflake-like fall
-        life: 2.6 + Math.random() * 1.6,
-        max: 4.2,
-        size: 1.6 + Math.random() * 2.2,
-        color: COLORS[(Math.random() * COLORS.length) | 0],
-        sway: Math.random() * TAU,
-        swayRate: 0.8 + Math.random() * 1.2
-      });
-    }
-    if (game.dust.length > 420) game.dust.splice(0, game.dust.length - 420);
-  }
+  /* ---- orbit drawing ------------------------------------------------ */
 
-  function updateTrailDust(dt) {
-    if (!game.dust || !game.dust.length) return;
-    for (const d of game.dust) {
-      d.life -= dt;
-      d.sway += d.swayRate * dt;
-      d.x += (d.vx + Math.sin(d.sway) * 10) * dt;   // gentle swaying fall
-      d.y += d.vy * dt;
-      if (d.y > 452) d.y = 452;                     // settles on the floor
-    }
-    game.dust = game.dust.filter(d => d.life > 0);
-  }
-
-  function drawTrail() {
-    const trail = game.trail || [];
-    if (!trail.length) return;
-
-    // How far the dissolve has swept, as an index.
-    const n = trail.length;
-    const front = n ? (game.dissolveT || 0) / TRAIL_LIFE * n : 0;
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // glow pass
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = 'rgba(90,170,255,0.30)';
-    ctx.lineWidth = TRAIL_H + 12;
-    ctx.beginPath();
-    let started = false;
-    for (let k = 0; k < n; k++) {
-      const s = trail[k];
-      if (s.gone) { started = false; continue; }
-      if (!started) { ctx.moveTo(s.x, s.y); started = true; }
-      else ctx.lineTo(s.x, s.y);
-    }
-    ctx.stroke();
-    ctx.globalCompositeOperation = 'source-over';
-
-    // solid ribbon
-    ctx.strokeStyle = '#5aa8ff';
-    ctx.lineWidth = TRAIL_H;
-    ctx.beginPath();
-    started = false;
-    for (let k = 0; k < n; k++) {
-      const s = trail[k];
-      if (s.gone) { started = false; continue; }
-      if (!started) { ctx.moveTo(s.x, s.y); started = true; }
-      else ctx.lineTo(s.x, s.y);
-    }
-    ctx.stroke();
-
-    // bright core
-    ctx.strokeStyle = 'rgba(215,240,255,0.9)';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    started = false;
-    for (let k = 0; k < n; k++) {
-      const s = trail[k];
-      if (s.gone) { started = false; continue; }
-      if (!started) { ctx.moveTo(s.x, s.y); started = true; }
-      else ctx.lineTo(s.x, s.y);
-    }
-    ctx.stroke();
-
-    // the dissolve front glows as it eats along the trail
-    if (front > 0) {
-      const fk = Math.min(n - 1, Math.floor(front));
-      const fs = trail[fk];
-      if (fs && !fs.gone) {
-        const gl = ctx.createRadialGradient(fs.x, fs.y, 1, fs.x, fs.y, 34);
-        gl.addColorStop(0, 'rgba(220,245,255,0.95)');
-        gl.addColorStop(1, 'rgba(140,200,255,0)');
-        ctx.fillStyle = gl;
-        ctx.fillRect(fs.x - 34, fs.y - 34, 68, 68);
-      }
-    }
-    ctx.restore();
-  }
-
-  function drawTrailDust() {
-    if (!game.dust || !game.dust.length) return;
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    for (const d of game.dust) {
-      const a = clamp(d.life / d.max, 0, 1);
-      ctx.globalAlpha = a * 0.85;
-      const gl = ctx.createRadialGradient(d.x, d.y, 0.5, d.x, d.y, d.size * 2.6);
-      gl.addColorStop(0, d.color);
-      gl.addColorStop(1, 'rgba(120,190,255,0)');
-      ctx.fillStyle = gl;
-      ctx.beginPath();
-      ctx.arc(d.x, d.y, d.size * 2.6, 0, TAU);
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-
-  /* ---- trail room world + HUD --------------------------------------- */
-
-  function drawTrailWorld() {
+  function drawOrbitWorld() {
     const pal = game.pal;
     ctx.drawImage(game.backdrop, 0, 0, W, H);
     drawAmbient(game.floaters, pal, game.roomT);
 
-    const lvl = game.level;
-    for (const s of lvl.solids) drawSolid(s, pal, false);
-    for (const m of lvl.movers) drawSolid(m, pal, true);
-    for (const sp of lvl.spikes) if (sp.active) drawSpikes(sp, pal);
+    // planets
+    for (const pl of game.planets) {
+      // atmosphere glow
+      const gl = ctx.createRadialGradient(pl.x, pl.y, pl.r * 0.9, pl.x, pl.y, pl.r + 34);
+      gl.addColorStop(0, hsl(pal.hue, 70, 60, 0.30));
+      gl.addColorStop(1, hsl(pal.hue, 70, 60, 0));
+      ctx.fillStyle = gl;
+      ctx.fillRect(pl.x - pl.r - 34, pl.y - pl.r - 34, (pl.r + 34) * 2, (pl.r + 34) * 2);
 
-    drawTrail();
-    drawDoorGlow(lvl.exit, pal);
-    drawDoor(lvl.exit, pal);
-    drawTrailDust();
+      // body
+      const bg = ctx.createRadialGradient(
+        pl.x - pl.r * 0.35, pl.y - pl.r * 0.35, pl.r * 0.15,
+        pl.x, pl.y, pl.r);
+      bg.addColorStop(0, pal.solidTop);
+      bg.addColorStop(1, pal.solid);
+      ctx.fillStyle = bg;
+      ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, TAU); ctx.fill();
+      ctx.strokeStyle = pal.solidEdge;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+
+    // the door on the last planet
+    drawDoorGlow(game.level.exit, pal);
+    drawDoor(game.level.exit, pal);
+
+    // floating spike hazards
+    for (const s of game.spikes) {
+      ctx.save();
+      ctx.translate(s.x, s.y);
+      ctx.rotate(s.spin);
+      ctx.fillStyle = pal.hazard;
+      for (let k = 0; k < 6; k++) {
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(k * TAU / 6) * s.r * 1.7, Math.sin(k * TAU / 6) * s.r * 1.7);
+        ctx.lineTo(Math.cos((k + 1) * TAU / 6) * s.r * 1.7, Math.sin((k + 1) * TAU / 6) * s.r * 1.7);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.fillStyle = pal.hazardEdge;
+      ctx.beginPath(); ctx.arc(0, 0, s.r * 0.35, 0, TAU); ctx.fill();
+      ctx.restore();
+    }
+
     drawParticles();
     drawPlayer(pal);
   }
 
-  function drawTrailHUD() {
+  function drawOrbitHUD() {
     const pal = game.pal;
     ctx.save();
     ctx.textAlign = 'left';
@@ -3831,28 +3888,21 @@
     ctx.globalAlpha = 0.62;
     ctx.font = `500 12px ${MONO}`;
     const nw = ctx.measureText('00').width;
-    ctx.fillText('/ ' + pad2(TRAIL_ROOMS), 32 + nw + 7, 35);
+    ctx.fillText('/ ' + pad2(ORBIT_ROOMS), 32 + nw + 7, 35);
     ctx.globalAlpha = 0.78;
     ctx.font = `600 10px ${SANS}`;
     textSpaced(game.def.name.toUpperCase(), 32, 55, 2.2, 'left');
 
-    // trail timer: how long until the trail starts to dissolve
-    const left = Math.max(0, TOUCH_GRACE - (game.touchT || 0));
-    const w = 190, x = W / 2 - w / 2, y = 30;
-    ctx.globalAlpha = 0.22;
-    ctx.fillStyle = '#0b0f0d';
-    roundRectPath(x, y, w, 9, 4.5); ctx.fill();
-    ctx.globalAlpha = 1;
-    const frac = 1 - left / TOUCH_GRACE;
-    ctx.fillStyle = frac > 0.75 ? '#e0623c' : '#0b0f0d';
-    roundRectPath(x, y, w * frac, 9, 4.5); ctx.fill();
-
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#0b0f0d';
-    ctx.font = `800 13px ${SANS}`;
-    textSpaced(left > 0 ? 'TRAIL HOLDS ' + left.toFixed(1) : 'TRAIL FADING', W / 2, 58, 2.2, 'center');
+    ctx.globalAlpha = 0.7;
+    ctx.font = `700 10px ${SANS}`;
+    textSpaced(game.player.planet ? 'ORBITING · JUMP TO LAUNCH' : 'FLYING · GRAVITY PULLS YOU IN',
+      W / 2, 34, 1.8, 'center');
 
     ctx.textAlign = 'right';
+    ctx.globalAlpha = 0.9;
+    ctx.font = `600 17px ${MONO}`;
+    textSpaced(fmtTime(game.runTime), W - 32, 34, 1, 'right');
     ctx.globalAlpha = 0.7;
     ctx.font = `600 10px ${SANS}`;
     textSpaced('DEATHS ' + game.deaths, W - 32, 55, 1.8, 'right');
@@ -3864,8 +3914,8 @@
   const GAME_TYPES = [
     { id: 'classic', name: 'CLASSIC', tag: '45 ROOMS',
       blurb: 'One colour per room. Jump, ride and climb\nthrough all 45 rooms.' },
-    { id: 'trail', name: 'TRAIL DASH', tag: '10 ROOMS',
-      blurb: 'Jump to paint a glowing trail you can\nstand on. Build your own path to the door.' }
+    { id: 'orbit', name: 'ORBIT', tag: '10 ROOMS',
+      blurb: 'Run around planets and leap between them.\nGravity bends your path as you fly past.' }
   ];
 
   function drawGameSelect() {
@@ -4102,6 +4152,169 @@
     ctx.restore();
   }
 
+  // ------------------------------------------------------------------
+  //  shop
+  // ------------------------------------------------------------------
+  // A grid of buyable characters with prices. Buying deducts coins and marks
+  // the character owned, which makes it selectable like any other.
+  function shopItems() {
+    return CHARACTERS.filter(c => c.price);
+  }
+
+  function canAfford(c) {
+    return progress.coins >= c.price;
+  }
+
+  function buyCharacter(c) {
+    if (!c.price) return false;
+    if (progress.owned[c.id]) return false;
+    if (!canAfford(c)) { Sound.ui(); return false; }
+    progress.coins -= c.price;
+    progress.owned[c.id] = true;
+    progress.seen[c.id] = true;          // no unlock banner; the purchase is the notice
+    saveProgress();
+    Sound.buy();
+    burst(W / 2, 300, 26, [game.pal ? game.pal.doorOuter : '#ffd166', '#ffe9a8', '#ffb347'],
+      { speed: 240, up: 150, gravity: 620, life: 1.0, size: 3 });
+    game.shopMsg = { text: c.name.toUpperCase() + ' BOUGHT!', t: 0 };
+    return true;
+  }
+
+  function drawShop() {
+    ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
+    ctx.save();
+    ctx.textAlign = 'center';
+
+    const INK = '#000000';
+    ctx.fillStyle = INK;
+    ctx.shadowColor = 'rgba(255,255,255,0.6)';
+    ctx.shadowBlur = 7;
+    ctx.shadowOffsetY = 0;
+    ctx.font = `800 34px ${SANS}`;
+    textSpaced('SHOP', W / 2, 56, 5, 'center');
+
+    // coin balance, top right
+    ctx.textAlign = 'right';
+    ctx.font = `800 20px ${MONO}`;
+    textSpaced(String(progress.coins), W - 46, 52, 1.6, 'right');
+    ctx.font = `700 10px ${SANS}`;
+    ctx.globalAlpha = 0.7;
+    textSpaced('COINS', W - 46, 68, 2, 'right');
+    ctx.globalAlpha = 1;
+    // a little coin icon
+    ctx.beginPath();
+    ctx.arc(W - 34, 45, 9, 0, TAU);
+    ctx.fillStyle = '#f7c948';
+    ctx.fill();
+    ctx.strokeStyle = '#a8791a';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.fillStyle = '#a8791a';
+    ctx.font = `800 11px ${MONO}`;
+    ctx.textAlign = 'center';
+    ctx.fillText('C', W - 34, 49);
+
+    // cards
+    const items = shopItems();
+    const COLS = 5;
+    const CARD_W = 158, CARD_H = 168;
+    const gx = W / 2 - (COLS * CARD_W) / 2;
+    const gy = 96;
+
+    items.forEach((c, i) => {
+      const col = i % COLS, row = (i / COLS) | 0;
+      const cx = gx + col * CARD_W + CARD_W / 2;
+      const cy = gy + row * CARD_H;
+      const owned = !!progress.owned[c.id];
+      const afford = canAfford(c);
+
+      // panel
+      roundRectPath(cx - CARD_W / 2 + 8, cy, CARD_W - 16, CARD_H - 14, 14);
+      ctx.fillStyle = 'rgba(12,10,24,0.72)';
+      ctx.fill();
+      ctx.strokeStyle = owned
+        ? 'rgba(120,230,170,0.9)'
+        : (afford ? 'rgba(255,255,255,0.75)' : 'rgba(255,255,255,0.30)');
+      ctx.lineWidth = owned || afford ? 2.4 : 1.6;
+      ctx.stroke();
+
+      // portrait
+      ctx.save();
+      ctx.translate(cx, cy + 52);
+      ctx.globalAlpha = owned || afford ? 1 : 0.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 4, 16, 4.5, 0, 0, TAU);
+      ctx.fillStyle = 'rgba(0,0,0,0.30)';
+      ctx.fill();
+      roundRectPath(-12, -32, 24, 32, 9);
+      ctx.fillStyle = c.body || '#f2eefb';
+      ctx.fill();
+      ctx.strokeStyle = c.ink || '#2a2438';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      if (c.robot) drawRobotFeatures(false);
+      else if (c.smug) drawSmugFace(c.ink || '#2a2438', false);
+      else if (c.cat) drawCatFeatures(c.ink || '#2a2438', false);
+      else {
+        ctx.fillStyle = c.ink || '#2a2438';
+        roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
+        roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
+      }
+      ctx.restore();
+
+      // name
+      ctx.globalAlpha = owned ? 0.95 : 1;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 13px ${SANS}`;
+      textSpaced(c.name.toUpperCase(), cx, cy + 88, 1.4, 'center');
+
+      // desc
+      ctx.globalAlpha = 0.6;
+      ctx.font = `600 8px ${SANS}`;
+      const words = (c.desc || '').split(' ');
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const t2 = line ? line + ' ' + w : w;
+        if (ctx.measureText(t2).width > CARD_W - 40 && line) { lines.push(line); line = w; }
+        else line = t2;
+      }
+      if (line) lines.push(line);
+      lines.slice(0, 2).forEach((ln, li) => textSpaced(ln.toUpperCase(), cx, cy + 102 + li * 10, 0.5, 'center'));
+
+      // price / owned
+      ctx.globalAlpha = 1;
+      if (owned) {
+        ctx.fillStyle = '#7ee6aa';
+        ctx.font = `800 12px ${SANS}`;
+        textSpaced('OWNED', cx, cy + 138, 2, 'center');
+      } else {
+        ctx.fillStyle = afford ? '#f7c948' : 'rgba(255,255,255,0.45)';
+        ctx.font = `800 15px ${MONO}`;
+        textSpaced(c.price + ' C', cx, cy + 138, 1.2, 'center');
+      }
+    });
+
+    // purchase message
+    if (game.shopMsg && game.shopMsg.t < 2.2) {
+      const a = 1 - Math.max(0, (game.shopMsg.t - 1.4) / 0.8);
+      ctx.globalAlpha = a;
+      ctx.fillStyle = '#7ee6aa';
+      ctx.font = `800 15px ${SANS}`;
+      textSpaced(game.shopMsg.text, W / 2, H - 104, 2.4, 'center');
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.globalAlpha = 0.72;
+    ctx.fillStyle = INK;
+    ctx.font = `700 10px ${SANS}`;
+    textSpaced('CLEAR ROOMS AND GAME TYPES TO EARN COINS', W / 2, H - 74, 1.7, 'center');
+
+    ctx.shadowBlur = 0;
+    ctx.shadowColor = 'transparent';
+    ctx.restore();
+  }
+
   // The characters screen: a grid of every character, drawn with the same body
   // shape as the player. Locked ones are dimmed with their unlock requirement.
   function drawCharacters() {
@@ -4161,7 +4374,9 @@
       ctx.strokeStyle = c.ink || '#2a2438';
       ctx.lineWidth = 2;
       ctx.stroke();
-      if (c.smug) {
+      if (c.robot) {
+        drawRobotFeatures(false);
+      } else if (c.smug) {
         drawSmugFace(c.ink || '#2a2438', false);
       } else {
         ctx.fillStyle = c.ink || '#2a2438';
@@ -4487,6 +4702,10 @@
     if (game.state === 'paused') return;
 
     updateNotify(dt);
+    if (game.coinPops) {
+      for (const cp of game.coinPops) cp.t += dt;
+      game.coinPops = game.coinPops.filter(cp => cp.t < 2.2);
+    }
     if (game.reveal > 0) game.reveal = Math.max(0, game.reveal - dt * 2.3);
     if (game.shake > 0) game.shake = Math.max(0, game.shake - dt * 30);
     updateParticles(dt);
@@ -4499,6 +4718,10 @@
       case 'characters':
         game.charT += dt;
         break;
+      case 'shop':
+        game.charT += dt;
+        if (game.shopMsg) game.shopMsg.t += dt;
+        break;
       case 'select':
         game.selectT += dt;
         // ease the slide toward the highlighted type
@@ -4509,11 +4732,10 @@
         game.runTime += dt;
         game.roomT += dt;
         game.enterT += dt;
-        updatePlayer(dt);
-        if (game.mode === 'trail' && game.state === 'play') {
-          updateTrail(dt);
-          updateTrailDust(dt);
-        }
+        // Orbit has its own physics: planets replace the normal platformer
+        // update entirely, so the two never fight over position or velocity.
+        if (game.mode === 'orbit') updateOrbit(dt);
+        else updatePlayer(dt);
         break;
       case 'dying':
         game.dyingT += dt;
@@ -4540,6 +4762,7 @@
     const overlay = () => { if (notify.current) drawNotify(); };
     if (game.state === 'title') { drawTitle(); overlay(); return; }
     if (game.state === 'characters') { drawCharacters(); overlay(); return; }
+    if (game.state === 'shop') { drawShop(); overlay(); return; }
     if (game.state === 'select') { drawGameSelect(); overlay(); return; }
     if (game.state === 'win') { drawWin(); overlay(); return; }
 
@@ -4550,12 +4773,12 @@
         (Math.random() * 2 - 1) * game.shake
       );
     }
-    if (game.mode === 'trail') { if (game.level) drawTrailWorld(); }
+    if (game.mode === 'orbit') { if (game.level) drawOrbitWorld(); }
     else if (game.level) drawRoomWorld();
     ctx.restore();
 
     if (game.state === 'play' || game.state === 'dying' || game.state === 'paused') {
-      if (game.mode === 'trail') drawTrailHUD(); else drawHUD();
+      if (game.mode === 'orbit') drawOrbitHUD(); else drawHUD();
       drawHint();
       if (notify.current) drawNotify();
     }
@@ -4597,7 +4820,7 @@
     if (game.state !== 'select') return;
     game.mode = GAME_TYPES[Math.round(game.selectTarget)].id;
     Sound.ui();
-    if (game.mode === 'trail') startTrailRun(0);
+    if (game.mode === 'orbit') startOrbitRun(0);
     else startRun(0);
   }
 
@@ -4646,6 +4869,20 @@
   });
   charsBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
+  shopBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'title') { game.state = 'shop'; game.shopMsg = null; }
+  });
+  shopBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
+  shopBackBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'shop') game.state = 'title';
+  });
+  shopBackBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
   charsBackBtn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
@@ -4676,6 +4913,28 @@
   menuBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
   const canvasEl = document.getElementById('game');
+
+  // Tap a shop card to buy that character.
+  canvasEl.addEventListener('pointerdown', e => {
+    if (game.state !== 'shop') return;
+    const r = canvasEl.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width * W;
+    const my = (e.clientY - r.top) / r.height * H;
+    const items = shopItems();
+    const COLS = 5, CARD_W = 158, CARD_H = 168;
+    const gx = W / 2 - (COLS * CARD_W) / 2;
+    const gy = 96;
+    for (let i = 0; i < items.length; i++) {
+      const col = i % COLS, row = (i / COLS) | 0;
+      const cx = gx + col * CARD_W + CARD_W / 2;
+      const cy = gy + row * CARD_H;
+      if (mx > cx - CARD_W / 2 + 8 && mx < cx + CARD_W / 2 - 8 &&
+          my > cy && my < cy + CARD_H - 14) {
+        buyCharacter(items[i]);
+        return;
+      }
+    }
+  });
 
   // Swipe or tap the arrows on the select screen.
   let swipeX = null, swipeId = null;
@@ -4919,6 +5178,9 @@
     const atChars = game.state === 'characters';
     const atSelect = game.state === 'select';
     charsBtn.classList.toggle('shown', atTitle);
+    const atShop = game.state === 'shop';
+    shopBtn.classList.toggle('shown', atTitle);
+    shopBackBtn.classList.toggle('shown', atShop);
     charsBackBtn.classList.toggle('shown', atChars);
     selPlayBtn.classList.toggle('shown', false);   // tapping a preview starts the game
     selBackBtn.classList.toggle('shown', atSelect);
@@ -4956,8 +5218,9 @@
       game, input, ROOMS, Sound,
       startRun, loadRoom, resetPlayer, die, completeRoom, finishRun,
       CHARACTERS, progress, isUnlocked, currentCharacter, saveProgress, saveCharacter,
-      startTrailRun, loadTrailRoom, TRAIL_ROOMS, GAME_TYPES, trailTuning,
-      notify, checkUnlocks, noteRoomVisited, noteDeath, noteGameBeaten, noteTrailBeaten,
+      startOrbitRun, loadOrbitRoom, ORBIT_ROOMS, GAME_TYPES, orbitTuning, buyCharacter, shopItems,
+      notify, checkUnlocks, noteRoomVisited, noteDeath, noteGameBeaten, noteOrbitBeaten,
+      roomCoinReward, awardCoins, buyCharacter, shopItems, completeRoom,
       teleport(x, footY) {
         const p = game.player;
         p.x = x; p.y = footY - p.h; p.vx = 0; p.vy = 0; p.onGround = false; p.ride = null;
