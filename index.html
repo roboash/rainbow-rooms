@@ -1972,7 +1972,7 @@
   // The playing-screen background: a mint green base covered in small colourful
   // circles and odd shapes. Shapes are scattered everywhere EXCEPT inside the
   // level's object bounds, so nothing ever sits behind a platform, spike or door.
-  function makeBackdrop(pal, seed, def) {
+  function makeBackdrop(pal, seed, def, darkBackdrop) {
     const c = document.createElement('canvas');
     c.width = W * 2; c.height = H * 2;
     const g = c.getContext('2d');
@@ -1980,9 +1980,9 @@
     const rnd = mulberry32(seed);
 
     // --- base ------------------------------------------------------------
-    // Boss arenas pass a dark palette, so use a dark base with a coloured
-    // vignette. Everything else gets the familiar mint green.
-    const dark = !!(pal && pal.dark);
+    // Only boss arenas ask for a dark backdrop. Every Classic room keeps the
+    // mint green background regardless of how dark its palette is.
+    const dark = !!darkBackdrop;
     const grad = g.createLinearGradient(0, 0, 0, H);
     if (dark) {
       grad.addColorStop(0, hsl(pal.hue, 22, 13));
@@ -2358,7 +2358,7 @@
     game.def = def;
     game.pal = pal;
     game.level = buildLevel(def);
-    game.backdrop = makeBackdrop(pal, def.hue * 131 + i * 977, def);
+    game.backdrop = makeBackdrop(pal, def.hue * 131 + i * 977, def, false);   // Classic: always mint
     game.floaters = makeFloaters(def.hue * 17 + i * 53);
     game.roomT = 0;
     game.enterT = 0;
@@ -3417,7 +3417,7 @@
     };
     const pal = makePalette(258, 'darkgrey');   // dark, dramatic arena
     game.pal = pal;
-    game.backdrop = makeBackdrop(pal, 9001 + i * 77);
+    game.backdrop = makeBackdrop(pal, 9001 + i * 77, null, true);   // boss arenas: dark
     game.floaters = makeFloaters(9001 + i * 77);
     game.level = {
       solids: [{ x: 0, y: 460, w: W, h: 160, kind: 'solid' }],

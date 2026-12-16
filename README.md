@@ -284,7 +284,7 @@ The boss also **drifts up and down** continuously, so its firing height changes 
 
 The spike wave rises and falls smoothly like a wave travelling left to right. Only **2-3 spikes are ever fully raised** at once, with the surrounding spikes part-way up forming the crest's shoulders — so there is always a gap to be in, and the room stays fair even at its fastest.
 
-Boss arenas use a dark palette so the hazards read clearly against the floor.
+Boss arenas use a dark backdrop so the hazards read clearly against the floor; Classic rooms always keep the mint one.
 
 ## Characters
 
@@ -313,7 +313,7 @@ Characters you had already earned before a session are not announced again, so a
 
 ## Background
 
-The menu and victory screens use a full-screen rainbow. The **playing screens** use a mint green background scattered with small colourful **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
+The menu and victory screens use a full-screen rainbow. **Every Classic room** uses a mint green background scattered with small colourful **curly, wrinkly blobs**, whatever its palette — a dark room still gets a mint backdrop, so the rooms stay visually consistent. Boss arenas are the only exception, using a dark backdrop so the hazards read clearly. — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
 
 Shapes are scattered across the whole screen but **never overlap each other** — each one records its true maximum extent (including the wobble of its outline) and any candidate that would touch an existing shape is rejected. They are also **kept clear of every level object** — platforms, spikes, moving platforms, the door and the spawn point are all computed per room and excluded, so nothing is ever drawn behind something you need to see.
 
