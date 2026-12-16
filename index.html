@@ -3581,6 +3581,61 @@
     ctx.restore();
   }
 
+  // A black backdrop with faint glowing stars for the Orbit rooms.
+  function makeStarfield(seed) {
+    const c = document.createElement('canvas');
+    c.width = W * 2; c.height = H * 2;
+    const g = c.getContext('2d');
+    g.scale(2, 2);
+    const rnd = mulberry32(seed);
+
+    // deep black, with the faintest cold wash at the top
+    g.fillStyle = '#000000';
+    g.fillRect(0, 0, W, H);
+    const wash = g.createRadialGradient(W * 0.5, H * 0.1, 40, W * 0.5, H * 0.1, H * 1.1);
+    wash.addColorStop(0, 'rgba(30,40,80,0.30)');
+    wash.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = wash;
+    g.fillRect(0, 0, W, H);
+
+    // a few soft nebulae
+    for (let i = 0; i < 5; i++) {
+      const nx = rnd() * W, ny = rnd() * H;
+      const nr = 90 + rnd() * 190;
+      const hue = [212, 268, 300, 190][(rnd() * 4) | 0];
+      const nb = g.createRadialGradient(nx, ny, 1, nx, ny, nr);
+      nb.addColorStop(0, hsl(hue, 70, 55, 0.055));
+      nb.addColorStop(1, hsl(hue, 70, 55, 0));
+      g.fillStyle = nb;
+      g.fillRect(nx - nr, ny - nr, nr * 2, nr * 2);
+    }
+
+    // faint glowing stars: a bright core with a soft halo
+    const STARS = 260;
+    for (let i = 0; i < STARS; i++) {
+      const sx = rnd() * W, sy = rnd() * H;
+      const big = rnd() < 0.10;                     // a few stand out
+      const r = big ? 1.5 + rnd() * 1.5 : 0.4 + rnd() * 0.9;
+      const a = big ? 0.55 + rnd() * 0.4 : 0.14 + rnd() * 0.42;
+      const tint = rnd();
+      const col = tint < 0.14 ? '#bcd4ff' : tint < 0.26 ? '#ffe6c2' : '#ffffff';
+      // halo: a soft glow around the star
+      const halo = g.createRadialGradient(sx, sy, 0, sx, sy, r * 5);
+      halo.addColorStop(0, col);
+      halo.addColorStop(0.3, col);
+      halo.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = a * 0.45;
+      g.fillStyle = halo;
+      g.beginPath(); g.arc(sx, sy, r * 5, 0, TAU); g.fill();
+      // core
+      g.globalAlpha = a;
+      g.fillStyle = col;
+      g.beginPath(); g.arc(sx, sy, r, 0, TAU); g.fill();
+    }
+    g.globalAlpha = 1;
+    return c;
+  }
+
   /* ------------------------------------------------------------------ */
   /*  orbit mode                                                        */
   /* ------------------------------------------------------------------ */
@@ -3614,6 +3669,208 @@
     loadOrbitRoom(index);
   }
 
+  // ------------------------------------------------------------------
+  //  planet types
+  // ------------------------------------------------------------------
+  // Each planet gets a kind so the rooms are colourful and varied: Earth,
+  // Neptune, a ringed Saturn, and gas giants in random new colours.
+  const PLANET_KINDS = [
+    { id: 'earth',   name: 'Earth' },
+    { id: 'neptune', name: 'Neptune' },
+    { id: 'saturn',  name: 'Saturn', ring: true },
+    { id: 'gas',     name: 'Gas giant' }
+  ];
+
+  // A spread of colours for the "new colour" gas giants, so they differ room to
+  // room rather than repeating one palette.
+  const GAS_HUES = [318, 12, 42, 96, 158, 190, 232, 272, 300, 348];
+
+  function pickPlanetKind(rnd, index) {
+    // guarantee the first few rooms show the named planets, then mix freely
+    if (index === 0) return 'earth';
+    if (index === 1) return 'neptune';
+    if (index === 2) return 'saturn';
+    const roll = rnd();
+    if (roll < 0.30) return 'earth';
+    if (roll < 0.55) return 'neptune';
+    if (roll < 0.75) return 'saturn';
+    return 'gas';
+  }
+
+  // Build the visual description for a planet: base colours, bands, spots.
+  function makePlanetLook(kind, rnd, roomIndex) {
+    if (kind === 'earth') {
+      return {
+        kind,
+        base: '#2f7fd0', deep: '#1a4f96', lit: '#5aa8ea',
+        land: '#54c05e', land2: '#3d9a46', sand: '#d8c47a',
+        ice: '#e8f4ff',
+        atmo: 'rgba(120,190,255,0.42)',
+        spots: true
+      };
+    }
+    if (kind === 'neptune') {
+      return {
+        kind,
+        base: '#2f5fd0', deep: '#1b3a92', lit: '#6f9bf0',
+        band: 'rgba(255,255,255,0.13)',
+        storm: '#16265e',
+        atmo: 'rgba(110,150,255,0.40)'
+      };
+    }
+    if (kind === 'saturn') {
+      return {
+        kind, ring: true,
+        base: '#d8bd7a', deep: '#a8873f', lit: '#f0dda6',
+        band: 'rgba(120,90,40,0.20)',
+        ringCol: '#e0cd97', ringDark: 'rgba(120,95,50,0.55)',
+        atmo: 'rgba(240,220,160,0.32)'
+      };
+    }
+    // gas giant in a fresh colour: offset by the room so consecutive gas giants
+    // across rooms never land on the same hue
+    const hue = GAS_HUES[(((rnd() * GAS_HUES.length) | 0) + (roomIndex || 0) * 3) % GAS_HUES.length];
+    return {
+      kind: 'gas',
+      hue,
+      base: hsl(hue, 62, 58), deep: hsl(hue, 66, 38), lit: hsl(hue, 70, 74),
+      band: hsl(hue, 60, 88, 0.20),
+      spot: hsl((hue + 30) % 360, 70, 46),
+      atmo: hsl(hue, 80, 66, 0.38)
+    };
+  }
+
+  // Draw one planet, with its rings behind or in front of the body.
+  function drawPlanet(pl, t) {
+    const look = pl.look;
+    const r = pl.r;
+
+    // atmosphere glow
+    const gl = ctx.createRadialGradient(pl.x, pl.y, r * 0.85, pl.x, pl.y, r * 1.9);
+    gl.addColorStop(0, look.atmo);
+    gl.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, r * 1.9, 0, TAU); ctx.fill();
+
+    // the back half of a ring, drawn behind the body
+    if (look.ring) drawRing(pl, look, true);
+
+    // body
+    const bg = ctx.createRadialGradient(
+      pl.x - r * 0.36, pl.y - r * 0.36, r * 0.12,
+      pl.x, pl.y, r * 1.06);
+    bg.addColorStop(0, look.lit);
+    bg.addColorStop(0.55, look.base);
+    bg.addColorStop(1, look.deep);
+    ctx.fillStyle = bg;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, TAU); ctx.fill();
+
+    // clip everything else to the disc
+    ctx.save();
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, TAU); ctx.clip();
+
+    if (look.kind === 'earth') {
+      // continents: a few soft green blobs
+      ctx.fillStyle = look.land;
+      const seeds = look.spots || [];
+      for (const s of seeds) {
+        ctx.beginPath();
+        ctx.ellipse(pl.x + s.dx * r, pl.y + s.dy * r, s.rx * r, s.ry * r, s.rot, 0, TAU);
+        ctx.fill();
+      }
+      // a hint of desert and cloud
+      ctx.fillStyle = look.sand;
+      ctx.beginPath();
+      ctx.ellipse(pl.x + r * 0.22, pl.y + r * 0.30, r * 0.22, r * 0.13, 0.4, 0, TAU);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.20)';
+      ctx.beginPath();
+      ctx.ellipse(pl.x - r * 0.25, pl.y - r * 0.15, r * 0.42, r * 0.11, -0.3, 0, TAU);
+      ctx.fill();
+    } else if (look.kind === 'neptune') {
+      // horizontal cloud bands
+      for (let k = -3; k <= 3; k++) {
+        ctx.fillStyle = k % 2 === 0 ? look.band : 'rgba(0,0,0,0.07)';
+        ctx.beginPath();
+        ctx.ellipse(pl.x, pl.y + k * r * 0.26, r * 1.1, r * 0.10, 0, 0, TAU);
+        ctx.fill();
+      }
+      // the great dark spot
+      ctx.fillStyle = look.storm;
+      ctx.beginPath();
+      ctx.ellipse(pl.x + r * 0.18, pl.y + r * 0.24, r * 0.30, r * 0.19, 0.25, 0, TAU);
+      ctx.fill();
+    } else {
+      // banded gas giant (Saturn and the random-colour ones)
+      for (let k = -3; k <= 3; k++) {
+        const dark = k % 2 === 0;
+        ctx.fillStyle = dark ? look.band : 'rgba(0,0,0,0.10)';
+        ctx.beginPath();
+        ctx.ellipse(pl.x, pl.y + k * r * 0.25, r * 1.12, r * 0.11, 0, 0, TAU);
+        ctx.fill();
+      }
+      if (look.spot) {
+        ctx.fillStyle = look.spot;
+        ctx.beginPath();
+        ctx.ellipse(pl.x + r * 0.20, pl.y + r * 0.20, r * 0.24, r * 0.15, 0.2, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // terminator: a gentle shade on the side away from the light, so the planet
+    // still reads clearly. (A hard terminator crushed the surface detail.)
+    const term = ctx.createLinearGradient(
+      pl.x - r * 0.7, pl.y - r * 0.7,
+      pl.x + r * 0.85, pl.y + r * 0.85);
+    term.addColorStop(0, 'rgba(255,255,255,0.10)');
+    term.addColorStop(0.45, 'rgba(0,0,0,0)');
+    term.addColorStop(1, 'rgba(0,0,0,0.34)');
+    ctx.fillStyle = term;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, TAU); ctx.fill();
+
+    ctx.restore();
+
+    // rim light
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.arc(pl.x, pl.y, r - 0.5, 0, TAU); ctx.stroke();
+
+    // the front half of the ring, drawn over the body
+    if (look.ring) drawRing(pl, look, false);
+  }
+
+  // A Saturn-style ring, tilted. `back` draws only the part behind the planet.
+  function drawRing(pl, look, back) {
+    const r = pl.r;
+    ctx.save();
+    ctx.translate(pl.x, pl.y);
+    ctx.rotate(-0.36);                    // tilt
+    ctx.scale(1, 0.30);                   // squash to an ellipse
+
+    const inner = r * 1.45, outer = r * 2.35;
+    ctx.lineWidth = outer - inner;
+    ctx.strokeStyle = look.ringCol;
+    ctx.globalAlpha = 0.75;
+
+    // Two arcs: the back half (upper) and the front half (lower). Because the
+    // ring is drawn in squashed space, angles 0..PI are the far side.
+    ctx.beginPath();
+    if (back) ctx.arc(0, 0, (inner + outer) / 2, Math.PI, TAU);
+    else ctx.arc(0, 0, (inner + outer) / 2, 0, Math.PI);
+    ctx.stroke();
+
+    // a darker inner gap line for detail
+    ctx.globalAlpha = 0.35;
+    ctx.strokeStyle = look.ringDark;
+    ctx.lineWidth = (outer - inner) * 0.28;
+    ctx.beginPath();
+    if (back) ctx.arc(0, 0, inner + (outer - inner) * 0.34, Math.PI, TAU);
+    else ctx.arc(0, 0, inner + (outer - inner) * 0.34, 0, Math.PI);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function loadOrbitRoom(i) {
     game.roomIndex = i;
     const T = orbitTuning(i);
@@ -3624,8 +3881,8 @@
     };
     const pal = makePalette(268, 'charcoal');       // deep violet space
     game.pal = pal;
-    game.backdrop = makeBackdrop(pal, 7000 + i * 53, null, true);
-    game.floaters = makeFloaters(7000 + i * 53);
+    game.backdrop = makeStarfield(7000 + i * 53);
+    game.floaters = [];   // orbit uses the starfield instead
 
     // Planets as circles. The first is under the player; the rest lead to the
     // door, further apart and smaller as the rooms go on.
@@ -3633,18 +3890,35 @@
     // gaps - accumulating pushed the later ones off the right edge and made
     // them overlap. The radii shrink a little as the rooms go on, so the
     // surface-to-surface gaps grow even though the spacing is fixed.
-    const baseR = T.small ? 40 : 52;
+    // Smaller planets. Each is a circle with a look of its own - Earth, Neptune,
+    // a ringed Saturn, or a gas giant in a fresh colour - so the rooms are
+    // varied and colourful against the black starfield.
+    const baseR = T.small ? 26 : 33;
     const count = T.planets;
-    const X0 = 140, X1 = 780;   // keep every planet within pull range
+    const X0 = 130, X1 = 800;   // keep every planet within pull range
+    const rnd = mulberry32(9100 + i * 37);
     const planets = [];
     for (let k = 0; k < count; k++) {
       const f = count > 1 ? k / (count - 1) : 0;
-      // later planets are a bit smaller and higher, so the route climbs
-      const r = baseR + (k === 0 ? 8 : 0) - f * 8;
+      // later planets are a little smaller, so the route climbs
+      const r = baseR + (k === 0 ? 4 : 0) - f * 4;
+      const kind = pickPlanetKind(rnd, k);
+      const look = makePlanetLook(kind, rnd, i);
+      // Earth needs a few continent blobs, generated once so they do not jitter
+      if (kind === 'earth') {
+        look.spots = [];
+        for (let q = 0; q < 4; q++) {
+          look.spots.push({
+            dx: (rnd() - 0.5) * 1.1, dy: (rnd() - 0.5) * 1.1,
+            rx: 0.18 + rnd() * 0.24, ry: 0.12 + rnd() * 0.18,
+            rot: rnd() * TAU
+          });
+        }
+      }
       planets.push({
         x: X0 + (X1 - X0) * f,
-        y: 330 - f * 70 + Math.sin(k * 1.9 + i) * 46,
-        r
+        y: 330 - f * 60 + Math.sin(k * 1.9 + i) * 40,
+        r, kind, look
       });
     }
     // the door sits on the last planet's top
@@ -3783,7 +4057,7 @@
       // taper the pull as the player gets close, so they do not accelerate
       // into an overshoot right at the surface
       const close = clamp((d - pl.r) / 150, 0.35, 1);
-      const strength = T.pull * (pl.r / 58) * close / (1 + (d / 340) * (d / 340));
+      const strength = T.pull * (pl.r / 32) * close / (1 + (d / 340) * (d / 340));
       gx += (dx / d) * strength;
       gy += (dy / d) * strength;
     }
@@ -3867,29 +4141,10 @@
   function drawOrbitWorld() {
     const pal = game.pal;
     ctx.drawImage(game.backdrop, 0, 0, W, H);
-    drawAmbient(game.floaters, pal, game.roomT);
+    // no decorative blobs here - the starfield is the backdrop
 
-    // planets
-    for (const pl of game.planets) {
-      // atmosphere glow
-      const gl = ctx.createRadialGradient(pl.x, pl.y, pl.r * 0.9, pl.x, pl.y, pl.r + 34);
-      gl.addColorStop(0, hsl(pal.hue, 70, 60, 0.30));
-      gl.addColorStop(1, hsl(pal.hue, 70, 60, 0));
-      ctx.fillStyle = gl;
-      ctx.fillRect(pl.x - pl.r - 34, pl.y - pl.r - 34, (pl.r + 34) * 2, (pl.r + 34) * 2);
-
-      // body
-      const bg = ctx.createRadialGradient(
-        pl.x - pl.r * 0.35, pl.y - pl.r * 0.35, pl.r * 0.15,
-        pl.x, pl.y, pl.r);
-      bg.addColorStop(0, pal.solidTop);
-      bg.addColorStop(1, pal.solid);
-      ctx.fillStyle = bg;
-      ctx.beginPath(); ctx.arc(pl.x, pl.y, pl.r, 0, TAU); ctx.fill();
-      ctx.strokeStyle = pal.solidEdge;
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
+    // planets, each with its own look
+    for (const pl of game.planets) drawPlanet(pl, game.roomT);
 
     // the door on the last planet
     drawDoorGlow(game.level.exit, pal);

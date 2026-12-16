@@ -274,7 +274,9 @@ The Classic card shows Dawn mid-jump onto a platform, with a spike on the platfo
 The 45-room platformer described below. One colour per room, jump, ride and climb.
 
 ### Orbit
-Ten rooms set in space. **Planets are the platforms, and they are circles** — land on one and gravity pulls you to its centre, so you run around the outside of it. Jump and you launch off along the surface normal.
+Ten rooms set in space, against a **black starfield** scattered with faint glowing stars. **Planets are the platforms, and they are circles** — land on one and gravity pulls you to its centre, so you run around the outside of it. Jump and you launch off along the surface normal.
+
+The planets are small and colourful, each with its own look: **Earth** (blue oceans, green continents, a desert and cloud), **Neptune** (cloud bands and a dark storm), a ringed **Saturn** (a tilted ring that passes behind and in front of the body), and occasionally a **gas giant in a fresh colour**. They are purely circular — no separate collision box — so only the surface you stand on matters.
 
 Fly near another planet and its **gravity bends your path**, so you swing around it instead of flying straight past. The pull is strongest when you are close, and tapers as you arrive so you settle onto the surface rather than overshooting.
 
