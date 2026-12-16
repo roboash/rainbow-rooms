@@ -290,7 +290,7 @@ Nine are unlocked by achievements, which are tracked in `localStorage` and persi
 | Character | Unlock |
 | --- | --- |
 | Dawn | available from the start |
-| Rookie | finish room 5 |
+| Rookie | finish room 5 — wears a smug, smiling face |
 | Tricked! | die to the invisible spike |
 | Persistent | die 100 times |
 | Cat | visit 20 different rooms |

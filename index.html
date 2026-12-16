@@ -2394,7 +2394,7 @@
     { id: 'dawn',      name: 'Dawn',       body: null,      ink: null,
       desc: 'The original', ach: null },
     { id: 'rookie',    name: 'Rookie',     body: '#4fc3f7', ink: '#0b2536',
-      desc: 'Bright blue', ach: 'Finish room 5' },
+      desc: 'Bright blue', ach: 'Finish room 5', smug: true },
     { id: 'halfway',   name: 'Tricked!',   body: '#8bc34a', ink: '#17300a',
       desc: 'Fresh green', ach: 'Die to the invisible spike' },
     { id: 'persistent',name: 'Persistent', body: '#ffb74d', ink: '#3a2205',
@@ -3293,6 +3293,51 @@
 
   // Cat accessories: two ears poking out of the head, whiskers and a pink nose.
   // These are decoration only - the player's hitbox is unchanged (24x32).
+  // Rookie's face: a smug, smiling expression - two happy closed eyes and a
+  // lopsided smirk. Drawn with the same primitives as the other faces.
+  function drawSmugFace(ink, blinking) {
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.fillStyle = ink;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    // eyes: upward-curving arcs, like a contented ^ ^ smile
+    ctx.lineWidth = 2.1;
+    for (const side of [-1, 1]) {
+      const cx = side * 4.2 + (side > 0 ? 0.6 : -0.6);
+      const cy = -21.4;
+      ctx.beginPath();
+      // a shallow upward arc: smug, half-lidded
+      ctx.moveTo(cx - 2.6, cy + 1.1);
+      ctx.quadraticCurveTo(cx, cy - 2.3, cx + 2.6, cy + 1.1);
+      ctx.stroke();
+    }
+
+    // a slight brow tilt to sell the smugness
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-6.6, -26.6); ctx.lineTo(-2.2, -25.4);
+    ctx.moveTo(6.6, -26.6);  ctx.lineTo(2.2, -25.4);
+    ctx.stroke();
+
+    // mouth: an asymmetric smirk, lifting on one side
+    ctx.lineWidth = 1.9;
+    ctx.beginPath();
+    ctx.moveTo(-4.4, -14.4);
+    ctx.quadraticCurveTo(-0.4, -11.4, 4.6, -15.6);
+    ctx.stroke();
+
+    // a small corner tick so the smirk reads clearly
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(4.6, -15.6);
+    ctx.lineTo(5.6, -13.9);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function drawCatFeatures(ink, blinking) {
     const EAR = '#f2b6c6';          // inner ear pink
     ctx.save();
@@ -3382,13 +3427,18 @@
     ctx.stroke();
 
     const blink = (game.roomT % 3.8) < 0.11;
-    const ex = p.facing * 2;
-    ctx.fillStyle = ch.ink || pal.eye;
-    const eh = blink ? 1.6 : 4.4;
-    roundRectPath(-6 + ex, -23, 3.6, eh, 1.7);
-    ctx.fill();
-    roundRectPath(2.4 + ex, -23, 3.6, eh, 1.7);
-    ctx.fill();
+    if (ch.smug) {
+      // Rookie wears a smug, smiling face instead of the default eyes
+      drawSmugFace(ch.ink || pal.playerOutline, blink);
+    } else {
+      const ex = p.facing * 2;
+      ctx.fillStyle = ch.ink || pal.eye;
+      const eh = blink ? 1.6 : 4.4;
+      roundRectPath(-6 + ex, -23, 3.6, eh, 1.7);
+      ctx.fill();
+      roundRectPath(2.4 + ex, -23, 3.6, eh, 1.7);
+      ctx.fill();
+    }
 
     if (ch.cat) drawCatFeatures(ch.ink || pal.playerOutline, blink);
 
@@ -4111,9 +4161,13 @@
       ctx.strokeStyle = c.ink || '#2a2438';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.fillStyle = c.ink || '#2a2438';
-      roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
-      roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
+      if (c.smug) {
+        drawSmugFace(c.ink || '#2a2438', false);
+      } else {
+        ctx.fillStyle = c.ink || '#2a2438';
+        roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
+        roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
+      }
       if (c.cat) drawCatFeatures(c.ink || '#2a2438', false);
       if (!unlocked) {
         // padlock hint
