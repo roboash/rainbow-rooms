@@ -4959,7 +4959,11 @@
   // ------------------------------------------------------------------
   // Reached from the small key button in the top-left of the shop. Type the
   // code and press Enter to unlock the hidden character.
-  const SECRET_CODE = 'howdareyou';
+  // Codes that can be entered in the garden. Each one fires its own effect.
+  const SECRET_CODES = {
+    howdareyou: 'shh',
+    'moneymoneymoney!': 'coins'
+  };
 
   function openSecretPanel() {
     game.secretOpen = true;
@@ -4976,8 +4980,20 @@
   }
 
   function submitSecret() {
+    // matched exactly as typed, case-insensitively, including punctuation
     const typed = (game.secretInput || '').trim().toLowerCase();
-    if (typed === SECRET_CODE) {
+    const action = SECRET_CODES[typed];
+
+    if (action === 'coins') {
+      awardCoins(50, 'SECRET CODE');
+      game.secretMsg = { text: '+50 COINS', ok: true, t: 0 };
+      burst(W / 2, 250, 30, ['#ffd94a', '#fff3b0', '#f5b81f'],
+        { speed: 250, up: 165, gravity: 620, life: 1.1, size: 3.2 });
+      game.secretInput = '';
+      return;
+    }
+
+    if (action === 'shh') {
       const ch = CHARACTERS.find(c => c.id === 'shh');
       if (ch && !progress.owned[ch.id]) {
         progress.owned[ch.id] = true;
@@ -5294,26 +5310,8 @@
     ctx.font = `800 34px ${SANS}`;
     textSpaced('SHOP', W / 2, 56, 5, 'center');
 
-    // coin balance, top right
-    ctx.textAlign = 'right';
-    ctx.font = `800 20px ${MONO}`;
-    textSpaced(String(progress.coins), W - 46, 52, 1.6, 'right');
-    ctx.font = `700 10px ${SANS}`;
-    ctx.globalAlpha = 0.7;
-    textSpaced('COINS', W - 46, 68, 2, 'right');
-    ctx.globalAlpha = 1;
-    // a little coin icon
-    ctx.beginPath();
-    ctx.arc(W - 34, 45, 9, 0, TAU);
-    ctx.fillStyle = '#f7c948';
-    ctx.fill();
-    ctx.strokeStyle = '#a8791a';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    ctx.fillStyle = '#a8791a';
-    ctx.font = `800 11px ${MONO}`;
-    ctx.textAlign = 'center';
-    ctx.fillText('C', W - 34, 49);
+    // (the balance is shown by the persistent coin counter in the top-right
+    // corner of the screen, so the shop no longer draws its own)
 
     // cards
     const items = shopItems();
