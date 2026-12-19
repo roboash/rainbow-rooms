@@ -2443,36 +2443,36 @@
   // colour; `ink` is the outline/eye colour.
   const CHARACTERS = [
     { id: 'dawn',      name: 'Dawn',       body: null,      ink: null,
-      desc: 'The original', ach: null },
+      desc: 'Dot eyes, gentle smile', face: 'dawn', ach: null },
     { id: 'rookie',    name: 'Rookie',     body: '#4fc3f7', ink: '#0b2536',
-      desc: 'Bright blue', ach: 'Finish room 5', smug: true },
+      desc: 'A smug smirk', face: 'smug', ach: 'Finish room 5' },
     { id: 'halfway',   name: 'Tricked!',   body: '#8bc34a', ink: '#17300a',
-      desc: 'Fresh green', ach: 'Die to the invisible spike' },
+      desc: 'Startled, ghost tail', face: 'tricked', ach: 'Die to the invisible spike' },
     { id: 'persistent',name: 'Persistent', body: '#ffb74d', ink: '#3a2205',
-      desc: 'Warm amber', ach: 'Die 100 times' },
+      desc: 'Angry brows, gritted teeth', face: 'persistent', ach: 'Die 100 times' },
     { id: 'cat',       name: 'Cat',        body: '#ba68c8', ink: '#2b0a33',
-      desc: 'Purple cat', ach: 'Visit 20 different rooms', cat: true },
+      desc: 'Ears, whiskers, tail', face: 'cat', ach: 'Visit 20 different rooms', cat: true },
     { id: 'speedrun',  name: 'Speedrunner',body: '#ff5252', ink: '#3d0505',
-      desc: 'Racing red', ach: 'Beat classic in\nunder 4 minutes' },
+      desc: 'Racing visor and stripe', face: 'speedrun', ach: 'Beat classic in\nunder 4 minutes' },
     { id: 'flawless',  name: 'Flawless',   body: '#f5f5f5', ink: '#1b1b1b',
-      desc: 'Pure white', ach: 'Beat the game with no deaths' },
+      desc: 'Calm eyes, a halo', face: 'flawless', ach: 'Beat the game with no deaths' },
     { id: 'champion',  name: 'Champion',   body: '#ffd54f', ink: '#3d2c00',
-      desc: 'Gold', ach: 'Beat all 45 rooms' },
+      desc: 'Star eyes, a crown', face: 'champion', ach: 'Beat all 45 rooms' },
     { id: 'orbiter', name: 'Orbiter', body: '#6b7bff', ink: '#0a1030',
-      desc: 'Deep space blue', ach: 'Beat all 10 orbit rooms' },
+      desc: 'Space helmet, planet visor', face: 'orbiter', ach: 'Beat all 10 orbit rooms' },
     // ---- shop characters: bought with coins, no achievement required ----
     { id: 'robot',     name: 'Robot',      body: '#9aa4b0', ink: '#151a22',
-      desc: 'Square glowing eyes, levers and switches', price: 100, robot: true },
+      desc: 'Square eyes, levers, switches', face: 'robot', price: 100 },
     { id: 'ember',     name: 'Cinder',     body: '#ff7a3d', ink: '#331002',
-      desc: 'Warm orange', price: 40 },
+      desc: 'Ember eyes, flames', face: 'cinder', price: 40 },
     { id: 'jade',      name: 'Jade',       body: '#2fbf8f', ink: '#05271c',
-      desc: 'Deep green', price: 60 },
+      desc: 'Leaf eyes, a sprout', face: 'jade', price: 60 },
     { id: 'midnight',  name: 'Midnight',   body: '#2b2f6b', ink: '#c9d2ff',
-      desc: 'Dark blue with pale eyes', price: 150 },
+      desc: 'Crescent eyes, starfield', face: 'midnight', price: 150 },
     { id: 'bubblegum', name: 'Bubblegum',  body: '#ff8fd0', ink: '#4a0b30',
-      desc: 'Bright pink', price: 80 },
+      desc: 'Big sparkly eyes, a bubble', face: 'bubblegum', price: 80 },
     { id: 'completionist', name: 'Completionist', body: '#26c6da', ink: '#04303a',
-      desc: 'Cyan, for finishing everything', ach: 'Unlock every other character' }
+      desc: 'Tick eyes, a medal', face: 'completionist', ach: 'Unlock every other character' }
   ];
 
   // Persistent progress. Survives between sessions so unlocks stick.
@@ -2643,10 +2643,7 @@
     ctx.strokeStyle = c.ink || '#2a2438';
     ctx.lineWidth = 2;
     ctx.stroke();
-    ctx.fillStyle = c.ink || '#2a2438';
-    roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
-    roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
-    if (c.cat) drawCatFeatures(c.ink || '#2a2438', false);
+    drawCharacterFace(c, c.ink || '#2a2438', false);
     ctx.restore();
 
     // text: label, name (big), requirement (small)
@@ -3367,6 +3364,35 @@
   // These are decoration only - the player's hitbox is unchanged (24x32).
   // Robot: square glowing blue eyes, plus levers and switches bolted to its
   // body. All decoration - the hitbox is unchanged.
+  // Draw a character's face by its id. Used by the game and the gallery so a
+  // character looks the same everywhere.
+  const FACE_DRAWERS = {
+    dawn:          drawDawnFace,
+    smug:          drawSmugFace,
+    tricked:       drawTrickedFace,
+    persistent:    drawPersistentFace,
+    speedrun:      drawSpeedrunFace,
+    flawless:      drawFlawlessFace,
+    champion:      drawChampionFace,
+    orbiter:       drawOrbiterFace,
+    robot:         drawRobotFeatures,
+    cinder:        drawCinderFace,
+    jade:          drawJadeFace,
+    midnight:      drawMidnightFace,
+    bubblegum:     drawBubblegumFace,
+    completionist: drawCompletionistFace
+  };
+
+  function drawCharacterFace(ch, ink, blinking) {
+    if (ch.cat || ch.face === 'cat') {
+      drawCatFeatures(ink, blinking);
+      return;
+    }
+    const fn = FACE_DRAWERS[ch.face];
+    if (fn) { fn(ink, blinking); return; }
+    drawDawnFace(ink, blinking);
+  }
+
   function drawRobotFeatures(blinking) {
     const GLOW = '#5fd8ff';
     ctx.save();
@@ -3424,6 +3450,440 @@
     ctx.beginPath(); ctx.arc(7, -4, 1.1, 0, TAU); ctx.fill();
 
     ctx.restore();
+  }
+
+  // ------------------------------------------------------------------
+  //  character faces and body details
+  // ------------------------------------------------------------------
+  // Every character has its own drawn look - a distinct face and, in most
+  // cases, something on the body - so they are told apart by shape, not just
+  // colour. All are drawn inside the same 24x32 body, so the hitbox is never
+  // affected.
+
+  // Dawn: the baseline. Round dot eyes and a small, friendly smile.
+  function drawDawnFace(ink, blinking) {
+    ctx.save();
+    ctx.fillStyle = ink;
+    const eh = blinking ? 1.4 : 3.6;
+    roundRectPath(-6.2, -22.4, 3.4, eh, 1.7); ctx.fill();
+    roundRectPath(2.8, -22.4, 3.4, eh, 1.7); ctx.fill();
+    if (!blinking) {
+      ctx.strokeStyle = ink;
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-2.6, -16.2);
+      ctx.quadraticCurveTo(0, -14.2, 2.6, -16.2);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Tricked!: startled. Wide open eyes, a small flat mouth, and it wobbles.
+  function drawTrickedFace(ink, blinking) {
+    ctx.save();
+    // wide whites with small pupils
+    for (const side of [-1, 1]) {
+      const cx = side * 4.2;
+      ctx.fillStyle = 'rgba(255,255,255,0.92)';
+      ctx.beginPath(); ctx.ellipse(cx, -21, 3.6, blinking ? 1.2 : 4.2, 0, 0, TAU); ctx.fill();
+      if (!blinking) {
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.arc(cx, -20.6, 1.5, 0, TAU); ctx.fill();
+      }
+    }
+    // a small flat mouth, wobbling
+    const w = Math.sin(game.roomT * 9) * 0.9;
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-3.2, -14.6 + w);
+    ctx.quadraticCurveTo(0, -15.6 - w, 3.2, -14.6 + w);
+    ctx.stroke();
+    // a little ghost tail so it reads as a spooked spirit
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(7, -6);
+    ctx.quadraticCurveTo(12 + Math.sin(game.roomT * 4) * 2, -3, 9, 1);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Persistent: determined. Slanted angry brows and a gritted mouth.
+  function drawPersistentFace(ink, blinking) {
+    ctx.save();
+    ctx.fillStyle = ink;
+    const eh = blinking ? 1.6 : 4.0;
+    roundRectPath(-6.4, -22, 3.8, eh, 1.6); ctx.fill();
+    roundRectPath(2.6, -22, 3.8, eh, 1.6); ctx.fill();
+    // heavy brows angled down toward the middle
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-7.2, -26.6); ctx.lineTo(-2.2, -24.4);
+    ctx.moveTo(7.2, -26.6);  ctx.lineTo(2.2, -24.4);
+    ctx.stroke();
+    // gritted teeth: a small rectangle with a line through it
+    ctx.fillStyle = ink;
+    roundRectPath(-4.2, -15.6, 8.4, 3.4, 1.2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.lineWidth = 0.9;
+    for (const tx of [-2.1, 0, 2.1]) {
+      ctx.beginPath(); ctx.moveTo(tx, -15.6); ctx.lineTo(tx, -12.2); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Speedrunner: racing visor with a stripe, plus speed lines.
+  function drawSpeedrunFace(ink, blinking) {
+    ctx.save();
+    // visor band across the eyes
+    ctx.fillStyle = 'rgba(20,10,14,0.88)';
+    roundRectPath(-9, -24, 18, 6.6, 3.2); ctx.fill();
+    // a bright reflect line on the visor
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    roundRectPath(-7, -22.6, 6, 1.5, 0.7); ctx.fill();
+    // eyes glow through the visor
+    if (!blinking) {
+      ctx.fillStyle = '#ff8f7a';
+      roundRectPath(-5.6, -22.2, 3.2, 2.8, 1.2); ctx.fill();
+      roundRectPath(2.4, -22.2, 3.2, 2.8, 1.2); ctx.fill();
+    }
+    // a racing stripe down the body
+    ctx.fillStyle = 'rgba(255,255,255,0.30)';
+    roundRectPath(-1.4, -16, 2.8, 13, 1.2); ctx.fill();
+    // speed lines trailing off the side
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1.2;
+    ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) {
+      const y = -20 + k * 6;
+      const len = 6 + Math.sin(game.roomT * 8 + k) * 2;
+      ctx.beginPath();
+      ctx.moveTo(-13, y); ctx.lineTo(-13 - len, y);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Flawless: serene. Calm closed eyes and a small halo.
+  function drawFlawlessFace(ink, blinking) {
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.8;
+    ctx.lineCap = 'round';
+    // gently closed eyes: shallow downward arcs
+    for (const side of [-1, 1]) {
+      const cx = side * 4.4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 2.8, -22.2);
+      ctx.quadraticCurveTo(cx, -19.8, cx + 2.8, -22.2);
+      ctx.stroke();
+    }
+    // a small, content smile
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2.8, -15.4);
+    ctx.quadraticCurveTo(0, -13.2, 2.8, -15.4);
+    ctx.stroke();
+    // halo ring floating above
+    ctx.strokeStyle = '#ffe9a8';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(0, -38.5, 9, 3, 0, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Champion: star eyes and a little crown.
+  function drawChampionFace(ink, blinking) {
+    ctx.save();
+    ctx.fillStyle = ink;
+    if (!blinking) {
+      for (const side of [-1, 1]) {
+        // a five-point star for each eye
+        starPath(side * 4.4, -21.2, 3.6, 1.6, 5, -Math.PI / 2);
+        ctx.fill();
+      }
+    } else {
+      roundRectPath(-6.6, -22, 4, 1.6, 0.8); ctx.fill();
+      roundRectPath(2.6, -22, 4, 1.6, 0.8); ctx.fill();
+    }
+    // a confident small smile
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-3, -15.6);
+    ctx.quadraticCurveTo(0, -12.8, 3, -15.6);
+    ctx.stroke();
+    // crown sitting on the head
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath();
+    ctx.moveTo(-8, -33);
+    ctx.lineTo(-8, -37.4);
+    ctx.lineTo(-4, -34.8);
+    ctx.lineTo(0, -38.4);
+    ctx.lineTo(4, -34.8);
+    ctx.lineTo(8, -37.4);
+    ctx.lineTo(8, -33);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#a8791a';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Orbiter: a space helmet with a visor and a planet reflected in it.
+  function drawOrbiterFace(ink, blinking) {
+    ctx.save();
+    // helmet shell
+    ctx.fillStyle = 'rgba(220,232,255,0.20)';
+    ctx.beginPath(); ctx.arc(0, -21, 11.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // visor
+    ctx.fillStyle = 'rgba(16,26,52,0.92)';
+    ctx.beginPath(); ctx.ellipse(0, -21, 8.4, 6.4, 0, 0, TAU); ctx.fill();
+    // the reflection: a tiny ringed planet and a star
+    ctx.fillStyle = '#7fb2ff';
+    ctx.beginPath(); ctx.arc(-2.4, -21.6, 2.4, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#cfe0ff';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath(); ctx.ellipse(-2.4, -21.6, 4, 1.5, -0.4, 0, TAU); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(3.6, -23, 0.9, 0, TAU); ctx.fill();
+    // a small antenna on the helmet
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(7, -30); ctx.lineTo(11, -35); ctx.stroke();
+    ctx.fillStyle = '#8fd0ff';
+    ctx.beginPath(); ctx.arc(11.4, -35.6, 1.8, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // Cinder: glowing ember eyes and a flame off the top.
+  function drawCinderFace(ink, blinking) {
+    ctx.save();
+    // ember eyes with a glow
+    for (const side of [-1, 1]) {
+      const cx = side * 4.2;
+      const gl = ctx.createRadialGradient(cx, -21, 0.5, cx, -21, 7);
+      gl.addColorStop(0, 'rgba(255,220,120,0.9)');
+      gl.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(cx, -21, 7, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#ffe08a';
+      const eh = blinking ? 1.2 : 3.4;
+      roundRectPath(cx - 1.7, -21 - eh / 2, 3.4, eh, 1.5); ctx.fill();
+    }
+    // a small determined mouth
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2.6, -15.2); ctx.lineTo(2.6, -15.2);
+    ctx.stroke();
+    // flames licking up from the head
+    for (let k = -1; k <= 1; k++) {
+      const fx = k * 5.4;
+      const ph = Math.sin(game.roomT * 7 + k * 1.7) * 2.2;
+      const hgt = 9 + ph + (k === 0 ? 3 : 0);
+      const fg = ctx.createLinearGradient(fx, -32, fx, -32 - hgt);
+      fg.addColorStop(0, '#ff7a1f');
+      fg.addColorStop(0.6, '#ffb347');
+      fg.addColorStop(1, 'rgba(255,240,160,0)');
+      ctx.fillStyle = fg;
+      ctx.beginPath();
+      ctx.moveTo(fx - 3, -32);
+      ctx.quadraticCurveTo(fx - 2.4, -32 - hgt * 0.6, fx, -32 - hgt);
+      ctx.quadraticCurveTo(fx + 2.4, -32 - hgt * 0.6, fx + 3, -32);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Jade: leaf-shaped eyes and a sprout on the head.
+  function drawJadeFace(ink, blinking) {
+    ctx.save();
+    ctx.fillStyle = ink;
+    for (const side of [-1, 1]) {
+      const cx = side * 4.4;
+      if (blinking) {
+        roundRectPath(cx - 2, -22, 4, 1.6, 0.8); ctx.fill();
+      } else {
+        // a small pointed leaf shape
+        ctx.beginPath();
+        ctx.moveTo(cx, -24.4);
+        ctx.quadraticCurveTo(cx + 3.2, -21.4, cx, -18.6);
+        ctx.quadraticCurveTo(cx - 3.2, -21.4, cx, -24.4);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
+    // calm smile
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2.6, -15.6);
+    ctx.quadraticCurveTo(0, -13.4, 2.6, -15.6);
+    ctx.stroke();
+    // a sprout: a stem with two leaves
+    ctx.strokeStyle = '#2f8f5f';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(0, -32); ctx.lineTo(0, -38.5);
+    ctx.stroke();
+    ctx.fillStyle = '#54c05e';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(side * 3.6, -38, 3.6, 2.1, side * 0.5, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Midnight: crescent-moon eyes with a scatter of tiny stars.
+  function drawMidnightFace(ink, blinking) {
+    ctx.save();
+    ctx.fillStyle = ink;
+    for (const side of [-1, 1]) {
+      const cx = side * 4.4;
+      if (blinking) {
+        roundRectPath(cx - 2, -22, 4, 1.5, 0.7); ctx.fill();
+      } else {
+        // a crescent: a disc with a bite taken out
+        ctx.save();
+        ctx.beginPath(); ctx.arc(cx, -21.2, 3.5, 0, TAU); ctx.fill();
+        ctx.globalCompositeOperation = 'destination-out';
+        ctx.beginPath(); ctx.arc(cx + 1.9, -22.4, 3.1, 0, TAU); ctx.fill();
+        ctx.restore();
+      }
+    }
+    // a small sleepy smile
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 1.5;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2.4, -15.6);
+    ctx.quadraticCurveTo(0, -13.8, 2.4, -15.6);
+    ctx.stroke();
+    // tiny stars drifting around the body
+    ctx.fillStyle = ink;
+    for (let k = 0; k < 5; k++) {
+      const a = game.roomT * 0.7 + k * 1.26;
+      const rr = 15 + (k % 2) * 4;
+      const sx = Math.cos(a) * rr;
+      const sy = -16 + Math.sin(a) * rr * 0.6;
+      starPath(sx, sy, 1.7, 0.7, 4, a);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // Bubblegum: big sparkly eyes and a floating bubble.
+  function drawBubblegumFace(ink, blinking) {
+    ctx.save();
+    // big eyes
+    for (const side of [-1, 1]) {
+      const cx = side * 4.6;
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.beginPath(); ctx.ellipse(cx, -21, 3.6, blinking ? 1.1 : 4.2, 0, 0, TAU); ctx.fill();
+      if (!blinking) {
+        ctx.fillStyle = ink;
+        ctx.beginPath(); ctx.arc(cx, -20.6, 2, 0, TAU); ctx.fill();
+        // sparkle highlight
+        ctx.fillStyle = 'rgba(255,255,255,0.95)';
+        ctx.beginPath(); ctx.arc(cx - 0.7, -21.6, 0.8, 0, TAU); ctx.fill();
+      }
+    }
+    // a happy open smile
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    ctx.moveTo(-3.2, -15.4);
+    ctx.quadraticCurveTo(0, -11.4, 3.2, -15.4);
+    ctx.closePath();
+    ctx.fill();
+    // a bubble floating up beside it
+    const bt = (game.roomT * 0.8) % 1;
+    const by = -30 - bt * 22;
+    ctx.globalAlpha = 0.75 * (1 - bt);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.arc(12 + Math.sin(bt * 6) * 2.5, by, 4.2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(10.4 + Math.sin(bt * 6) * 2.5, by - 1.4, 1.1, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // Completionist: tick eyes and a medal on the chest.
+  function drawCompletionistFace(ink, blinking) {
+    ctx.save();
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (!blinking) {
+      for (const side of [-1, 1]) {
+        const cx = side * 4.4;
+        // a checkmark in each eye
+        ctx.beginPath();
+        ctx.moveTo(cx - 3, -21.4);
+        ctx.lineTo(cx - 1, -19);
+        ctx.lineTo(cx + 3, -24);
+        ctx.stroke();
+      }
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(-6.4, -21); ctx.lineTo(-2.6, -21);
+      ctx.moveTo(2.6, -21);  ctx.lineTo(6.4, -21);
+      ctx.stroke();
+    }
+    // a satisfied smile
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(-2.8, -15.6);
+    ctx.quadraticCurveTo(0, -12.8, 2.8, -15.6);
+    ctx.stroke();
+    // a medal: ribbon plus a disc
+    ctx.fillStyle = '#e05a72';
+    ctx.beginPath();
+    ctx.moveTo(-4, -10);
+    ctx.lineTo(-1.4, -4.4);
+    ctx.lineTo(0, -7);
+    ctx.closePath(); ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(4, -10);
+    ctx.lineTo(1.4, -4.4);
+    ctx.lineTo(0, -7);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath(); ctx.arc(0, -3.2, 3.2, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#a8791a';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // A star path helper, used by a few of the faces.
+  function starPath(cx, cy, outer, inner, points, rot) {
+    ctx.beginPath();
+    for (let k = 0; k < points * 2; k++) {
+      const rr = k % 2 === 0 ? outer : inner;
+      const a = rot + (k / (points * 2)) * TAU;
+      const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+      if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
   }
 
   // Rookie's face: a smug, smiling expression - two happy closed eyes and a
@@ -3560,23 +4020,7 @@
     ctx.stroke();
 
     const blink = (game.roomT % 3.8) < 0.11;
-    if (ch.robot) {
-      // Robot: square glowing eyes and body hardware
-      drawRobotFeatures(blink);
-    } else if (ch.smug) {
-      // Rookie wears a smug, smiling face instead of the default eyes
-      drawSmugFace(ch.ink || pal.playerOutline, blink);
-    } else {
-      const ex = p.facing * 2;
-      ctx.fillStyle = ch.ink || pal.eye;
-      const eh = blink ? 1.6 : 4.4;
-      roundRectPath(-6 + ex, -23, 3.6, eh, 1.7);
-      ctx.fill();
-      roundRectPath(2.4 + ex, -23, 3.6, eh, 1.7);
-      ctx.fill();
-    }
-
-    if (ch.cat) drawCatFeatures(ch.ink || pal.playerOutline, blink);
+    drawCharacterFace(ch, ch.ink || pal.playerOutline, blink);
 
     ctx.restore();
   }
@@ -4550,14 +4994,7 @@
       ctx.strokeStyle = c.ink || '#2a2438';
       ctx.lineWidth = 2;
       ctx.stroke();
-      if (c.robot) drawRobotFeatures(false);
-      else if (c.smug) drawSmugFace(c.ink || '#2a2438', false);
-      else if (c.cat) drawCatFeatures(c.ink || '#2a2438', false);
-      else {
-        ctx.fillStyle = c.ink || '#2a2438';
-        roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
-        roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
-      }
+      drawCharacterFace(c, c.ink || '#2a2438', false);
       ctx.restore();
 
       // name
@@ -4672,16 +5109,7 @@
       ctx.strokeStyle = c.ink || '#2a2438';
       ctx.lineWidth = 2;
       ctx.stroke();
-      if (c.robot) {
-        drawRobotFeatures(false);
-      } else if (c.smug) {
-        drawSmugFace(c.ink || '#2a2438', false);
-      } else {
-        ctx.fillStyle = c.ink || '#2a2438';
-        roundRectPath(-6, -23, 3.6, 4.4, 1.7); ctx.fill();
-        roundRectPath(2.4, -23, 3.6, 4.4, 1.7); ctx.fill();
-      }
-      if (c.cat) drawCatFeatures(c.ink || '#2a2438', false);
+      drawCharacterFace(c, c.ink || '#2a2438', false);
       if (!unlocked) {
         // padlock hint
         ctx.globalAlpha = 0.85;

@@ -1,0 +1,2024 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>The Shrimpire 🦐 — build your shrimp their dream tank!</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1e2d'/%3E%3Cellipse cx='30' cy='34' rx='15' ry='8' fill='%23ff8b6b'/%3E%3Cpath d='M44 30l10-6-4 8 4 8-10-6z' fill='%23ff7a5c'/%3E%3Ccircle cx='23' cy='30' r='2' fill='%23123'/%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{
+    background:#171310;
+    color:#f3ece3;
+    font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Helvetica,Arial,sans-serif;
+    overflow:hidden;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    -webkit-user-select:none;user-select:none;
+    touch-action:none;
+  }
+  #stage{
+    position:relative;
+    width:min(100vw,calc(100vh * 16 / 9));
+    height:min(100vh,calc(100vw * 9 / 16));
+    overflow:hidden;
+    background:#171310;
+    box-shadow:0 0 90px rgba(0,0,0,.7);
+  }
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+  #clock{
+    position:absolute;right:16px;top:12px;
+    font:600 12px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+    color:#b9a894;letter-spacing:.10em;pointer-events:none;opacity:.75;
+  }
+  #hint{
+    position:absolute;left:0;right:0;bottom:16px;
+    text-align:center;pointer-events:none;
+    font:600 13px/1.6 ui-sans-serif,system-ui,sans-serif;
+    color:#b3a08c;letter-spacing:.06em;
+  }
+  #hint b{color:#f0d9b5}
+  #muteBtn{
+    position:absolute;left:14px;top:12px;
+    background:rgba(48,40,33,.6);color:#c4b09a;
+    border:1px solid rgba(210,185,155,.18);border-radius:11px;
+    font:600 12px/1 inherit;padding:7px 11px;cursor:pointer;
+    transition:background .25s ease,color .25s ease;
+  }
+  #muteBtn:hover{background:rgba(70,58,47,.8);color:#e6d5bd}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="game" width="960" height="540" aria-label="The Shrimpire shrimp tank game"></canvas>
+  <div id="clock">DAY 1 · 00:00</div>
+  <div id="hint"></div>
+  <button id="muteBtn" type="button">🔊 SOUND</button>
+</div>
+
+<script>
+"use strict";
+(function () {
+/* ============================================================
+   THE SHRIMPIRE — build your shrimp their dream tank!
+   ============================================================ */
+
+const W = 960, H = 540;
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+const hintEl = document.getElementById('hint');
+const clockEl = document.getElementById('clock');
+
+/* ---------- tiny helpers ---------- */
+const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
+const lerp = (a, b, t) => a + (b - a) * t;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const easeOut = t => 1 - Math.pow(1 - t, 3);
+
+/* ---------- tank geometry (big rectangle) ---------- */
+const TANK = { x: 96, y: 76, w: 768, h: 386 };
+TANK.x2 = TANK.x + TANK.w;
+TANK.y2 = TANK.y + TANK.h;
+const FLOOR = TANK.y2 - 14;            // top surface of the substrate table
+const STAND_H = 46;
+
+/* ============================================================
+   AUDIO — procedural, no assets
+   ============================================================ */
+const Sound = {
+  ctx: null, muted: false,
+  init() {
+    if (this.ctx) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) this.ctx = new AC();
+    } catch (e) { this.ctx = null; }
+  },
+  tone(freq, dur, type, gain, slideTo) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type || 'sine';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(30, slideTo), t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(gain == null ? 0.08 : gain, t0 + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g); g.connect(this.ctx.destination);
+    o.start(t0); o.stop(t0 + dur + 0.02);
+  },
+  noise(dur, gain, freq) {
+    if (this.muted || !this.ctx) return;
+    const t0 = this.ctx.currentTime;
+    const len = Math.floor(this.ctx.sampleRate * dur);
+    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = this.ctx.createBufferSource(); s.buffer = buf;
+    const f = this.ctx.createBiquadFilter();
+    f.type = 'lowpass'; f.frequency.value = freq || 1400;
+    const g = this.ctx.createGain(); g.gain.value = gain == null ? 0.06 : gain;
+    s.connect(f); f.connect(g); g.connect(this.ctx.destination);
+    s.start(t0);
+  },
+  blip() { this.tone(520, 0.09, 'triangle', 0.07, 760); },
+  complete() {
+    [523, 659, 784, 1046].forEach((f, i) =>
+      setTimeout(() => this.tone(f, 0.28, 'sine', 0.09), i * 95));
+  },
+  chime() { [880, 1174].forEach((f, i) => setTimeout(() => this.tone(f, 0.4, 'sine', 0.07), i * 130)); },
+  pop() { this.tone(300, 0.12, 'square', 0.05, 900); }
+};
+
+/* ============================================================
+   GAME STATE
+   ============================================================ */
+const STAGES = [
+  { key: 'substrate', label: 'POUR SUBSTRATE', hotkey: 'S', gesture: 'HOLD S',
+    message: 'Step 1 — Hold S to pour the sand in for your shrimp.' },
+  { key: 'filter', label: 'INSTALL FILTER', hotkey: 'F', gesture: 'HOLD F',
+    message: 'Step 2 — Hold F to install the filter.' },
+  { key: 'water', label: 'POUR WATER', hotkey: 'W', gesture: 'HOLD W',
+    message: 'Step 3 — Hold W to fill the tank with water.' },
+  { key: 'conditioner', label: 'ADD CONDITIONER', hotkey: 'A', gesture: 'HOLD A',
+    message: 'Step 4 — Hold A to dose the water conditioner.' },
+  { key: 'shrimp', label: 'ADD SHRIMP', hotkey: 'D', gesture: 'HOLD D',
+    message: 'Step 5 — Hold D to acclimate and add your shrimp.' }
+];
+
+const game = {
+  stage: 0,            // 0..STAGES.length (== setup complete)
+  phase: 'setting',    // setting | playing
+  prog: [0, 0, 0, 0, 0],  // completion 0..1 of each stage task
+  holding: -1,         // which stage key is held
+  sandSettle: 0,       // 0..1 how much substrate has settled
+  waterLevel: 0,       // 0..1 target water height
+  waterAnim: 0,        // smoothed render value
+  filter: 0,           // 0..1 how "installed" the filter looks
+  conditioner: 0,      // 0..1 how much conditioner has been dosed
+  flow: 0,             // bubbles/flow intensity
+  clock: 0,            // in-game minutes
+  day: 1,
+  foodCount: 0,
+  foodPellets: [],
+  shrimp: [],
+  bubbles: [],
+  motes: [],
+  time: 0,
+  flash: 0,
+  toast: null,
+  sceneAlpha: 0,
+  selected: null,       // shrimp whose profile is open
+  profileAnim: 0        // 0 hidden .. 1 fully slid in
+};
+
+/* The two shrimp you start with. */
+const FIRE_RED = {
+  id: 'firered', name: 'Fire Red Shrimp', petName: 'Blaze',
+  coat: '#ff5a3c', belly: '#ffd0a8', accent: '#c62d1c',
+  colorName: 'Fire Red',
+  desc: 'A fiery little scrapper with a bold red shell.'
+};
+const BLUE_DREAM = {
+  id: 'bluedream', name: 'Blue Dream Shrimp', petName: 'Midnight',
+  coat: '#4f9dff', belly: '#cfe8ff', accent: '#2a5fd0',
+  colorName: 'Blue Dream',
+  desc: 'A calm dreamer in deep velvety blue.'
+};
+const SPECIES = [FIRE_RED, BLUE_DREAM];
+
+/* ---- Lifespan & care balance ----
+   A game day is 2 real minutes (see the clock in update()).
+   A shrimp lives about a month, and neglect costs 10 health per day. */
+const LIFESPAN_DAYS = 30;        // natural lifespan
+const NEGLECT_PER_DAY = 10;      // health lost per unfed day
+const FEED_RECOVERY = 10;        // health regained per well-fed day
+const HUNGRY_AFTER = 0.75;       // hunger above this counts as unfed
+const FED_BELOW = 0.45;          // hunger below this counts as well fed
+
+/* Rare genetic traits a shrimp can hatch with. */
+const GENES = [
+  { id: 'rilli',   name: 'Rilli Backstripe', rare: 0.14,
+    blurb: 'A pale racing stripe down the back.' },
+  { id: 'shadow',  name: 'Shadow Gene', rare: 0.10,
+    blurb: 'Darker shell pigment along the tail.' },
+  { id: 'pearl',   name: 'Pearl Dots', rare: 0.09,
+    blurb: 'Tiny iridescent speckles on the carapace.' },
+  { id: 'giant',   name: 'Giant Gene', rare: 0.06,
+    blurb: 'Grows noticeably larger than its tankmates.' },
+  { id: 'ember',   name: 'Ember Glow', rare: 0.04,
+    blurb: 'Warm shimmer that flickers under the light.' }
+];
+
+/* ============================================================
+   INPUT
+   ============================================================ */
+const keysDown = Object.create(null);
+
+function stageKeyOf(code) {
+  if (code === 'KeyS') return 0;
+  if (code === 'KeyF') return 1;
+  if (code === 'KeyW') return 2;
+  if (code === 'KeyA') return 3;
+  if (code === 'KeyD') return 4;
+  return -1;
+}
+
+function onKeyDown(e) {
+  Sound.init();
+  if (e.repeat) { if (stageKeyOf(e.code) >= 0) e.preventDefault(); return; }
+  const idx = stageKeyOf(e.code);
+  if (idx >= 0 && game.phase === 'setting') {
+    e.preventDefault();
+    if (idx === game.stage && game.prog[idx] < 1) game.holding = idx;
+    return;
+  }
+  if (e.code === 'KeyR') {
+    resetGame();
+  } else if (e.code === 'KeyM') {
+    toggleMute();
+  }
+}
+
+function onKeyUp(e) {
+  const idx = stageKeyOf(e.code);
+  if (idx >= 0) {
+    keysDown[e.code] = false;
+    if (game.holding === idx) game.holding = -1;
+  }
+}
+
+window.addEventListener('keydown', onKeyDown);
+window.addEventListener('keyup', onKeyUp);
+window.addEventListener('blur', () => { game.holding = -1; });
+
+/* ---------- pointer / touch: on-screen hold-buttons + shop ---------- */
+const holdButtons = [];
+function layoutButtons() {
+  holdButtons.length = 0;
+  if (game.phase !== 'setting') return;
+  const cx = W / 2;
+  const bw = 152, bh = 58, gap = 14;
+  const total = STAGES.length * bw + (STAGES.length - 1) * gap;
+  let x = cx - total / 2;
+  for (let i = 0; i < STAGES.length; i++) {
+    holdButtons.push({ i, x, y: H - 74, w: bw, h: bh, label: STAGES[i].hotkey, locked: i !== game.stage || game.prog[i] >= 1 });
+    x += bw + gap;
+  }
+}
+
+function localPoint(e) {
+  const r = canvas.getBoundingClientRect();
+  const p = e.touches && e.touches[0] ? e.touches[0] : e;
+  return { x: (p.clientX - r.left) * (W / r.width), y: (p.clientY - r.top) * (H / r.height) };
+}
+
+function hitButton(p) {
+  for (const b of holdButtons) {
+    if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) return b;
+  }
+  return null;
+}
+
+function onPress(e) {
+  Sound.init();
+  const p = localPoint(e);
+
+  // tapping anywhere closes an open profile first
+  if (game.selected) {
+    const card = profileRect();
+    const onCard = p.x >= card.x && p.x <= card.x + card.w && p.y >= card.y && p.y <= card.y + card.h;
+    game.selected = null;
+    if (onCard) { e.preventDefault(); return; }   // click inside card just closes it
+    return;
+  }
+
+  if (game.phase === 'setting') {
+    const b = hitButton(p);
+    if (b && !b.locked) { e.preventDefault(); game.holding = b.i; }
+    return;
+  }
+
+  // playing: tap a shrimp to open its profile
+  const hit = shrimpAt(p);
+  if (hit) { e.preventDefault(); game.selected = hit; Sound.blip(); return; }
+
+  // otherwise clicking the water sprinkles food
+  if (p.x > TANK.x && p.x < TANK.x2 && p.y > TANK.y && p.y < TANK.y2) {
+    e.preventDefault();
+    // a tap on the glass startles nearby shrimp
+    game.tap = { x: p.x, y: p.y, t: 0 };
+    dropFood(p.x);
+  }
+}
+
+/* generous circular hit area around each shrimp */
+function shrimpAt(p) {
+  let best = null, bestD = 1e9;
+  for (const s of game.shrimp) {
+    const r = 22 * s.size;
+    const d = Math.hypot(p.x - s.x, p.y - (s.y + Math.sin(s.bob) * 2.4));
+    if (d < r && d < bestD) { bestD = d; best = s; }
+  }
+  return best;
+}
+
+/* profile card slides in from the left */
+const PROFILE = { w: 336, h: 452, pad: 18, margin: 22 };
+function profileRect() {
+  const slide = game.profileAnim === undefined ? 0 : game.profileAnim;
+  // slides in from the right edge
+  const shown = W - PROFILE.w - PROFILE.margin;
+  const x = lerp(W + 24, shown, slide);
+  return { x, y: (H - PROFILE.h) / 2, w: PROFILE.w, h: PROFILE.h };
+}
+
+function onRelease() { game.holding = -1; }
+
+canvas.addEventListener('mousedown', onPress);
+canvas.addEventListener('touchstart', onPress, { passive: false });
+window.addEventListener('mouseup', onRelease);
+window.addEventListener('touchend', onRelease);
+window.addEventListener('touchcancel', onRelease);
+
+/* ============================================================
+   GAME FLOW
+   ============================================================ */
+function showToast(text, dur) {
+  game.toast = { text, t: 0, dur: dur || 2.6 };
+}
+
+function stageComplete(i) {
+  game.prog[i] = 1;
+  game.holding = -1;
+  Sound.complete();
+  game.flash = 1;
+  showToast('✓ ' + STAGES[i].label + ' — DONE');
+
+  if (i === 0) game.sandSettle = 1;
+  if (i === 1) game.flow = 1;
+  if (i === 2) {
+    game.waterLevel = 1;
+    buildMotes();
+  }
+  if (i === 3) {
+    // conditioner fully dosed — the water is safe now
+    game.conditioner = 1;
+    Sound.chime();
+    setTimeout(() => showToast('Water conditioned — safe for livestock.', 3.5), 800);
+  }
+  if (i === 4) {
+    // acclimating + releasing the starter pair
+    setTimeout(() => {
+      game.stage = STAGES.length;
+      game.phase = 'playing';
+      game.sceneAlpha = 1;
+      spawnShrimp(FIRE_RED, false);
+      spawnShrimp(BLUE_DREAM, false);
+      Sound.chime();
+      showToast('Your Fire Red and Blue Dream shrimp are home! 🦐', 4.5);
+      setTimeout(() => showToast('Tap a shrimp to see its profile.', 3.5), 4400);
+    }, 900);
+  }
+
+  if (i < STAGES.length - 1) game.stage = i + 1;
+  layoutButtons();
+}
+
+function resetGame() {
+  game.stage = 0; game.phase = 'setting';
+  game.prog = [0, 0, 0, 0, 0];
+  game.holding = -1; game.sandSettle = 0; game.waterLevel = 0; game.waterAnim = 0;
+  game.filter = 0; game.conditioner = 0; game.flow = 0; game.foodCount = 0;
+  game.shrimp.length = 0; game.foodPellets.length = 0; game.bubbles.length = 0;
+  game.motes.length = 0; game.clock = 0; game.day = 1; game.sceneAlpha = 0;
+  showToast('New tank, new Shrimpire. Hold S to begin.');
+  layoutButtons();
+}
+
+/* ============================================================
+   SHRIMP + CRITTERS
+   ============================================================ */
+function rollGenes(sp) {
+  const out = [];
+  for (const g of GENES) {
+    if (Math.random() < g.rare) out.push(g);
+  }
+  return out;
+}
+
+function spawnShrimp(sp, announce) {
+  const genes = rollGenes(sp);
+  const giant = genes.some(g => g.id === 'giant');
+  const s = {
+    sp,
+    genes,
+    x: rnd(TANK.x + 90, TANK.x2 - 90),
+    y: FLOOR - rnd(18, 90),
+    vx: 0, vy: 0,
+    dir: Math.random() < 0.5 ? -1 : 1,
+    size: rnd(0.85, 1.15) * (giant ? 1.45 : 1),
+    phase: rnd(0, Math.PI * 2),
+    hop: rnd(0, Math.PI * 2),
+    food: 0,
+    hunger: rnd(0.2, 0.7),
+    bob: rnd(0, 6),
+    health: 100,
+    name: sp.petName,
+    ageDays: 0,          // days lived
+    fedToday: false,     // did it eat since the last day tick?
+    lastFedDay: -1,
+    hatched: 0
+  };
+  game.shrimp.push(s);
+  if (announce) Sound.pop();
+  return s;
+}
+
+function dropFood(x) {
+  if (game.foodCount >= 40) return;
+  game.foodCount++;
+  game.foodPellets.push({ x, y: TANK.y + 18, vy: 26, wob: rnd(0, 6.28) });
+  Sound.blip();
+}
+
+function buildMotes() {
+  game.motes.length = 0;
+  for (let i = 0; i < 70; i++) {
+    game.motes.push({ x: rnd(TANK.x, TANK.x2), y: rnd(TANK.y + 10, FLOOR), r: rnd(0.7, 2.1), sp: rnd(3, 12) });
+  }
+}
+
+/* ============================================================
+   UPDATE
+   ============================================================ */
+function update(dt) {
+  const d = dt;
+  game.time += dt;
+
+  // --- stage progress while holding ---
+  if (game.phase === 'setting' && game.holding >= 0 && game.holding === game.stage && game.prog[game.stage] < 1) {
+    const rates = [0.42, 0.5, 0.36, 0.46, 0.38];   // seconds-to-fill vary per task
+    const before = game.prog[game.holding];
+    game.prog[game.holding] = clamp(before + rates[game.holding] * dt, 0, 1);
+    // per-stage progress ticks
+    if (Math.floor(before * 14) !== Math.floor(game.prog[game.holding] * 14)) {
+      const h = game.holding;
+      if (h === 0) Sound.noise(0.12, 0.03, 900);          // sand
+      else if (h === 1) Sound.tone(180, 0.08, 'sawtooth', 0.03, 240);  // filter
+      else if (h === 2) Sound.noise(0.18, 0.035, 700);    // water
+      else if (h === 3) Sound.tone(520, 0.07, 'sine', 0.025, 660);     // conditioner drip
+      else Sound.tone(300, 0.09, 'triangle', 0.03, 420);  // shrimp release
+    }
+    if (game.prog[game.holding] >= 1) stageComplete(game.holding);
+  }
+
+  // --- derived visuals ---
+  game.sandSettle = lerp(game.sandSettle, game.prog[0], 1 - Math.pow(0.001, dt));
+  game.filter = lerp(game.filter, game.prog[1], 1 - Math.pow(0.004, dt));
+  game.waterAnim = lerp(game.waterAnim, game.prog[2], 1 - Math.pow(0.0015, dt));
+  game.conditioner = lerp(game.conditioner, game.prog[3], 1 - Math.pow(0.004, dt));
+  game.flash = Math.max(0, game.flash - dt * 1.6);
+  if (game.toast) { game.toast.t += dt; if (game.toast.t > game.toast.dur) game.toast = null; }
+  if (game.tap) { game.tap.t += dt; if (game.tap.t > 0.6) game.tap = null; }
+
+  // --- profile panel slides in from the left ---
+  const wantProfile = game.selected ? 1 : 0;
+  game.profileAnim = lerp(game.profileAnim, wantProfile, 1 - Math.pow(0.0005, dt));
+  // drop the selection if that shrimp somehow vanished
+  if (game.selected && game.shrimp.indexOf(game.selected) === -1) game.selected = null;
+
+  // --- water level follows the poured amount; player can aim it ---
+  const targetWater = game.prog[2];
+  game.waterLevel = lerp(game.waterLevel, targetWater, 1 - Math.pow(0.002, dt));
+
+  // --- bubbles from the filter ---
+  if (game.filter > 0.05) {
+    if (Math.random() < game.filter * 22 * dt) {
+      game.bubbles.push({
+        x: TANK.x2 - 62 + rnd(-9, 9),
+        y: FLOOR - 26,
+        r: rnd(2, 5.5),
+        vy: rnd(26, 58),
+        wob: rnd(0, 6.28)
+      });
+    }
+  }
+  for (let i = game.bubbles.length - 1; i >= 0; i--) {
+    const b = game.bubbles[i];
+    b.y -= b.vy * dt;
+    b.wob += dt * 3;
+    b.x += Math.sin(b.wob) * 12 * dt;
+    const surface = waterY();
+    if (b.y < surface + 4) { game.bubbles.splice(i, 1); }
+  }
+
+  // --- motes drift ---
+  for (const m of game.motes) {
+    m.y -= m.sp * dt * 0.35;
+    m.x += Math.sin(game.time * 0.7 + m.y * 0.03) * 4 * dt;
+    if (m.y < TANK.y + 6) { m.y = FLOOR - 4; m.x = rnd(TANK.x + 6, TANK.x2 - 8); }
+  }
+
+  // --- food pellets sink ---
+  for (let i = game.foodPellets.length - 1; i >= 0; i--) {
+    const p = game.foodPellets[i];
+    p.wob += dt * 2.4;
+    p.x += Math.sin(p.wob) * 9 * dt;
+    p.y += p.vy * dt;
+    if (p.y > FLOOR - 5) {
+      if (game.sandSettle > 0.15) {
+        p.vy = 0;
+        p.y = FLOOR - 5;
+      } else { game.foodPellets.splice(i, 1); }
+    }
+  }
+
+  // --- shrimp AI ---
+  for (const s of game.shrimp) {
+    s.phase += dt * 1.6;
+    s.bob += dt * 2.2;
+    s.hatched += dt;
+    s.hunger = Math.min(1, s.hunger + dt * 0.012);
+
+    // Age measured from this shrimp's own birth, not the tank's age.
+    // Neglect costs 10 health a day; good feeding gives 10 back.
+    const nowDays = game.day - 1 + game.clock / 1440;
+    if (s.bornDay === undefined) { s.bornDay = nowDays; s.dayTick = game.day; }  // first day is free
+    s.ageDays = Math.max(0, nowDays - s.bornDay);
+    if (s.dayTick === undefined) s.dayTick = game.day;
+    if (s.dayTick < game.day) {
+      s.dayTick = game.day;
+      if (s.health > 0) {
+        const wellFed = s.lastFedDay >= game.day - 1;
+        if (wellFed) s.health = Math.min(100, s.health + FEED_RECOVERY);
+        else s.health = Math.max(0, s.health - NEGLECT_PER_DAY);
+      }
+    }
+    // natural end of life
+    if (s.ageDays >= LIFESPAN_DAYS) s.health = 0;
+
+    // --- startle / dart ---
+    // A frightened shrimp flicks its tail and rockets away, then coasts to a stop.
+    s.dart = Math.max(0, (s.dart || 0) - dt);
+    s.startleCool = Math.max(0, (s.startleCool || 0) - dt);
+
+    if (s.dart <= 0 && s.startleCool <= 0 && s.health > 0) {
+      let scare = 0, sx = 0, sy = 0;
+
+      // a food pellet dropping right on top of it
+      for (const p of game.foodPellets) {
+        const dx = s.x - p.x, dy = s.y - p.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 60 * 60) { scare = Math.max(scare, 1 - Math.sqrt(d2) / 60); sx += dx; sy += dy; }
+      }
+
+      // a tap on the glass near it
+      if (game.tap && game.tap.t < 0.25) {
+        const dx = s.x - game.tap.x, dy = s.y - game.tap.y;
+        const d2 = dx * dx + dy * dy;
+        if (d2 < 190 * 190) { scare = Math.max(scare, 1.6 * (1 - Math.sqrt(d2) / 190)); sx += dx; sy += dy; }
+      }
+
+      // very hungry shrimp get jittery
+      if (s.hunger > 0.9 && Math.random() < dt * 0.12) { scare = 0.7; sx = rnd(-1, 1); sy = rnd(-1, 1); }
+
+      if (scare > 0.35) {
+        const len = Math.hypot(sx, sy) || 1;
+        let ux = sx / len, uy = sy / len;
+        // bias upward — shrimp flick up and away
+        uy -= 0.55;
+        const ul = Math.hypot(ux, uy) || 1;
+        ux /= ul; uy /= ul;
+
+        const power = (210 + 150 * Math.min(1, scare)) * s.size;
+        s.vx = ux * power;
+        s.vy = uy * power;
+        s.dart = 0.55;                    // burst window
+        s.startleCool = rnd(2.4, 5.0);    // don't spam
+        s.dir = ux < 0 ? -1 : 1;
+        s.tailFlick = 1;
+        Sound.tone(240, 0.07, 'square', 0.025, 90);
+      }
+    }
+
+    // during a dart the shrimp coasts on its burst (see the drag below)
+
+    // seek nearest food when hungry
+    let target = null, best = 1e9;
+    if (s.hunger > 0.25) {
+      for (const p of game.foodPellets) {
+        const dx = p.x - s.x, dy = p.y - s.y;
+        const dd = dx * dx + dy * dy;
+        if (dd < best) { best = dd; target = p; }
+      }
+    }
+
+    if (target) {
+      const dx = target.x - s.x, dy = target.y - s.y;
+      const dist = Math.hypot(dx, dy) || 1;
+      if (dist < 9) {
+        // eat
+        s.hunger = Math.max(0, s.hunger - 0.85);
+        s.lastFedDay = game.day;      // counts as fed for today's health tick
+        s.food = 1;
+        const idx = game.foodPellets.indexOf(target);
+        if (idx >= 0) { game.foodPellets.splice(idx, 1); game.foodCount = Math.max(0, game.foodCount - 1); }
+        Sound.tone(700, 0.07, 'triangle', 0.04, 980);
+      } else {
+        s.vx = lerp(s.vx, (dx / dist) * 34 * s.size, dt * 2.4);
+        s.vy = lerp(s.vy, (dy / dist) * 22 * s.size, dt * 2.4);
+      }
+    } else {
+      // idle wander along the substrate
+      if (Math.random() < dt * 0.5) s.dir = Math.random() < 0.5 ? -1 : 1;
+      const restY = FLOOR - rnd(14, 70);
+      s.vx = lerp(s.vx, s.dir * rnd(9, 22) * s.size, dt * 1.2);
+      s.vy = lerp(s.vy, (restY - s.y) * 0.9, dt * 1.4);
+    }
+
+    // while darting, coast on the burst and only bleed speed off gradually
+    if (s.dart > 0) {
+      s.vx *= Math.pow(0.16, dt);
+      s.vy *= Math.pow(0.16, dt);
+    }
+    s.tailFlick = Math.max(0, (s.tailFlick || 0) - dt * 2.2);
+
+    s.x += s.vx * dt;
+    s.y += s.vy * dt;
+
+    // walls
+    if (s.x < TANK.x + 26) { s.x = TANK.x + 26; s.vx = Math.abs(s.vx); s.dir = 1; }
+    if (s.x > TANK.x2 - 26) { s.x = TANK.x2 - 26; s.vx = -Math.abs(s.vx); s.dir = -1; }
+    const ceil = waterY() + 22;
+    if (s.y < ceil) { s.y = ceil; s.vy = Math.abs(s.vy); }
+    if (s.y > FLOOR - 8) { s.y = FLOOR - 8; s.vy = -Math.abs(s.vy) * 0.4; }
+    if (Math.abs(s.vx) > 3) s.dir = s.vx < 0 ? -1 : 1;
+    s.food = Math.max(0, s.food - dt * 0.5);
+  }
+
+  // --- in-game clock ---
+  game.clock += d * 12;              // 12 game-minutes per real second
+  while (game.clock >= 1440) { game.clock -= 1440; game.day++; }
+  const hh = String(Math.floor(game.clock / 60)).padStart(2, '0');
+  const mm = String(Math.floor(game.clock % 60)).padStart(2, '0');
+  clockEl.textContent = 'DAY ' + game.day + ' · ' + hh + ':' + mm;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function waterY() {
+  const maxFill = 1 - 0.16;                    // leave a little air gap at the top
+  const h = TANK.h * clamp(game.waterAnim, 0, 1) * maxFill;
+  return TANK.y2 - h;
+}
+
+function roundRect(c, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.arcTo(x + w, y, x + w, y + h, rr);
+  c.arcTo(x + w, y + h, x, y + h, rr);
+  c.arcTo(x, y + h, x, y, rr);
+  c.arcTo(x, y, x + w, y, rr);
+  c.closePath();
+}
+
+function drawRoom() {
+  // cozy wall — warm plaster in lamplight
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#4a3b2f');
+  g.addColorStop(0.5, '#3a2e25');
+  g.addColorStop(1, '#2a211a');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, W, H);
+
+  // soft vertical plaster texture (no hard grid — keeps it from feeling empty)
+  for (let i = 0; i < 26; i++) {
+    const x = (i * 137) % W;
+    ctx.fillStyle = 'rgba(255,220,180,' + (0.006 + (i % 3) * 0.004).toFixed(3) + ')';
+    ctx.fillRect(x, 0, 26 + (i % 5) * 8, H);
+  }
+
+  const floorY = H - 64;
+
+  // --- window with warm evening light (upper left) ---
+  drawWindow(40, 96, 138, 122);
+
+  // --- framed picture (upper right) ---
+  drawPicture(792, 100, 112, 88);
+
+  // --- shelf with little plants (mid left, above floor) ---
+  drawShelf(28, 300, 176);
+
+  // --- potted plant on the floor, right of the stand ---
+  drawPottedPlant(898, floorY, 1.0);
+  drawPottedPlant(44, floorY, 0.78);
+
+  // --- floor ---
+  const fg = ctx.createLinearGradient(0, floorY, 0, H);
+  fg.addColorStop(0, '#3a2a1e');
+  fg.addColorStop(1, '#241a12');
+  ctx.fillStyle = fg;
+  ctx.fillRect(0, floorY, W, H - floorY);
+  // floorboard seams
+  ctx.strokeStyle = 'rgba(0,0,0,.20)';
+  ctx.lineWidth = 1;
+  for (let x = -40; x < W + 40; x += 54) {
+    ctx.beginPath();
+    ctx.moveTo(x, floorY); ctx.lineTo(x + 22, H);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255,225,190,.05)';
+  ctx.fillRect(0, floorY, W, 2);
+
+  // --- cozy rug under the stand ---
+  ctx.save();
+  ctx.globalAlpha = 0.5;
+  const rugG = ctx.createLinearGradient(0, floorY + 6, 0, H);
+  rugG.addColorStop(0, '#7d4f42');
+  rugG.addColorStop(1, '#5c3a31');
+  ctx.fillStyle = rugG;
+  roundRect(ctx, TANK.x - 70, floorY + 8, TANK.w + 140, H - floorY - 12, 18);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(240,205,170,.16)';
+  ctx.lineWidth = 2;
+  roundRect(ctx, TANK.x - 58, floorY + 16, TANK.w + 116, H - floorY - 28, 14);
+  ctx.stroke();
+  ctx.restore();
+
+  // --- wooden tank stand ---
+  const sx = TANK.x - 26, sw = TANK.w + 52;
+  const sg = ctx.createLinearGradient(0, TANK.y2, 0, TANK.y2 + STAND_H + 14);
+  sg.addColorStop(0, '#7a5c3f');
+  sg.addColorStop(0.5, '#5a442f');
+  sg.addColorStop(1, '#3a2a1d');
+  ctx.fillStyle = sg;
+  roundRect(ctx, sx, TANK.y2 - 6, sw, STAND_H + 20, 10);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255,220,180,.10)';
+  ctx.stroke();
+  // stand panel detail
+  ctx.strokeStyle = 'rgba(0,0,0,.22)';
+  ctx.lineWidth = 1.4;
+  for (let i = 1; i < 5; i++) {
+    const dx = sx + (sw / 5) * i;
+    ctx.beginPath(); ctx.moveTo(dx, TANK.y2 + 2); ctx.lineTo(dx, TANK.y2 + STAND_H + 8); ctx.stroke();
+  }
+
+  // --- warm lamp glow ---
+  const gg = ctx.createRadialGradient(W / 2, TANK.y + TANK.h / 2, 40, W / 2, TANK.y + TANK.h / 2, 620);
+  gg.addColorStop(0, 'rgba(255,190,120,' + (0.06 + game.waterAnim * 0.08).toFixed(3) + ')');
+  gg.addColorStop(1, 'rgba(255,190,120,0)');
+  ctx.fillStyle = gg;
+  ctx.fillRect(0, 0, W, H);
+}
+
+function drawWindow(x, y, w, h) {
+  ctx.save();
+  // frame
+  ctx.fillStyle = '#5a4430';
+  roundRect(ctx, x - 7, y - 7, w + 14, h + 14, 8); ctx.fill();
+  // evening sky
+  const sky = ctx.createLinearGradient(0, y, 0, y + h);
+  sky.addColorStop(0, '#8a6a52');
+  sky.addColorStop(0.55, '#b9855c');
+  sky.addColorStop(1, '#d9a06a');
+  ctx.fillStyle = sky;
+  roundRect(ctx, x, y, w, h, 4); ctx.fill();
+  // soft sun glow
+  const sun = ctx.createRadialGradient(x + w * 0.68, y + h * 0.72, 4, x + w * 0.68, y + h * 0.72, 62);
+  sun.addColorStop(0, 'rgba(255,225,170,.85)');
+  sun.addColorStop(1, 'rgba(255,225,170,0)');
+  ctx.fillStyle = sun;
+  roundRect(ctx, x, y, w, h, 4); ctx.fill();
+  // mullions
+  ctx.strokeStyle = '#5a4430';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(x + w / 2, y); ctx.lineTo(x + w / 2, y + h);
+  ctx.moveTo(x, y + h / 2); ctx.lineTo(x + w, y + h / 2);
+  ctx.stroke();
+  // sill
+  ctx.fillStyle = '#6b5138';
+  roundRect(ctx, x - 12, y + h + 5, w + 24, 9, 4); ctx.fill();
+  ctx.restore();
+}
+
+function drawPicture(x, y, w, h) {
+  ctx.save();
+  ctx.fillStyle = '#6b5138';
+  roundRect(ctx, x - 5, y - 5, w + 10, h + 10, 5); ctx.fill();
+  ctx.fillStyle = '#2e4257';
+  roundRect(ctx, x, y, w, h, 3); ctx.fill();
+  // little shrimp doodle in the frame
+  ctx.save();
+  ctx.translate(x + w / 2, y + h / 2);
+  ctx.scale(1.5, 1.5);
+  ctx.fillStyle = '#ff8f6b';
+  ctx.beginPath(); ctx.ellipse(0, 0, 11, 6, 0, 0, 6.2832); ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(-10, 0); ctx.lineTo(-17, -6); ctx.lineTo(-17, 6);
+  ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(10, -2); ctx.lineTo(18, 0); ctx.lineTo(10, 2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1a1a1a';
+  ctx.beginPath(); ctx.arc(5, -2, 1.8, 0, 6.2832); ctx.fill();
+  ctx.restore();
+  ctx.restore();
+}
+
+function drawShelf(x, y, w) {
+  ctx.save();
+  // bracket shelf
+  ctx.fillStyle = '#6b5138';
+  roundRect(ctx, x, y, w, 9, 3); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)';
+  ctx.fillRect(x, y + 9, w, 3);
+
+  // a few small books
+  const cols = ['#8a5a4a', '#5a7a6a', '#7a6a4a', '#6a5a7a'];
+  let bx = x + 12;
+  for (let i = 0; i < 4; i++) {
+    const bw = 9, bh = 26 + (i % 3) * 5;
+    ctx.fillStyle = cols[i];
+    roundRect(ctx, bx, y - bh, bw, bh, 2); ctx.fill();
+    bx += bw + 3;
+  }
+  // small potted plant on the shelf
+  drawPottedPlant(x + w - 34, y, 0.42);
+  ctx.restore();
+}
+
+function drawPottedPlant(cx, baseY, scale) {
+  ctx.save();
+  ctx.translate(cx, baseY);
+  ctx.scale(scale, scale);
+  // terracotta pot
+  ctx.fillStyle = '#a9663f';
+  ctx.beginPath();
+  ctx.moveTo(-16, -26); ctx.lineTo(16, -26); ctx.lineTo(11, 0); ctx.lineTo(-11, 0);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#8d5233';
+  roundRect(ctx, -18, -30, 36, 7, 3); ctx.fill();
+  // leaves
+  const greens = ['#4f7a4a', '#5f8d55', '#3f6a3f', '#6b9a5e'];
+  for (let i = 0; i < 7; i++) {
+    const a = -Math.PI / 2 + (i - 3) * 0.36;
+    const len = 30 + (i % 3) * 12;
+    ctx.save();
+    ctx.translate(0, -30);
+    ctx.rotate(a);
+    ctx.fillStyle = greens[i % greens.length];
+    ctx.beginPath();
+    ctx.ellipse(len * 0.5, 0, len * 0.5, 6, 0, 0, 6.2832);
+    ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+function clipTank() {
+  ctx.save();
+  roundRect(ctx, TANK.x, TANK.y, TANK.w, TANK.h, 12);
+  ctx.clip();
+}
+
+function drawTankBack() {
+  // Glass is transparent — the room behind the tank must stay visible.
+  // A very light tint only, so the glass still reads as glass.
+  const g = ctx.createLinearGradient(0, TANK.y, 0, TANK.y2);
+  g.addColorStop(0, 'rgba(196,224,236,.10)');
+  g.addColorStop(1, 'rgba(150,190,210,.06)');
+  ctx.fillStyle = g;
+  ctx.fillRect(TANK.x, TANK.y, TANK.w, TANK.h);
+
+  // back wall ripple light — slow and gentle
+  ctx.globalAlpha = 0.08 + game.waterAnim * 0.10;
+  ctx.strokeStyle = '#dceef4';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 7; i++) {
+    const y = TANK.y + 40 + i * 34;
+    ctx.beginPath();
+    for (let x = TANK.x; x <= TANK.x2; x += 12) {
+      const yy = y + Math.sin(x * 0.014 + game.time * 0.6 + i) * 4 * game.waterAnim;
+      x === TANK.x ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+}
+
+function drawSubstrate() {
+  const s = game.sandSettle;
+  if (s <= 0.001) return;
+  const maxH = 74;
+  const h = maxH * easeOut(s);
+  const y = FLOOR - h;
+  const g = ctx.createLinearGradient(0, y, 0, FLOOR);
+  g.addColorStop(0, '#f0dcbb');
+  g.addColorStop(0.5, '#dcc09a');
+  g.addColorStop(1, '#bb9d78');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.moveTo(TANK.x, FLOOR);
+  // a gently dune-y surface
+  for (let x = TANK.x; x <= TANK.x2; x += 8) {
+    const n = Math.sin(x * 0.021 + 1.7) * 4 + Math.sin(x * 0.007) * 6;
+    const t = (x - TANK.x) / TANK.w;
+    const mound = Math.sin(t * Math.PI) * 9;
+    ctx.lineTo(x, y + n * (1 - t * 0.4) + mound * 0.6 - (1 - t) * 3);
+  }
+  ctx.lineTo(TANK.x2, FLOOR);
+  ctx.closePath();
+  ctx.fill();
+
+  // grains
+  ctx.fillStyle = 'rgba(120,90,58,.30)';
+  const grains = Math.floor(320 * s);
+  for (let i = 0; i < grains; i++) {
+    const gx = TANK.x + ((i * 137.5) % TANK.w);
+    const gy = y + ((i * 61.3) % Math.max(1, h - 3));
+    ctx.fillRect(gx, gy, 2, 1.5);
+  }
+  // darker under-layer
+  ctx.fillStyle = 'rgba(70,45,25,.35)';
+  ctx.fillRect(TANK.x, FLOOR - 6, TANK.w, 6);
+}
+
+/* Stage 4: conditioner bottle drizzling into the tank. */
+function drawConditioner() {
+  const c = game.conditioner;
+  if (c <= 0.02) return;
+  const alpha = clamp(c * 1.4, 0, 1);
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // bottle hovers at the top-left of the tank and tips as it empties
+  const tilt = lerp(-0.15, -0.5, easeOut(c));
+  const bx = TANK.x + 132;
+  const by = TANK.y - 4;
+
+  ctx.save();
+  ctx.translate(bx, by);
+  ctx.rotate(tilt);
+
+  // bottle body
+  const g = ctx.createLinearGradient(-14, -46, 16, 10);
+  g.addColorStop(0, '#7fb6c9');
+  g.addColorStop(1, '#41718a');
+  ctx.fillStyle = g;
+  roundRect(ctx, -15, -46, 30, 46, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(220,245,255,.3)';
+  ctx.lineWidth = 1.4; ctx.stroke();
+
+  // label
+  ctx.fillStyle = 'rgba(245,250,255,.85)';
+  roundRect(ctx, -11, -32, 22, 20, 3); ctx.fill();
+  ctx.fillStyle = '#2c5568';
+  ctx.font = '700 8px ui-monospace,monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('H₂O', 0, -23);
+  ctx.fillText('SAFE', 0, -15);
+  ctx.textAlign = 'left';
+
+  // cap / spout
+  ctx.fillStyle = '#2f5468';
+  roundRect(ctx, -6, -54, 12, 10, 3); ctx.fill();
+
+  // remaining liquid level drops as it doses
+  const lvl = 1 - c;
+  if (lvl > 0.02) {
+    ctx.fillStyle = 'rgba(140,220,235,.5)';
+    roundRect(ctx, -12, -46 + 44 * (1 - lvl), 24, 44 * lvl, 5); ctx.fill();
+  }
+  ctx.restore();
+
+  // falling droplets
+  const n = 3;
+  for (let i = 0; i < n; i++) {
+    const t = ((game.time * 1.5 + i / n) % 1);
+    const dy = TANK.y + 6 + t * (waterY() - TANK.y);
+    ctx.fillStyle = 'rgba(190,240,250,' + (0.7 * (1 - t)).toFixed(2) + ')';
+    ctx.beginPath();
+    ctx.ellipse(bx + 14 + Math.sin(t * 6 + i) * 2, dy, 2.4, 3.6, 0, 0, 6.2832);
+    ctx.fill();
+  }
+
+  // faint blue tint spreading through the water as it mixes
+  const wy = waterY();
+  if (game.waterAnim > 0.1) {
+    ctx.globalAlpha = alpha * 0.20 * (0.6 + 0.4 * Math.sin(game.time * 1.4));
+    const tg = ctx.createLinearGradient(0, wy, 0, TANK.y2);
+    tg.addColorStop(0, 'rgba(150,230,245,.5)');
+    tg.addColorStop(1, 'rgba(150,230,245,0)');
+    ctx.fillStyle = tg;
+    ctx.fillRect(TANK.x, wy, TANK.w, TANK.y2 - wy);
+  }
+
+  ctx.restore();
+}
+
+/* Stage 5: the shrimp acclimation bag floating in the tank. */
+function drawAcclimationBag() {
+  const p = game.prog[4];
+  if (p <= 0.01 || game.phase !== 'setting') return;
+
+  const cx = W / 2;
+  // floats in the middle, then sinks and opens near the end
+  const floatY = TANK.y + 96 + Math.sin(game.time * 1.3) * 5;
+  const release = clamp((p - 0.75) / 0.25, 0, 1);
+  const cy = lerp(floatY, FLOOR - 46, easeOut(release));
+  const a = clamp(p * 1.6, 0, 1);
+
+  ctx.save();
+  ctx.globalAlpha = a;
+
+  // bag outline
+  const bw = 78, bh = 62;
+  ctx.fillStyle = 'rgba(205,235,250,.20)';
+  ctx.beginPath();
+  ctx.moveTo(cx - bw / 2, cy - bh / 2);
+  ctx.quadraticCurveTo(cx - bw / 2 - 8, cy, cx - bw / 2, cy + bh / 2);
+  ctx.quadraticCurveTo(cx, cy + bh / 2 + 8, cx + bw / 2, cy + bh / 2);
+  ctx.quadraticCurveTo(cx + bw / 2 + 8, cy, cx + bw / 2, cy - bh / 2);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(225,248,255,.55)';
+  ctx.lineWidth = 1.8; ctx.stroke();
+
+  // water inside
+  ctx.fillStyle = 'rgba(150,215,235,.30)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + 6, bw / 2 - 6, bh / 2 - 8, 0, 0, 6.2832);
+  ctx.fill();
+
+  // the two shrimp waiting inside
+  const bob = Math.sin(game.time * 2.2) * 2;
+  drawBagShrimp(cx - 16, cy + 4 + bob, FIRE_RED, 1.5);
+  drawBagShrimp(cx + 17, cy + 10 - bob, BLUE_DREAM, 1.5);
+
+  // tied top
+  ctx.fillStyle = 'rgba(230,245,255,.4)';
+  roundRect(ctx, cx - 12, cy - bh / 2 - 7, 24, 9, 4); ctx.fill();
+
+  // opening up near release
+  if (release > 0.4) {
+    ctx.globalAlpha = a * release;
+    ctx.strokeStyle = 'rgba(200,245,255,.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 26 + release * 16, 0.4, Math.PI - 0.4);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+function drawBagShrimp(x, y, sp, scale) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  const body = ctx.createLinearGradient(-8, -5, 10, 6);
+  body.addColorStop(0, sp.accent);
+  body.addColorStop(0.5, sp.coat);
+  body.addColorStop(1, sp.belly);
+  ctx.fillStyle = sp.accent;
+  ctx.beginPath();
+  ctx.moveTo(-7, 0); ctx.lineTo(-12, -5); ctx.lineTo(-12, 5);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = body;
+  ctx.beginPath(); ctx.ellipse(0, 0, 8, 4.6, 0, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = '#12161f';
+  ctx.beginPath(); ctx.arc(4.5, -1.4, 1.4, 0, 6.2832); ctx.fill();
+  ctx.restore();
+}
+
+function drawFilter() {
+  const f = game.filter;
+  if (f <= 0.02) return;
+  const alpha = clamp(f * 1.2, 0, 1);
+  // hang from the right rim, slides down as it installs
+  const drop = lerp(-46, 0, easeOut(f));
+  const bx = TANK.x2 - 84;
+  const by = TANK.y + 8 + drop;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // pipe over the rim
+  ctx.fillStyle = '#39485c';
+  roundRect(ctx, bx + 30, TANK.y - 20, 26, 26, 6);
+  ctx.fill();
+
+  // main body
+  const g = ctx.createLinearGradient(bx, by, bx + 96, by + 128);
+  g.addColorStop(0, '#4a5c72');
+  g.addColorStop(1, '#212d3c');
+  ctx.fillStyle = g;
+  roundRect(ctx, bx, by, 92, 124, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(180,225,255,.22)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // intake slots
+  ctx.fillStyle = 'rgba(10,18,26,.75)';
+  for (let i = 0; i < 6; i++) ctx.fillRect(bx + 14, by + 62 + i * 9, 64, 4);
+
+  // cartridge window
+  ctx.fillStyle = 'rgba(235,205,160,.16)';
+  roundRect(ctx, bx + 12, by + 12, 68, 40, 8);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(245,225,190,.28)';
+  ctx.stroke();
+
+  // LED
+  const pulse = 0.6 + 0.4 * Math.sin(game.time * 4);
+  ctx.fillStyle = 'rgba(190,235,170,' + (0.45 + pulse * 0.45).toFixed(2) + ')';
+  ctx.beginPath(); ctx.arc(bx + 78, by + 108, 4, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(190,235,170,.12)';
+  ctx.beginPath(); ctx.arc(bx + 78, by + 108, 12, 0, 6.2832); ctx.fill();
+
+  ctx.restore();
+}
+
+function drawWater() {
+  const wy = waterY();
+  const wh = TANK.y2 - wy;
+  if (wh <= 2) return;
+
+  ctx.save();
+  const g = ctx.createLinearGradient(0, wy, 0, TANK.y2);
+  g.addColorStop(0, 'rgba(190,225,225,.30)');
+  g.addColorStop(0.5, 'rgba(140,195,205,.26)');
+  g.addColorStop(1, 'rgba(90,140,160,.36)');
+  ctx.fillStyle = g;
+  ctx.fillRect(TANK.x, wy, TANK.w, wh);
+
+  // calm surface line
+  ctx.strokeStyle = 'rgba(235,248,245,.68)';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  for (let x = TANK.x; x <= TANK.x2; x += 6) {
+    const yy = wy + Math.sin(x * 0.028 + game.time * 1.1) * 2.5 + Math.sin(x * 0.009 - game.time * 0.6) * 1.5;
+    x === TANK.x ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+  }
+  ctx.stroke();
+
+  // slow caustic shimmer
+  ctx.globalAlpha = 0.07;
+  ctx.fillStyle = '#eafaf5';
+  for (let i = 0; i < 5; i++) {
+    const y = wy + 24 + i * 52 + Math.sin(game.time * 0.45 + i) * 7;
+    if (y > TANK.y2) continue;
+    ctx.beginPath();
+    for (let x = TANK.x; x <= TANK.x2; x += 10) {
+      const yy = y + Math.sin(x * 0.02 + game.time * 0.7 + i * 1.2) * 5;
+      x === TANK.x ? ctx.moveTo(x, yy) : ctx.lineTo(x, yy);
+    }
+    ctx.lineWidth = 8; ctx.strokeStyle = '#eafaf5'; ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+function drawShrimpSprite(s) {
+  const sc = s.size;
+  const dashing = (s.dart || 0) > 0;
+  const speed = Math.hypot(s.vx, s.vy);
+  const bobY = dashing ? 0 : Math.sin(s.bob) * 2.4;
+  // tail beats fast while darting, relaxed otherwise
+  const tailSw = dashing
+    ? Math.sin(game.time * 34 + s.phase) * 0.55
+    : Math.sin(game.time * 5 + s.phase) * 0.32;
+  const legSw = Math.sin(game.time * (dashing ? 22 : 7) + s.phase) * (dashing ? 0.8 : 0.5);
+
+  // --- motion streak while darting ---
+  if (dashing && speed > 40) {
+    const ang = Math.atan2(s.vy, s.vx);
+    const len = Math.min(46, speed * 0.20);
+    ctx.save();
+    ctx.translate(s.x, s.y + bobY);
+    ctx.rotate(ang);
+    const trail = ctx.createLinearGradient(-len, 0, 0, 0);
+    trail.addColorStop(0, 'rgba(255,255,255,0)');
+    trail.addColorStop(1, 'rgba(255,255,255,.34)');
+    ctx.fillStyle = trail;
+    ctx.beginPath();
+    ctx.moveTo(0, -6 * sc);
+    ctx.lineTo(-len, -1.2 * sc);
+    ctx.lineTo(-len, 1.2 * sc);
+    ctx.lineTo(0, 6 * sc);
+    ctx.closePath();
+    ctx.fill();
+
+    // a couple of speed lines behind it
+    ctx.strokeStyle = 'rgba(255,255,255,.28)';
+    ctx.lineWidth = 1.4;
+    for (let i = -1; i <= 1; i++) {
+      ctx.beginPath();
+      ctx.moveTo(-len * 0.5, i * 7 * sc);
+      ctx.lineTo(-len * 1.15, i * 9 * sc);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.translate(s.x, s.y + bobY);
+  ctx.scale(s.dir * sc, sc);
+
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,.16)';
+  ctx.beginPath(); ctx.ellipse(2, FLOOR - (s.y + bobY) - 2, 13, 4, 0, 0, 6.2832); ctx.fill();
+
+  // legs
+  ctx.strokeStyle = s.sp.accent;
+  ctx.lineWidth = 1.6;
+  for (let i = 0; i < 4; i++) {
+    const lx = -4 + i * 6;
+    ctx.beginPath();
+    ctx.moveTo(lx, 5);
+    ctx.lineTo(lx + Math.sin(legSw + i) * 3, 13);
+    ctx.stroke();
+  }
+
+  // antennae
+  ctx.strokeStyle = 'rgba(255,255,255,.55)';
+  ctx.lineWidth = 1.1;
+  ctx.beginPath();
+  ctx.moveTo(14, -3); ctx.quadraticCurveTo(26, -12 - Math.sin(game.time * 3 + s.phase) * 2, 34, -14);
+  ctx.moveTo(14, 0); ctx.quadraticCurveTo(26, -4, 34, -6);
+  ctx.stroke();
+
+  // tail fan
+  ctx.save();
+  ctx.translate(-11, 1);
+  ctx.rotate(tailSw);
+  ctx.fillStyle = s.sp.accent;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(-11, -8); ctx.lineTo(-15, 0); ctx.lineTo(-11, 8);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // segmented body
+  const body = ctx.createLinearGradient(-12, -8, 16, 10);
+  body.addColorStop(0, s.sp.accent);
+  body.addColorStop(0.45, s.sp.coat);
+  body.addColorStop(1, s.sp.belly);
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(-13, 0);
+  ctx.quadraticCurveTo(-8, -11, 6, -9);
+  ctx.quadraticCurveTo(18, -8, 18, 0);
+  ctx.quadraticCurveTo(16, 9, 4, 10);
+  ctx.quadraticCurveTo(-9, 10, -13, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // shell stripes
+  ctx.strokeStyle = 'rgba(255,255,255,.30)';
+  ctx.lineWidth = 1.2;
+  for (let i = 0; i < 4; i++) {
+    const px = -6 + i * 6;
+    ctx.beginPath();
+    ctx.moveTo(px, -8.5); ctx.quadraticCurveTo(px + 2, 0, px - 1, 9);
+    ctx.stroke();
+  }
+
+  // rostrum + eye
+  ctx.fillStyle = s.sp.accent;
+  ctx.beginPath(); ctx.moveTo(18, -3); ctx.lineTo(28, -1); ctx.lineTo(18, 3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#0d1119';
+  ctx.beginPath(); ctx.arc(13, -2.6, 2.3, 0, 6.2832); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.9)';
+  ctx.beginPath(); ctx.arc(13.7, -3.4, 0.8, 0, 6.2832); ctx.fill();
+
+  ctx.restore();
+}
+
+/* Expanding rings where the glass was tapped. */
+function drawTapRipple() {
+  if (!game.tap) return;
+  const t = game.tap.t / 0.6;
+  if (t >= 1) return;
+  ctx.save();
+  ctx.globalAlpha = (1 - t) * 0.5;
+  ctx.strokeStyle = '#dff2ff';
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 2; i++) {
+    const tt = clamp(t - i * 0.18, 0, 1);
+    if (tt <= 0) continue;
+    ctx.globalAlpha = (1 - tt) * 0.45;
+    ctx.beginPath();
+    ctx.arc(game.tap.x, game.tap.y, 10 + tt * 62, 0, 6.2832);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawShrimp() {
+  for (const s of game.shrimp) drawShrimpSprite(s);
+}
+
+function drawBubbles() {
+  ctx.save();
+  for (const b of game.bubbles) {
+    ctx.strokeStyle = 'rgba(240,240,232,.42)';
+    ctx.fillStyle = 'rgba(235,235,228,.12)';
+    ctx.lineWidth = 1.1;
+    ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 6.2832); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.6)';
+    ctx.beginPath(); ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.35, b.r * 0.22, 0, 6.2832); ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawFood() {
+  for (const p of game.foodPellets) {
+    ctx.fillStyle = '#c9922f';
+    ctx.beginPath(); ctx.arc(p.x, p.y, 3.1, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(255,224,140,.55)';
+    ctx.beginPath(); ctx.arc(p.x - 0.8, p.y - 0.8, 1.2, 0, 6.2832); ctx.fill();
+  }
+}
+
+function drawMotes() {
+  if (game.waterAnim < 0.05) return;
+  ctx.fillStyle = 'rgba(230,248,255,' + (0.20 * game.waterAnim).toFixed(2) + ')';
+  for (const m of game.motes) {
+    ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, 6.2832); ctx.fill();
+  }
+}
+
+function drawTankGlass() {
+  clipTank();
+
+  // inner edge shading — subtle glass thickness, not a dark band
+  const g = ctx.createLinearGradient(TANK.x, 0, TANK.x + 34, 0);
+  g.addColorStop(0, 'rgba(40,30,20,.10)');
+  g.addColorStop(1, 'rgba(40,30,20,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(TANK.x, TANK.y, 34, TANK.h);
+
+  // diagonal glass shine
+  ctx.globalAlpha = 0.05;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(TANK.x + 90, TANK.y); ctx.lineTo(TANK.x + 190, TANK.y);
+  ctx.lineTo(TANK.x + 60, TANK.y2); ctx.lineTo(TANK.x, TANK.y2);
+  ctx.lineTo(TANK.x, TANK.y2 - 90);
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+
+  ctx.restore();
+
+  // front rim — soft sand-colored wood trim
+  ctx.strokeStyle = 'rgba(226,198,160,.32)';
+  ctx.lineWidth = 3;
+  roundRect(ctx, TANK.x, TANK.y, TANK.w, TANK.h, 12);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,240,220,.08)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, TANK.x + 4, TANK.y + 4, TANK.w - 8, TANK.h - 8, 10);
+  ctx.stroke();
+
+  // rim bar
+  ctx.fillStyle = 'rgba(226,198,160,.20)';
+  roundRect(ctx, TANK.x - 6, TANK.y - 10, TANK.w + 12, 10, 5);
+  ctx.fill();
+}
+
+/* ---------- HUD: progress bar ---------- */
+function drawProgressBar() {
+  if (game.phase !== 'setting') return;
+  const i = game.stage;
+  const pct = game.prog[i];
+
+  // compact bar sitting just above the tank
+  const bh = 22;
+  const bw = 470;
+  const bx = (W - bw) / 2;
+  const by = TANK.y - 34;              // 42 .. 64, above the rim at 76
+
+  // label sits to the left of the bar, message to the right of the label row
+  ctx.textAlign = 'center';
+  ctx.font = '700 13px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#f2e6d6';
+  const label = pct >= 1 ? ('✓ ' + STAGES[i].label + ' COMPLETE')
+    : (pct > 0 ? ('HOLD [ ' + STAGES[i].hotkey + ' ]  ' + Math.floor(pct * 100) + '%')
+               : ('HOLD [ ' + STAGES[i].hotkey + ' ] TO ' + STAGES[i].label));
+  ctx.fillText(label, W / 2, by - 8);
+
+  // panel behind the track
+  ctx.fillStyle = 'rgba(40,33,27,.82)';
+  roundRect(ctx, bx - 5, by - 5, bw + 10, bh + 10, 12);
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(230,205,170,.18)';
+  ctx.lineWidth = 1.2; ctx.stroke();
+
+  // empty track
+  ctx.fillStyle = 'rgba(255,255,255,.07)';
+  roundRect(ctx, bx, by, bw, bh, 8); ctx.fill();
+
+  // soft green fill
+  if (pct > 0) {
+    const g = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    g.addColorStop(0, '#5aa86b');
+    g.addColorStop(0.5, '#7cc98a');
+    g.addColorStop(1, '#a8e0b0');
+    ctx.save();
+    roundRect(ctx, bx, by, bw, bh, 8);
+    ctx.clip();
+    ctx.fillStyle = g;
+    ctx.fillRect(bx, by, bw * pct, bh);
+    // drifting sheen, slower now
+    const sh = ((game.time * 0.18) % 1) * (bw + 120) - 60;
+    const sg = ctx.createLinearGradient(bx + sh - 45, 0, bx + sh + 45, 0);
+    sg.addColorStop(0, 'rgba(255,255,255,0)');
+    sg.addColorStop(0.5, 'rgba(255,255,255,.22)');
+    sg.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(bx, by, bw * pct, bh);
+    ctx.restore();
+    // right cap glow
+    ctx.fillStyle = 'rgba(255,255,255,.42)';
+    ctx.fillRect(bx + bw * pct - 2, by + 2, 2, bh - 4);
+  }
+
+  // ticks
+  ctx.strokeStyle = 'rgba(255,255,255,.10)';
+  ctx.lineWidth = 1;
+  for (let k = 1; k < 10; k++) {
+    const tx = bx + (bw / 10) * k;
+    ctx.beginPath(); ctx.moveTo(tx, by + bh - 6); ctx.lineTo(tx, by + bh - 2); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(240,220,190,.30)';
+  ctx.lineWidth = 1.6;
+  roundRect(ctx, bx, by, bw, bh, 8); ctx.stroke();
+
+  // step counter on the left, short gesture hint on the right — both beside the bar
+  ctx.font = '600 11px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#8d7d6c';
+  ctx.textAlign = 'right';
+  ctx.fillText('STEP ' + (i + 1) + '/' + STAGES.length, bx - 14, by + bh / 2 + 4);
+
+  ctx.textAlign = 'left';
+  ctx.font = '600 11px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = pct >= 1 ? '#a8e0b0' : '#8d7d6c';
+  const short = { substrate: 'sand', filter: 'filter', water: 'water',
+                  conditioner: 'conditioner', shrimp: 'shrimp' }[STAGES[i].key] || '';
+  ctx.fillText(pct >= 1 ? 'done' : short, bx + bw + 14, by + bh / 2 + 4);
+
+  ctx.textAlign = 'left';
+}
+
+function drawInvite() {
+  if (game.phase !== 'setting') return;
+  const { hotkey, label } = STAGES[game.stage];
+  const cx = W / 2, cy = TANK.y + TANK.h / 2;
+
+  if (game.prog[game.stage] === 0 && !(game.holding === game.stage)) {
+    const pulse = 0.55 + 0.45 * Math.sin(game.time * 1.6);
+    ctx.save();
+    ctx.globalAlpha = 0.72 + pulse * 0.28;
+    ctx.fillStyle = 'rgba(42,34,28,.74)';
+    roundRect(ctx, cx - 190, cy - 34, 380, 68, 16); ctx.fill();
+    ctx.strokeStyle = 'rgba(240,205,150,' + (0.30 + pulse * 0.35).toFixed(2) + ')';
+    ctx.lineWidth = 2; ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.font = '700 24px ui-monospace,"SF Mono",monospace';
+    ctx.fillStyle = '#f0d9b5';
+    ctx.fillText((game.holding === game.stage ? 'POURING  [ ' : 'HOLD  [ ') + hotkey + ' ]', cx, cy + 3);
+    ctx.font = '600 12.5px ui-sans-serif,system-ui,sans-serif';
+    ctx.fillStyle = '#d6c6b2';
+    ctx.fillText(label + '  ·  keep holding until the bar fills', cx, cy + 24);
+    ctx.textAlign = 'left';
+    ctx.restore();
+  }
+
+  // big faint key letter on the tank
+  if (game.prog[game.stage] < 1) {
+    ctx.save();
+    ctx.globalAlpha = 0.045 + 0.025 * Math.sin(game.time * 1.3);
+    ctx.font = '900 260px ui-monospace,"SF Mono",monospace';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(hotkey, cx, cy + 92);
+    ctx.restore();
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawHoldButtons() {
+  if (game.phase !== 'setting') return;
+  layoutButtons();
+  for (const b of holdButtons) {
+    const pressing = game.holding === b.i;
+    ctx.save();
+    ctx.globalAlpha = b.locked ? 0.32 : 1;
+    ctx.fillStyle = pressing ? 'rgba(124,201,138,.32)' : 'rgba(48,40,33,.74)';
+    roundRect(ctx, b.x, b.y, b.w, b.h, 14); ctx.fill();
+    ctx.strokeStyle = b.locked ? 'rgba(200,175,145,.16)' : (pressing ? 'rgba(168,224,176,.85)' : 'rgba(230,205,170,.28)');
+    ctx.lineWidth = 2; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.font = '700 19px ui-monospace,"SF Mono",monospace';
+    ctx.fillStyle = b.locked ? '#8a7a6a' : '#f2e6d6';
+    ctx.fillText(b.label, b.x + b.w / 2, b.y + 26);
+    ctx.font = '600 10.5px ui-sans-serif,system-ui,sans-serif';
+    ctx.fillStyle = b.locked ? '#7a6a5b' : '#c3b3a1';
+    ctx.fillText(b.locked ? 'LOCKED' : 'HOLD', b.x + b.w / 2, b.y + 44);
+    ctx.restore();
+    ctx.textAlign = 'left';
+  }
+}
+
+function drawToast() {
+  if (!game.toast) return;
+  const t = game.toast.t, dur = game.toast.dur;
+  const a = Math.min(1, t / 0.25, (dur - t) / 0.4);
+  if (a <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = clamp(a, 0, 1);
+  ctx.textAlign = 'center';
+  ctx.font = '600 17px ui-sans-serif,system-ui,sans-serif';
+  const wdt = ctx.measureText(game.toast.text).width + 46;
+  const bx = W / 2 - wdt / 2;
+  // during setup the progress bar owns the strip above the tank, so the toast
+  // drops just inside the tank's top edge instead
+  const baseY = game.phase === 'setting' ? TANK.y + 18 : TANK.y - 52;
+  const by = baseY + (1 - easeOut(clamp(t / 0.3, 0, 1))) * -14;
+  ctx.fillStyle = 'rgba(42,34,28,.9)';
+  roundRect(ctx, bx, by, wdt, 40, 14); ctx.fill();
+  ctx.strokeStyle = 'rgba(168,224,176,.35)';
+  ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.fillStyle = '#dcefd8';
+  ctx.fillText(game.toast.text, W / 2, by + 26);
+  ctx.restore();
+  ctx.textAlign = 'left';
+}
+
+function drawFlash() {
+  if (game.flash <= 0) return;
+  ctx.save();
+  ctx.globalAlpha = game.flash * 0.35;
+  ctx.fillStyle = '#b6ffd4';
+  ctx.fillRect(0, 0, W, H);
+  ctx.restore();
+}
+
+
+/* ---------- playing HUD ---------- */
+/* ============================================================
+   SHRIMP PROFILE PANEL
+   ============================================================ */
+function healthColor(h) {
+  if (h >= 70) return '#8fd39a';   // healthy green
+  if (h >= 40) return '#e8c76a';   // warn amber
+  if (h > 0)   return '#e08a72';   // low, warm red
+  return '#8a8a8a';                // dead grey
+}
+
+function healthLabel(h) {
+  if (h >= 90) return 'Thriving';
+  if (h >= 70) return 'Healthy';
+  if (h >= 40) return 'Okay';
+  if (h > 0)   return 'Poor';
+  return 'Dead';
+}
+
+/* Side-view shrimp portrait, drawn to fit a box. */
+function drawShrimpSideView(s, cx, cy, targetW) {
+  const sc = targetW / 46;            // sprite spans ~46 units wide
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.scale(-sc, sc);                 // face left, into the tank, on a right-hand panel
+  ctx.rotate(Math.sin(game.time * 0.8) * 0.02);   // gentle idle sway
+
+  const dead = s.health <= 0;
+  const coat = dead ? '#9a9a9a' : s.sp.coat;
+  const accent = dead ? '#6f6f6f' : s.sp.accent;
+  const belly = dead ? '#c4c4c4' : s.sp.belly;
+  const genes = s.genes || [];
+
+  if (dead) ctx.globalAlpha = 0.75;
+
+  // --- tail fan ---
+  ctx.save();
+  ctx.translate(-13, 1);
+  ctx.rotate(0.34);
+  ctx.fillStyle = accent;
+  ctx.beginPath();
+  ctx.moveTo(0, 0); ctx.lineTo(-13, -9); ctx.lineTo(-18, 0); ctx.lineTo(-13, 9);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+
+  // --- legs ---
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 1.8;
+  for (let i = 0; i < 5; i++) {
+    const lx = -6 + i * 6;
+    ctx.beginPath();
+    ctx.moveTo(lx, 6);
+    ctx.lineTo(lx + 2, 15);
+    ctx.stroke();
+  }
+
+  // --- antennae ---
+  ctx.strokeStyle = 'rgba(255,255,255,.5)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(16, -4); ctx.quadraticCurveTo(30, -16, 40, -18);
+  ctx.moveTo(16, 0);  ctx.quadraticCurveTo(30, -5, 40, -8);
+  ctx.stroke();
+
+  // --- body ---
+  const body = ctx.createLinearGradient(-14, -10, 20, 12);
+  body.addColorStop(0, accent);
+  body.addColorStop(0.45, coat);
+  body.addColorStop(1, belly);
+  ctx.fillStyle = body;
+  ctx.beginPath();
+  ctx.moveTo(-15, 0);
+  ctx.quadraticCurveTo(-9, -13, 7, -11);
+  ctx.quadraticCurveTo(21, -9, 21, 0);
+  ctx.quadraticCurveTo(19, 11, 5, 12);
+  ctx.quadraticCurveTo(-10, 12, -15, 0);
+  ctx.closePath();
+  ctx.fill();
+
+  // --- segment lines ---
+  ctx.strokeStyle = 'rgba(255,255,255,.26)';
+  ctx.lineWidth = 1.3;
+  for (let i = 0; i < 5; i++) {
+    const px = -8 + i * 6;
+    ctx.beginPath();
+    ctx.moveTo(px, -10); ctx.quadraticCurveTo(px + 2, 0, px - 1, 11);
+    ctx.stroke();
+  }
+
+  // --- GENE: rilli backstripe ---
+  if (genes.some(g => g.id === 'rilli')) {
+    ctx.strokeStyle = 'rgba(255,252,240,.85)';
+    ctx.lineWidth = 3.4;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-11, -7);
+    ctx.quadraticCurveTo(2, -13, 17, -6);
+    ctx.stroke();
+    ctx.lineCap = 'butt';
+  }
+
+  // --- GENE: shadow tail ---
+  if (genes.some(g => g.id === 'shadow')) {
+    ctx.fillStyle = 'rgba(20,12,30,.42)';
+    ctx.beginPath();
+    ctx.moveTo(-15, 0);
+    ctx.quadraticCurveTo(-9, -12, 2, -11);
+    ctx.quadraticCurveTo(-4, 0, 2, 11);
+    ctx.quadraticCurveTo(-10, 11, -15, 0);
+    ctx.closePath(); ctx.fill();
+  }
+
+  // --- GENE: pearl dots ---
+  if (genes.some(g => g.id === 'pearl')) {
+    for (let i = 0; i < 7; i++) {
+      const px = -8 + (i % 4) * 8;
+      const py = -6 + Math.floor(i / 4) * 9;
+      ctx.fillStyle = 'rgba(255,255,255,.85)';
+      ctx.beginPath(); ctx.arc(px, py, 1.5, 0, 6.2832); ctx.fill();
+    }
+  }
+
+  // --- GENE: ember glow ---
+  if (genes.some(g => g.id === 'ember')) {
+    const pulse = 0.35 + 0.25 * Math.sin(game.time * 3.2);
+    ctx.globalAlpha = pulse * (dead ? 0 : 1);
+    const gl = ctx.createRadialGradient(4, 0, 2, 4, 0, 26);
+    gl.addColorStop(0, 'rgba(255,190,110,.75)');
+    gl.addColorStop(1, 'rgba(255,190,110,0)');
+    ctx.fillStyle = gl;
+    ctx.beginPath(); ctx.arc(4, 0, 26, 0, 6.2832); ctx.fill();
+    ctx.globalAlpha = dead ? 0.75 : 1;
+  }
+
+  // --- rostrum + eye ---
+  ctx.fillStyle = accent;
+  ctx.beginPath(); ctx.moveTo(21, -4); ctx.lineTo(33, -1); ctx.lineTo(21, 4); ctx.closePath(); ctx.fill();
+
+  ctx.fillStyle = '#12161f';
+  ctx.beginPath(); ctx.arc(15, -3, 2.8, 0, 6.2832); ctx.fill();
+  if (dead) {
+    // X eye when dead
+    ctx.strokeStyle = '#12161f'; ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(13, -5); ctx.lineTo(17, -1);
+    ctx.moveTo(17, -5); ctx.lineTo(13, -1);
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = 'rgba(255,255,255,.92)';
+    ctx.beginPath(); ctx.arc(15.9, -4, 1, 0, 6.2832); ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawProfile() {
+  if (game.profileAnim < 0.01) return;
+  const s = game.selected;
+  if (!s) return;
+
+  const r = profileRect();
+  const a = clamp(game.profileAnim, 0, 1);
+
+  ctx.save();
+  ctx.globalAlpha = a;
+
+  // card
+  // drop shadow so the card reads as floating above the tank
+  ctx.save();
+  ctx.globalAlpha = a * 0.5;
+  ctx.fillStyle = 'rgba(0,0,0,.55)';
+  roundRect(ctx, r.x + 6, r.y + 8, r.w, r.h, 18); ctx.fill();
+  ctx.restore();
+
+  // card — fully opaque so the tank behind it never shows through
+  ctx.fillStyle = '#302821';
+  roundRect(ctx, r.x, r.y, r.w, r.h, 18); ctx.fill();
+  ctx.strokeStyle = 'rgba(230,205,170,.30)';
+  ctx.lineWidth = 1.6; ctx.stroke();
+
+  // inner highlight
+  ctx.strokeStyle = 'rgba(255,240,215,.07)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, r.x + 5, r.y + 5, r.w - 10, r.h - 10, 14); ctx.stroke();
+
+  const cx = r.x + r.w / 2;
+  let y = r.y + 34;
+
+  // --- name ---
+  ctx.textAlign = 'center';
+  ctx.font = '700 22px ui-sans-serif,system-ui,sans-serif';
+  ctx.fillStyle = '#f6ecdd';
+  ctx.fillText(s.name, cx, y);
+  y += 19;
+  ctx.font = '600 12px ui-sans-serif,system-ui,sans-serif';
+  ctx.fillStyle = '#b9a894';
+  ctx.fillText(s.sp.name, cx, y);
+  y += 14;
+
+  // --- side-view portrait window ---
+  const pw = r.w - 36, ph = 104;
+  const px = r.x + 18, py = y;
+  ctx.fillStyle = '#1e1813';
+  roundRect(ctx, px, py, pw, ph, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(230,205,170,.16)';
+  ctx.lineWidth = 1; ctx.stroke();
+
+  ctx.save();
+  roundRect(ctx, px, py, pw, ph, 12);
+  ctx.clip();
+  drawShrimpSideView(s, px + pw / 2, py + ph / 2, 128);
+  ctx.restore();
+
+  ctx.font = '600 9.5px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#8d7d6c';
+  ctx.fillText('SIDE VIEW', px + pw / 2, py + ph - 7);
+
+  y = py + ph + 26;
+
+  // --- health bar ---
+  ctx.textAlign = 'left';
+  ctx.font = '700 11px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#b9a894';
+  ctx.fillText('HEALTH', px, y - 8);
+
+  const hcol = healthColor(s.health);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = hcol;
+  ctx.font = '700 13px ui-monospace,"SF Mono",monospace';
+  ctx.fillText(Math.round(s.health) + ' / 100', px + pw, y - 8);
+  ctx.textAlign = 'left';
+
+  // track
+  ctx.fillStyle = 'rgba(255,255,255,.09)';
+  roundRect(ctx, px, y, pw, 13, 7); ctx.fill();
+  // fill
+  if (s.health > 0) {
+    ctx.save();
+    roundRect(ctx, px, y, pw, 13, 7); ctx.clip();
+    ctx.fillStyle = hcol;
+    ctx.fillRect(px, y, pw * (s.health / 100), 13);
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.14)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, px, y, pw, 13, 7); ctx.stroke();
+
+  y += 20;
+  ctx.font = '600 11px ui-sans-serif,system-ui,sans-serif';
+  ctx.fillStyle = hcol;
+  ctx.fillText(healthLabel(s.health), px, y);
+  if (s.health <= 0) {
+    ctx.font = '600 10.5px ui-sans-serif,system-ui,sans-serif';
+    ctx.fillStyle = '#8d7d6c';
+    ctx.fillText('— resting in the big tank in the sky', px, y + 14);
+    y += 14;
+  } else {
+    ctx.font = '600 10px ui-monospace,"SF Mono",monospace';
+    ctx.fillStyle = '#8d7d6c';
+    ctx.textAlign = 'right';
+    ctx.fillText('0 = dead   100 = peak', px + pw, y);
+    ctx.textAlign = 'left';
+  }
+
+  y += 24;
+
+  // --- age & lifespan ---
+  const age = Math.min(Math.floor(s.ageDays), LIFESPAN_DAYS);
+  const pctLife = clamp(s.ageDays / LIFESPAN_DAYS, 0, 1);
+
+  ctx.font = '700 11px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#b9a894';
+  ctx.textAlign = 'left';
+  ctx.fillText('AGE', px, y);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#e4d6c4';
+  ctx.font = '600 12px ui-sans-serif,system-ui,sans-serif';
+  ctx.fillText(age + ' of ' + LIFESPAN_DAYS + ' days', px + pw, y);
+  ctx.textAlign = 'left';
+
+  // life-used bar, tinted by how much life is left
+  const lifeCol = pctLife < 0.5 ? '#8fd39a' : (pctLife < 0.85 ? '#e8c76a' : '#e08a72');
+  y += 7;
+  ctx.fillStyle = 'rgba(255,255,255,.09)';
+  roundRect(ctx, px, y, pw, 8, 4); ctx.fill();
+  if (pctLife > 0) {
+    ctx.save();
+    roundRect(ctx, px, y, pw, 8, 4); ctx.clip();
+    ctx.fillStyle = lifeCol;
+    ctx.fillRect(px, y, pw * pctLife, 8);
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.14)';
+  ctx.lineWidth = 1;
+  roundRect(ctx, px, y, pw, 8, 4); ctx.stroke();
+
+  y += 18;
+  ctx.font = '600 10.5px ui-sans-serif,system-ui,sans-serif';
+  ctx.fillStyle = '#8d7d6c';
+  const lifeLeft = Math.max(0, LIFESPAN_DAYS - s.ageDays);
+  ctx.fillText(lifeLeft <= 0 ? 'Has lived a full life'
+    : ('Lifespan ' + LIFESPAN_DAYS + ' days  ·  ~' + Math.ceil(lifeLeft) + ' left'), px, y);
+
+  y += 24;
+
+  // --- colour ---
+  ctx.font = '700 11px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#b9a894';
+  ctx.fillText('COLOUR', px, y);
+  ctx.fillStyle = s.sp.coat;
+  roundRect(ctx, px + 62, y - 9, 15, 11, 3); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1; ctx.stroke();
+  ctx.fillStyle = '#e4d6c4';
+  ctx.font = '600 12px ui-sans-serif,system-ui,sans-serif';
+  ctx.fillText(s.sp.colorName, px + 84, y);
+
+  y += 26;
+
+  // --- genetics ---
+  ctx.font = '700 11px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#b9a894';
+  ctx.fillText('GENETICS', px, y);
+
+  const genes = s.genes || [];
+  if (genes.length === 0) {
+    ctx.font = '600 12px ui-sans-serif,system-ui,sans-serif';
+    ctx.fillStyle = '#8d7d6c';
+    ctx.fillText('None — common genetics', px + 76, y);
+  } else {
+    // label row, chips wrap onto the lines beneath it
+    let gx = px, gy = y + 18;
+    for (const g of genes) {
+      ctx.font = '700 10.5px ui-monospace,"SF Mono",monospace';
+      const tw = ctx.measureText(g.name).width + 18;
+      if (gx + tw > px + pw) { gx = px; gy += 23; }
+      ctx.fillStyle = 'rgba(232,199,106,.18)';
+      roundRect(ctx, gx, gy - 12, tw, 18, 9); ctx.fill();
+      ctx.strokeStyle = 'rgba(232,199,106,.5)';
+      ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#e8c76a';
+      ctx.fillText(g.name, gx + 9, gy);
+      gx += tw + 6;
+    }
+    y = gy + 16;
+    // blurb for the first gene
+    ctx.font = '600 11px ui-sans-serif,system-ui,sans-serif';
+    ctx.fillStyle = '#9c8b78';
+    ctx.fillText(genes[0].blurb, px, y);
+  }
+
+  // --- footer ---
+  ctx.textAlign = 'center';
+  ctx.font = '600 10px ui-monospace,"SF Mono",monospace';
+  ctx.fillStyle = '#7a6a5b';
+  ctx.fillText('tap anywhere to close', cx, r.y + r.h - 12);
+  ctx.textAlign = 'left';
+
+  ctx.restore();
+}
+
+function drawHint() {
+  let s;
+  if (game.phase === 'setting') {
+    s = 'Hold <b>' + STAGES[game.stage].hotkey + '</b> — ' + STAGES[game.stage].message;
+  } else {
+    s = 'Tap a shrimp to see its profile  ·  tap the water to feed  ·  <b>R</b> reset';
+  }
+  if (hintEl.dataset.s !== s) { hintEl.innerHTML = s; hintEl.dataset.s = s; }
+}
+
+/* ============================================================
+   MAIN LOOP
+   ============================================================ */
+let last = performance.now();
+
+function frame(now) {
+  let dt = (now - last) / 1000;
+  last = now;
+  dt = Math.min(dt, 0.05);
+
+  update(dt);
+
+  if (game.phase === 'playing') {
+    game.sceneAlpha = Math.min(1, game.sceneAlpha + dt * 1.6);
+  }
+
+  ctx.clearRect(0, 0, W, H);
+
+  drawRoom();
+  drawTankBack();
+  clipTank();
+  drawSubstrate();
+  drawWater();
+  drawMotes();
+  drawConditioner();
+  drawFilter();
+  drawBubbles();
+  drawFood();
+  drawTapRipple();
+  drawShrimp();
+  drawAcclimationBag();
+  drawTankGlass();
+
+  if (game.phase === 'setting') {
+    drawInvite();
+    drawProgressBar();
+    drawHoldButtons();
+  }
+
+  drawProfile();
+  drawToast();
+  drawFlash();
+  drawHint();
+
+  requestAnimationFrame(frame);
+}
+
+/* mouse position tracking for hover */
+const mouse = { x: -1, y: -1 };
+canvas.addEventListener('mousemove', e => {
+  const p = localPoint(e);
+  mouse.x = p.x; mouse.y = p.y;
+});
+canvas.addEventListener('mouseleave', () => { mouse.x = -1; mouse.y = -1; });
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+const muteBtn = document.getElementById('muteBtn');
+function toggleMute() {
+  Sound.muted = !Sound.muted;
+  muteBtn.textContent = Sound.muted ? '🔇 MUTED' : '🔊 SOUND';
+  if (!Sound.muted) Sound.blip();
+}
+muteBtn.addEventListener('click', e => { e.preventDefault(); Sound.init(); toggleMute(); muteBtn.blur(); });
+
+layoutButtons();
+buildMotes();
+showToast('Hold [S] to pour in the sand 🏖️', 4.5);
+requestAnimationFrame(frame);
+
+/* expose for debugging */
+window.Shrimpire = { game, STAGES, resetGame, spawnShrimp, SPECIES, GENES };
+})();
+</script>
+</body>
+</html>

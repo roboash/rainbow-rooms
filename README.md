@@ -298,7 +298,25 @@ Bought characters behave like any other: pick them on the Characters screen and 
 
 ## Characters
 
-The main menu has a **Characters** button that opens a gallery of ten characters. Every one uses the **same basic body shape** as the player — they differ only by colour, so the silhouette never changes.
+The main menu has a **Characters** button that opens a gallery of fifteen characters. Every one uses the **same basic body shape** as the player, so the silhouette and the 24x32 hitbox never change — but each has its **own drawn face and body detail**, so they are told apart by shape rather than just colour.
+
+| Character | Look |
+| --- | --- |
+| Dawn | dot eyes and a small smile |
+| Rookie | a smug smirk with tilted brows |
+| Tricked! | wide startled eyes, wobbly mouth, ghost tail |
+| Persistent | angry brows and gritted teeth |
+| Cat | ears, whiskers, nose and a curling tail |
+| Speedrunner | a racing visor with a glow-through stripe and speed lines |
+| Flawless | calmly closed eyes and a halo |
+| Champion | star eyes and a crown |
+| Orbiter | a space helmet with a ringed planet reflected in the visor |
+| Robot | square glowing eyes, antenna, toggle switch and a red lever |
+| Cinder | glowing ember eyes and flames off the head |
+| Jade | leaf-shaped eyes and a two-leaf sprout |
+| Midnight | crescent-moon eyes and a scatter of drifting stars |
+| Bubblegum | big sparkly eyes and a floating bubble |
+| Completionist | tick-mark eyes and a medal on the chest |
 
 Nine are unlocked by achievements, which are tracked in `localStorage` and persist between sessions:
 
