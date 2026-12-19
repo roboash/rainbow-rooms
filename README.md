@@ -284,6 +284,11 @@ Each room is a chain of planets leading to a door on the last one. Later rooms a
 
 The HUD tells you whether you are **orbiting** (jump to launch) or **flying** (gravity is pulling you in).
 
+### The secret
+The shop has a small **key button in its top-left corner** (the shop only). Press it to open a code panel, type a code and press Enter. The key turns gold once you have found the secret.
+
+Entering **`secret`** unlocks **SHH!** — a black cube with red eyes and no mouth. Until then it sits in the characters gallery locked, described only as *"A secret is required to unlock this"*. It is never listed in the shop.
+
 ### Coins and the Shop
 Clearing a room pays **coins**, more for later (harder) rooms — room 1 gives 1, room 45 gives 14. Finishing a whole game type pays a bonus: **100 for Classic, 20 for Orbit**.
 
@@ -298,7 +303,7 @@ Bought characters behave like any other: pick them on the Characters screen and 
 
 ## Characters
 
-The main menu has a **Characters** button that opens a gallery of fifteen characters. Every one uses the **same basic body shape** as the player, so the silhouette and the 24x32 hitbox never change — but each has its **own drawn face and body detail**, so they are told apart by shape rather than just colour.
+The main menu has a **Characters** button that opens a gallery of sixteen characters. Every one uses the **same basic body shape** as the player, so the silhouette and the 24x32 hitbox never change — but each has its **own drawn face and body detail**, so they are told apart by shape rather than just colour.
 
 | Character | Look |
 | --- | --- |
@@ -317,6 +322,7 @@ The main menu has a **Characters** button that opens a gallery of fifteen charac
 | Midnight | crescent-moon eyes and a scatter of drifting stars |
 | Bubblegum | big sparkly eyes and a floating bubble |
 | Completionist | tick-mark eyes and a medal on the chest |
+| SHH! | a black cube with red eyes and no mouth — secret |
 
 Nine are unlocked by achievements, which are tracked in `localStorage` and persist between sessions:
 

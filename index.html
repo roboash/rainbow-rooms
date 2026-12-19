@@ -2472,7 +2472,11 @@
     { id: 'bubblegum', name: 'Bubblegum',  body: '#ff8fd0', ink: '#4a0b30',
       desc: 'Big sparkly eyes, a bubble', face: 'bubblegum', price: 80 },
     { id: 'completionist', name: 'Completionist', body: '#26c6da', ink: '#04303a',
-      desc: 'Tick eyes, a medal', face: 'completionist', ach: 'Unlock every other character' }
+      desc: 'Tick eyes, a medal', face: 'completionist', ach: 'Unlock every other character' },
+    // ---- secret: not in the shop grid; unlocked by typing a code ----
+    { id: 'shh', name: 'SHH!', body: '#0d0d10', ink: '#ff2b2b',
+      desc: 'A secret is required to unlock this', face: 'shh',
+      secret: true, code: 'secret' }
   ];
 
   // Persistent progress. Survives between sessions so unlocks stick.
@@ -2491,6 +2495,7 @@
     orbitBeaten: false,   // cleared all 10 orbit rooms
     coins: 0,             // earned by clearing rooms and game types
     owned: {},            // shop character ids that have been bought
+    secretFound: false,   // whether the SHH! code has been entered
     seen: {},             // character ids whose unlock pop-up has been shown
     visited: {}           // room index -> true
   };
@@ -2525,6 +2530,7 @@
 
   // Has this character's achievement been earned?
   function isUnlocked(ch) {
+    if (ch.secret) return !!progress.owned[ch.id];  // secrets are discovered
     if (ch.price) return !!progress.owned[ch.id];   // shop characters are bought
     if (!ch.ach) return true;                       // default is always available
     if (ch.id === 'rookie')     return progress.roomsCleared >= 6;   // finished room 5
@@ -3380,7 +3386,8 @@
     jade:          drawJadeFace,
     midnight:      drawMidnightFace,
     bubblegum:     drawBubblegumFace,
-    completionist: drawCompletionistFace
+    completionist: drawCompletionistFace,
+    shh:           drawShhFace
   };
 
   function drawCharacterFace(ch, ink, blinking) {
@@ -3871,6 +3878,27 @@
     ctx.strokeStyle = '#a8791a';
     ctx.lineWidth = 1;
     ctx.stroke();
+    ctx.restore();
+  }
+
+  // SHH!: a black cube with two red eyes and no mouth at all.
+  function drawShhFace(ink, blinking) {
+    ctx.save();
+    // faint red glow behind each eye
+    for (const side of [-1, 1]) {
+      const cx = side * 4.6;
+      const gl = ctx.createRadialGradient(cx, -21, 0.5, cx, -21, 9);
+      gl.addColorStop(0, 'rgba(255,40,40,0.55)');
+      gl.addColorStop(1, 'rgba(255,40,40,0)');
+      ctx.fillStyle = gl;
+      ctx.beginPath(); ctx.arc(cx, -21, 9, 0, TAU); ctx.fill();
+    }
+    // the eyes: narrow red slits, cold and flat
+    ctx.fillStyle = '#ff2b2b';
+    const eh = blinking ? 1.0 : 3.0;
+    roundRectPath(-7.2, -21 - eh / 2, 5.2, eh, 1.0); ctx.fill();
+    roundRectPath(2.0, -21 - eh / 2, 5.2, eh, 1.0); ctx.fill();
+    // no mouth. nothing.
     ctx.restore();
   }
 
@@ -4899,7 +4927,8 @@
   // A grid of buyable characters with prices. Buying deducts coins and marks
   // the character owned, which makes it selectable like any other.
   function shopItems() {
-    return CHARACTERS.filter(c => c.price);
+    // secrets are never listed - they are found by entering the code
+    return CHARACTERS.filter(c => c.price && !c.secret);
   }
 
   function canAfford(c) {
@@ -4922,6 +4951,160 @@
     return true;
   }
 
+  // ------------------------------------------------------------------
+  //  the secret code panel
+  // ------------------------------------------------------------------
+  // Reached from the small key button in the top-left of the shop. Type the
+  // code and press Enter to unlock the hidden character.
+  const SECRET_CODE = 'secret';
+
+  function openSecretPanel() {
+    game.secretOpen = true;
+    game.secretInput = '';
+    game.secretMsg = null;
+    game.secretShake = 0;
+    Sound.ui();
+  }
+
+  function closeSecretPanel() {
+    game.secretOpen = false;
+    game.secretInput = '';
+    game.secretMsg = null;
+  }
+
+  function submitSecret() {
+    const typed = (game.secretInput || '').trim().toLowerCase();
+    if (typed === SECRET_CODE) {
+      const ch = CHARACTERS.find(c => c.id === 'shh');
+      if (ch && !progress.owned[ch.id]) {
+        progress.owned[ch.id] = true;
+        progress.secretFound = true;
+        progress.seen[ch.id] = true;
+        saveProgress();
+        Sound.buy();
+        game.secretMsg = { text: 'SHH! UNLOCKED', ok: true, t: 0 };
+        burst(W / 2, 250, 30, ['#ff2b2b', '#ffffff', '#7a0d0d'],
+          { speed: 240, up: 160, gravity: 620, life: 1.1, size: 3.2 });
+        game.secretOpen = false;
+        syncCoinLabel();
+      } else {
+        game.secretMsg = { text: 'ALREADY UNLOCKED', ok: true, t: 0 };
+      }
+    } else {
+      game.secretMsg = { text: 'WRONG CODE', ok: false, t: 0 };
+      game.secretShake = 0.42;
+      Sound.blip(180, 0.2, 'square', 0.05, 90);
+    }
+  }
+
+  // The small key button, top-left of the shop.
+  const SECRET_BTN = { x: 22, y: 26, w: 40, h: 30 };
+  function secretBtnHit(mx, my) {
+    return mx > SECRET_BTN.x && mx < SECRET_BTN.x + SECRET_BTN.w &&
+           my > SECRET_BTN.y && my < SECRET_BTN.y + SECRET_BTN.h;
+  }
+
+  function drawKeyIcon(cx, cy, s, col) {
+    ctx.save();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    // the bow (ring) of the key
+    ctx.beginPath();
+    ctx.arc(cx - s * 0.35, cy, s * 0.42, 0, TAU);
+    ctx.stroke();
+    // the shaft
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.05, cy);
+    ctx.lineTo(cx + s * 0.62, cy);
+    ctx.stroke();
+    // the teeth
+    ctx.beginPath();
+    ctx.moveTo(cx + s * 0.34, cy);
+    ctx.lineTo(cx + s * 0.34, cy + s * 0.3);
+    ctx.moveTo(cx + s * 0.58, cy);
+    ctx.lineTo(cx + s * 0.58, cy + s * 0.24);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSecretPanel() {
+    // dim everything behind
+    ctx.save();
+    ctx.fillStyle = 'rgba(4,3,10,0.80)';
+    ctx.fillRect(0, 0, W, H);
+
+    const PW = 320, PH = 168;
+    let px = W / 2 - PW / 2;
+    let py = H / 2 - PH / 2;
+    if (game.secretShake > 0) {
+      px += Math.sin(game.secretShake * 90) * 7;
+      py += Math.cos(game.secretShake * 70) * 3;
+    }
+
+    ctx.shadowColor = 'rgba(0,0,0,0.6)';
+    ctx.shadowBlur = 18;
+    roundRectPath(px, py, PW, PH, 16);
+    ctx.fillStyle = 'rgba(16,13,26,0.97)';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `800 16px ${SANS}`;
+    textSpaced('ENTER A CODE', W / 2, py + 34, 3, 'center');
+
+    // the entry field
+    const fx = px + 28, fy = py + 56, fw = PW - 56, fh = 38;
+    roundRectPath(fx, fy, fw, fh, 9);
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fill();
+    ctx.strokeStyle = game.secretMsg && !game.secretMsg.ok
+      ? 'rgba(255,80,80,0.9)' : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // the typed text, with a blinking caret
+    const shown = game.secretInput || '';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `700 20px ${MONO}`;
+    // show only the tail if it gets long
+    const maxW = fw - 26;
+    let txt = shown;
+    while (txt.length > 1 && ctx.measureText(txt).width > maxW) txt = txt.slice(1);
+    ctx.fillText(txt, fx + 13, fy + 27);
+    const caretOn = (Math.floor(game.roomT * 2) % 2) === 0;
+    if (caretOn) {
+      const tw = ctx.measureText(txt).width;
+      ctx.fillRect(fx + 15 + tw, fy + 11, 2, 18);
+    }
+
+    // message
+    ctx.textAlign = 'center';
+    if (game.secretMsg) {
+      ctx.fillStyle = game.secretMsg.ok ? '#7ee6aa' : '#ff6b6b';
+      ctx.font = `800 11px ${SANS}`;
+      textSpaced(game.secretMsg.text, W / 2, py + 118, 2, 'center');
+    } else {
+      ctx.globalAlpha = 0.55;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `600 9px ${SANS}`;
+      textSpaced('A SECRET IS REQUIRED TO UNLOCK THIS', W / 2, py + 118, 1.5, 'center');
+      ctx.globalAlpha = 1;
+    }
+
+    ctx.globalAlpha = 0.6;
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `600 9px ${SANS}`;
+    textSpaced('TYPE AND PRESS ENTER      ·      ESC TO CLOSE', W / 2, py + 144, 1.4, 'center');
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
   function drawShop() {
     ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
     ctx.save();
@@ -4934,6 +5117,18 @@
     ctx.shadowOffsetY = 0;
     ctx.font = `800 34px ${SANS}`;
     textSpaced('SHOP', W / 2, 56, 5, 'center');
+
+    // the small secret key button, top-left (shop only)
+    const kb = SECRET_BTN;
+    roundRectPath(kb.x, kb.y, kb.w, kb.h, 8);
+    ctx.fillStyle = 'rgba(12,10,24,0.72)';
+    ctx.fill();
+    ctx.strokeStyle = progress.secretFound
+      ? 'rgba(255,215,120,0.85)' : 'rgba(255,255,255,0.45)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    drawKeyIcon(kb.x + kb.w / 2, kb.y + kb.h / 2, 22,
+      progress.secretFound ? '#ffd166' : 'rgba(255,255,255,0.85)');
 
     // coin balance, top right
     ctx.textAlign = 'right';
@@ -5055,10 +5250,17 @@
   function drawCharacters() {
     ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
 
+    // 16 characters fit a 5-wide grid in four rows. Tiles are sized from the
+    // character count so the grid always fits above the BACK button.
+    const total = CHARACTERS.length;
     const COLS = 5;
-    const CW = 150, CH = 126;
+    const rows = Math.ceil(total / COLS);
+    const CW = 150;
+    // available vertical space: below the heading, above the BACK button
+    const top = 96, bottom = H - 76;
+    const CH = Math.min(126, Math.floor((bottom - top) / rows));
     const gx = W / 2 - (COLS * CW) / 2;
-    const gy = 112;
+    const gy = top;
 
     ctx.save();
     ctx.textAlign = 'center';
@@ -5080,14 +5282,15 @@
     CHARACTERS.forEach((c, i) => {
       const col = i % COLS, row = (i / COLS) | 0;
       const cx = gx + col * CW + CW / 2;
-      const cy = gy + row * CH + 34;
+      const cy = gy + row * CH + CH * 0.30;   // tile centre, scaled
       const unlocked = isUnlocked(c);
       const selected = game.character === c.id;
 
       // tile
       const pulse = selected ? 0.5 + 0.5 * Math.sin(game.charT * 3.2) : 0;
       ctx.globalAlpha = unlocked ? 0.30 + pulse * 0.16 : 0.16;
-      roundRectPath(cx - 60, cy - 44, 120, 108, 14);
+      const TH = CH - 16;                       // tile height
+      roundRectPath(cx - 60, cy - CH * 0.36, 120, TH, 14);
       ctx.fillStyle = '#000000';
       ctx.fill();
       ctx.globalAlpha = unlocked ? (selected ? 1 : 0.55) : 0.3;
@@ -5125,20 +5328,23 @@
       ctx.globalAlpha = unlocked ? 0.95 : 0.45;
       ctx.fillStyle = '#000000';
       ctx.font = `700 10px ${SANS}`;
-      textSpaced(c.name.toUpperCase(), cx, cy + 34, 1.4, 'center');
+      textSpaced(c.name.toUpperCase(), cx, cy + CH * 0.27, 1.4, 'center');
 
       // unlock requirement for locked characters, wrapped to the tile width
       ctx.font = `600 8px ${SANS}`;
       ctx.globalAlpha = unlocked ? 0.5 : 0.68;
       if (unlocked) {
-        textSpaced(selected ? 'SELECTED' : 'TAP TO USE', cx, cy + 48, 0.9, 'center');
+        textSpaced(selected ? 'SELECTED' : 'TAP TO USE', cx, cy + CH * 0.40, 0.9, 'center');
       } else {
         // An explicit \n in the achievement text forces a break; otherwise the
         // text wraps into at most two short lines so it never spills into a
         // neighbouring tile. Either way it stays inside its own column.
         // Shop characters have a price but no achievement text, so fall back to
         // telling you where to get them rather than reading an undefined value.
-        const reqText = c.ach ? c.ach : ('Buy in the shop \u00b7 ' + c.price + ' coins');
+        // Secrets have no price and no achievement - they show their own hint.
+        const reqText = c.ach ? c.ach
+          : (c.secret ? (c.desc || 'A secret is required to unlock this')
+                      : ('Buy in the shop \u00b7 ' + c.price + ' coins'));
         const lines = [];
         for (const para of reqText.split('\n')) {
           let line = '';
@@ -5153,7 +5359,7 @@
         const size = lines.length > 2 ? 7 : 8;
         ctx.font = `600 ${size}px ${SANS}`;
         lines.slice(0, 3).forEach((ln, li) => {
-          textSpaced(ln.toUpperCase(), cx, cy + 44 + li * 8.5, size > 7 ? 0.6 : 0.5, 'center');
+          textSpaced(ln.toUpperCase(), cx, cy + CH * 0.36 + li * 8.5, size > 7 ? 0.6 : 0.5, 'center');
         });
       }
     });
@@ -5451,6 +5657,8 @@
       case 'shop':
         game.charT += dt;
         if (game.shopMsg) game.shopMsg.t += dt;
+        if (game.secretShake > 0) game.secretShake = Math.max(0, game.secretShake - dt);
+        if (game.secretMsg) game.secretMsg.t += dt;
         break;
       case 'select':
         game.selectT += dt;
@@ -5492,7 +5700,11 @@
     const overlay = () => { if (notify.current) drawNotify(); };
     if (game.state === 'title') { drawTitle(); overlay(); return; }
     if (game.state === 'characters') { drawCharacters(); overlay(); return; }
-    if (game.state === 'shop') { drawShop(); overlay(); return; }
+    if (game.state === 'shop') {
+      drawShop();
+      if (game.secretOpen) drawSecretPanel();
+      overlay(); return;
+    }
     if (game.state === 'select') { drawGameSelect(); overlay(); return; }
     if (game.state === 'win') { drawWin(); overlay(); return; }
 
@@ -5650,6 +5862,15 @@
     const r = canvasEl.getBoundingClientRect();
     const mx = (e.clientX - r.left) / r.width * W;
     const my = (e.clientY - r.top) / r.height * H;
+    // while the code panel is open, a click outside it closes it
+    if (game.secretOpen) {
+      const PW = 320, PH = 168;
+      const pxx = W / 2 - PW / 2, pyy = H / 2 - PH / 2;
+      if (!(mx > pxx && mx < pxx + PW && my > pyy && my < pyy + PH)) closeSecretPanel();
+      return;
+    }
+    // the small key button opens the secret panel
+    if (secretBtnHit(mx, my)) { openSecretPanel(); return; }
     const items = shopItems();
     const COLS = 5, CARD_W = 158, CARD_H = 168;
     const gx = W / 2 - (COLS * CARD_W) / 2;
@@ -5760,6 +5981,24 @@
     if (code === 'Space' || code.startsWith('Arrow')) e.preventDefault();
     if (e.repeat) return;
     beginAudio();
+
+    // While the secret code panel is open, capture typing.
+    if (game.state === 'shop' && game.secretOpen) {
+      if (code === 'Escape') { closeSecretPanel(); return; }
+      if (code === 'Enter' || code === 'NumpadEnter') { submitSecret(); return; }
+      if (code === 'Backspace') {
+        game.secretInput = (game.secretInput || '').slice(0, -1);
+        Sound.ui();
+        return;
+      }
+      // accept plain letters, digits and a few symbols
+      const k = e.key;
+      if (k && k.length === 1 && /[a-zA-Z0-9 _.!?-]/.test(k) && (game.secretInput || '').length < 18) {
+        game.secretInput = (game.secretInput || '') + k;
+        Sound.ui();
+      }
+      return;
+    }
 
     // On the game-type select screen the arrows browse the types instead.
     if (game.state === 'select') {
