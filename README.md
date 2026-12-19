@@ -292,7 +292,9 @@ Type a code and press Enter. There are two:
 | Code | Effect |
 | --- | --- |
 | `howdareyou` | unlocks **SHH!** — a black cube with red eyes and no mouth |
-| `moneymoneymoney!` | grants **50 coins** (repeatable) | The icon's frame turns gold once you have found it. Until then SHH! sits in the characters gallery locked, described only as *"A secret is required to unlock this"*, and it is never listed in the shop.
+| `moneymoneymoney!` | grants **50 coins** (repeatable) |
+
+The Dawn icon's frame turns gold once you have found the secret. Until then SHH! sits in the characters gallery locked, described only as *"A secret is required to unlock this"*, and it is never listed in the shop.
 
 ### Coins and the Shop
 Clearing a room pays **coins**, more for later (harder) rooms — room 1 gives 1, room 45 gives 14. Finishing a whole game type pays a bonus: **100 for Classic, 20 for Orbit**.
