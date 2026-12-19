@@ -115,6 +115,7 @@
   #charsBtn{left:50%; top:73.5%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
   #shopBtn{left:50%; top:82%; font-size:11px; letter-spacing:2.2px; padding:11px 22px}
   #shopBackBtn{left:50%; top:94.5%; font-size:11px; letter-spacing:2.2px; padding:10px 24px}
+  #gardenBackBtn{left:50%; top:94%; font-size:11px; letter-spacing:2.2px; padding:10px 24px}
   #charsBackBtn{left:50%; top:92%; font-size:11px; letter-spacing:2.2px; padding:11px 24px}
   #selPlayBtn{left:50%; top:88.5%; font-size:12px; letter-spacing:2.6px; padding:12px 34px}
   #selBackBtn{left:50%; top:96%; font-size:10px; letter-spacing:2px; padding:8px 18px}
@@ -211,6 +212,7 @@
   <button id="charsBtn" class="uiBtn" type="button">Characters</button>
   <button id="shopBtn" class="uiBtn" type="button">Shop</button>
   <button id="shopBackBtn" class="uiBtn" type="button">Back</button>
+  <button id="gardenBackBtn" class="uiBtn" type="button">Back</button>
   <button id="charsBackBtn" class="uiBtn" type="button">Back</button>
   <button id="selPlayBtn" class="uiBtn pulse" type="button">Play</button>
   <button id="selBackBtn" class="uiBtn" type="button">Back</button>
@@ -2258,6 +2260,7 @@
   const charsBackBtn = document.getElementById('charsBackBtn');
   const shopBtn = document.getElementById('shopBtn');
   const shopBackBtn = document.getElementById('shopBackBtn');
+  const gardenBackBtn = document.getElementById('gardenBackBtn');
   const selPlayBtn = document.getElementById('selPlayBtn');
   const selBackBtn = document.getElementById('selBackBtn');
   const coinLabel = document.getElementById('coinLabel');
@@ -4956,7 +4959,7 @@
   // ------------------------------------------------------------------
   // Reached from the small key button in the top-left of the shop. Type the
   // code and press Enter to unlock the hidden character.
-  const SECRET_CODE = 'secret';
+  const SECRET_CODE = 'howdareyou';
 
   function openSecretPanel() {
     game.secretOpen = true;
@@ -4997,11 +5000,33 @@
     }
   }
 
-  // The small key button, top-left of the shop.
-  const SECRET_BTN = { x: 22, y: 26, w: 40, h: 30 };
+  // The Dawn icon, top-left of the MAIN MENU. Pressing it opens the garden.
+  const SECRET_BTN = { x: 18, y: 16, w: 46, h: 46 };
   function secretBtnHit(mx, my) {
     return mx > SECRET_BTN.x && mx < SECRET_BTN.x + SECRET_BTN.w &&
            my > SECRET_BTN.y && my < SECRET_BTN.y + SECRET_BTN.h;
+  }
+
+  // Draw the small Dawn portrait used for the menu icon.
+  function drawDawnIcon(cx, cy, scale) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    // the body is drawn in the same space the faces expect (-32..0), so the
+    // face lines up with the head instead of floating above it
+    ctx.translate(0, 16);
+    ctx.scale(scale, scale);
+    ctx.beginPath();
+    ctx.ellipse(0, 2, 12, 3.4, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)';
+    ctx.fill();
+    roundRectPath(-12, -32, 24, 32, 9);
+    ctx.fillStyle = '#fdfbff';
+    ctx.fill();
+    ctx.strokeStyle = '#2a2438';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    drawCharacterFace(CHARACTERS[0], '#2a2438', false);
+    ctx.restore();
   }
 
   function drawKeyIcon(cx, cy, s, col) {
@@ -5029,9 +5054,9 @@
   }
 
   function drawSecretPanel() {
-    // dim everything behind
+    // a light dim only, so a bright backdrop like the garden still reads
     ctx.save();
-    ctx.fillStyle = 'rgba(4,3,10,0.80)';
+    ctx.fillStyle = 'rgba(6,10,6,0.34)';
     ctx.fillRect(0, 0, W, H);
 
     const PW = 320, PH = 168;
@@ -5105,6 +5130,150 @@
     ctx.restore();
   }
 
+  // ------------------------------------------------------------------
+  //  the garden
+  // ------------------------------------------------------------------
+  // Reached from the Dawn icon in the top-left of the main menu. A quiet
+  // garden backdrop with the code box on it.
+  function drawGarden() {
+    const t = game.charT;
+
+    // ---- sky ----
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#bfe4ff');
+    sky.addColorStop(0.45, '#d8f0e4');
+    sky.addColorStop(1, '#eaf7d8');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // a soft sun
+    const sun = ctx.createRadialGradient(768, 104, 6, 768, 104, 110);
+    sun.addColorStop(0, 'rgba(255,246,200,0.95)');
+    sun.addColorStop(0.35, 'rgba(255,240,170,0.35)');
+    sun.addColorStop(1, 'rgba(255,240,170,0)');
+    ctx.fillStyle = sun;
+    ctx.fillRect(620, -40, 300, 300);
+
+    // drifting clouds
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    for (let k = 0; k < 4; k++) {
+      const cx = ((k * 260 + t * 12) % (W + 260)) - 130;
+      const cy = 54 + k * 26;
+      for (let b = 0; b < 4; b++) {
+        ctx.beginPath();
+        ctx.arc(cx + b * 22 - 26, cy + Math.sin(b * 1.3) * 5, 17 - b * 1.6, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // distant hedges
+    ctx.fillStyle = '#7fae63';
+    ctx.beginPath();
+    ctx.moveTo(0, 300);
+    for (let x = 0; x <= W; x += 40) {
+      ctx.quadraticCurveTo(x + 20, 268 + Math.sin(x * 0.05) * 12, x + 40, 300);
+    }
+    ctx.lineTo(W, 420); ctx.lineTo(0, 420);
+    ctx.closePath(); ctx.fill();
+
+    // ---- grass ----
+    const grass = ctx.createLinearGradient(0, 320, 0, H);
+    grass.addColorStop(0, '#8fce6a');
+    grass.addColorStop(1, '#5da844');
+    ctx.fillStyle = grass;
+    ctx.fillRect(0, 340, W, H - 340);
+
+    // grass blades, swaying
+    ctx.strokeStyle = 'rgba(60,130,60,0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.lineCap = 'round';
+    for (let x = 6; x < W; x += 17) {
+      const hgt = 8 + ((x * 7) % 10);
+      const sw = Math.sin(t * 1.4 + x * 0.09) * 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x, 344);
+      ctx.quadraticCurveTo(x + sw * 0.5, 344 - hgt * 0.6, x + sw, 344 - hgt);
+      ctx.stroke();
+    }
+
+    // ---- a picket fence along the back ----
+    ctx.fillStyle = '#f3e6c8';
+    ctx.strokeStyle = '#c9b48c';
+    ctx.lineWidth = 1.2;
+    for (let x = 40; x < W - 30; x += 34) {
+      const fh = 62;
+      ctx.beginPath();
+      ctx.moveTo(x, 344);
+      ctx.lineTo(x, 344 - fh + 10);
+      ctx.lineTo(x + 9, 344 - fh);
+      ctx.lineTo(x + 18, 344 - fh + 10);
+      ctx.lineTo(x + 18, 344);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#f3e6c8';
+    ctx.fillRect(30, 300, W - 50, 7);
+    ctx.strokeRect(30, 300, W - 50, 7);
+
+    // ---- flowers scattered in the grass ----
+    const FLOWER = ['#ff8fb3', '#ffd166', '#c79bff', '#ff9f6b', '#ffffff'];
+    for (let k = 0; k < 26; k++) {
+      const fx = ((k * 137) % (W - 80)) + 30;
+      const fy = 372 + ((k * 53) % 130);
+      const col = FLOWER[k % FLOWER.length];
+      const sway = Math.sin(t * 1.6 + k) * 1.6;
+      // stem
+      ctx.strokeStyle = '#4f9a3f';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(fx, fy + 16);
+      ctx.quadraticCurveTo(fx + sway, fy + 8, fx + sway, fy);
+      ctx.stroke();
+      // petals
+      ctx.fillStyle = col;
+      for (let p = 0; p < 5; p++) {
+        const a = p / 5 * TAU + t * 0.25;
+        ctx.beginPath();
+        ctx.arc(fx + sway + Math.cos(a) * 3.6, fy + Math.sin(a) * 3.6, 2.9, 0, TAU);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath(); ctx.arc(fx + sway, fy, 2.2, 0, TAU); ctx.fill();
+    }
+
+    // ---- a couple of bushes in the foreground ----
+    for (const [bx, br] of [[92, 52], [862, 60]]) {
+      ctx.fillStyle = '#4f9a3f';
+      for (let p = 0; p < 6; p++) {
+        const a = p / 6 * TAU;
+        ctx.beginPath();
+        ctx.arc(bx + Math.cos(a) * br * 0.5, 452 + Math.sin(a) * br * 0.34, br * 0.62, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // ---- a small butterfly drifting ----
+    const bt = t * 0.5;
+    const bx = 300 + Math.sin(bt) * 190;
+    const by = 250 + Math.sin(bt * 1.7) * 40;
+    const flap = Math.abs(Math.sin(t * 9));
+    ctx.fillStyle = 'rgba(255,180,220,0.95)';
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(bx + side * 5 * flap, by, 5 * flap + 1.5, 6, side * 0.5, 0, TAU);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#5a3b52';
+    ctx.fillRect(bx - 1, by - 5, 2, 10);
+
+    // subtle vignette so the code panel reads clearly
+    const vig = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.92);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(20,40,20,0.36)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, W, H);
+  }
+
   function drawShop() {
     ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
     ctx.save();
@@ -5117,18 +5286,6 @@
     ctx.shadowOffsetY = 0;
     ctx.font = `800 34px ${SANS}`;
     textSpaced('SHOP', W / 2, 56, 5, 'center');
-
-    // the small secret key button, top-left (shop only)
-    const kb = SECRET_BTN;
-    roundRectPath(kb.x, kb.y, kb.w, kb.h, 8);
-    ctx.fillStyle = 'rgba(12,10,24,0.72)';
-    ctx.fill();
-    ctx.strokeStyle = progress.secretFound
-      ? 'rgba(255,215,120,0.85)' : 'rgba(255,255,255,0.45)';
-    ctx.lineWidth = 1.6;
-    ctx.stroke();
-    drawKeyIcon(kb.x + kb.w / 2, kb.y + kb.h / 2, 22,
-      progress.secretFound ? '#ffd166' : 'rgba(255,255,255,0.85)');
 
     // coin balance, top right
     ctx.textAlign = 'right';
@@ -5522,6 +5679,19 @@
     const pal = TITLE.pal, t = game.titleT;
     ctx.drawImage(TITLE.backdrop, 0, 0, W, H);
 
+    // The Dawn icon in the top-left corner. Pressing it leads to the garden.
+    const ib = SECRET_BTN;
+    ctx.save();
+    roundRectPath(ib.x, ib.y, ib.w, ib.h, 11);
+    ctx.fillStyle = 'rgba(12,10,24,0.42)';
+    ctx.fill();
+    ctx.strokeStyle = progress.secretFound
+      ? 'rgba(255,215,120,0.9)' : 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+    drawDawnIcon(ib.x + ib.w / 2, ib.y + ib.h / 2 + 2, 0.82);
+    ctx.restore();
+
     ctx.save();
     ctx.textAlign = 'center';
 
@@ -5657,6 +5827,9 @@
       case 'shop':
         game.charT += dt;
         if (game.shopMsg) game.shopMsg.t += dt;
+        break;
+      case 'garden':
+        game.charT += dt;
         if (game.secretShake > 0) game.secretShake = Math.max(0, game.secretShake - dt);
         if (game.secretMsg) game.secretMsg.t += dt;
         break;
@@ -5700,8 +5873,9 @@
     const overlay = () => { if (notify.current) drawNotify(); };
     if (game.state === 'title') { drawTitle(); overlay(); return; }
     if (game.state === 'characters') { drawCharacters(); overlay(); return; }
-    if (game.state === 'shop') {
-      drawShop();
+    if (game.state === 'shop') { drawShop(); overlay(); return; }
+    if (game.state === 'garden') {
+      drawGarden();
       if (game.secretOpen) drawSecretPanel();
       overlay(); return;
     }
@@ -5818,6 +5992,13 @@
   });
   shopBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
+  gardenBackBtn.addEventListener('click', e => {
+    e.preventDefault();
+    e.stopPropagation();
+    if (game.state === 'garden') { closeSecretPanel(); game.state = 'title'; }
+  });
+  gardenBackBtn.addEventListener('pointerdown', e => e.stopPropagation());
+
   shopBackBtn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
@@ -5856,6 +6037,19 @@
 
   const canvasEl = document.getElementById('game');
 
+  // The Dawn icon, top-left of the main menu, opens the garden.
+  canvasEl.addEventListener('pointerdown', e => {
+    if (game.state !== 'title') return;
+    const r = canvasEl.getBoundingClientRect();
+    const mx = (e.clientX - r.left) / r.width * W;
+    const my = (e.clientY - r.top) / r.height * H;
+    if (secretBtnHit(mx, my)) {
+      game.state = 'garden';
+      game.charT = 0;
+      openSecretPanel();
+    }
+  });
+
   // Tap a shop card to buy that character.
   canvasEl.addEventListener('pointerdown', e => {
     if (game.state !== 'shop') return;
@@ -5869,8 +6063,6 @@
       if (!(mx > pxx && mx < pxx + PW && my > pyy && my < pyy + PH)) closeSecretPanel();
       return;
     }
-    // the small key button opens the secret panel
-    if (secretBtnHit(mx, my)) { openSecretPanel(); return; }
     const items = shopItems();
     const COLS = 5, CARD_W = 158, CARD_H = 168;
     const gx = W / 2 - (COLS * CARD_W) / 2;
@@ -5983,7 +6175,7 @@
     beginAudio();
 
     // While the secret code panel is open, capture typing.
-    if (game.state === 'shop' && game.secretOpen) {
+    if (game.state === 'garden' && game.secretOpen) {
       if (code === 'Escape') { closeSecretPanel(); return; }
       if (code === 'Enter' || code === 'NumpadEnter') { submitSecret(); return; }
       if (code === 'Backspace') {
@@ -6150,6 +6342,7 @@
     const atShop = game.state === 'shop';
     shopBtn.classList.toggle('shown', atTitle);
     shopBackBtn.classList.toggle('shown', atShop);
+    gardenBackBtn.classList.toggle('shown', game.state === 'garden');
     charsBackBtn.classList.toggle('shown', atChars);
     selPlayBtn.classList.toggle('shown', false);   // tapping a preview starts the game
     selBackBtn.classList.toggle('shown', atSelect);

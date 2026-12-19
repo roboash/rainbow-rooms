@@ -285,9 +285,9 @@ Each room is a chain of planets leading to a door on the last one. Later rooms a
 The HUD tells you whether you are **orbiting** (jump to launch) or **flying** (gravity is pulling you in).
 
 ### The secret
-The shop has a small **key button in its top-left corner** (the shop only). Press it to open a code panel, type a code and press Enter. The key turns gold once you have found the secret.
+The **Dawn icon sits in the top-left of the main menu** — a small portrait of Dawn in a rounded frame. Pressing it leads to the **garden**: a drawn backdrop with sky and drifting clouds, a picket fence, grass with swaying blades, scattered flowers, hedges and a butterfly, with a code box on top.
 
-Entering **`secret`** unlocks **SHH!** — a black cube with red eyes and no mouth. Until then it sits in the characters gallery locked, described only as *"A secret is required to unlock this"*. It is never listed in the shop.
+Type a code and press Enter. Entering **`howdareyou`** unlocks **SHH!** — a black cube with red eyes and no mouth. The icon's frame turns gold once you have found it. Until then SHH! sits in the characters gallery locked, described only as *"A secret is required to unlock this"*, and it is never listed in the shop.
 
 ### Coins and the Shop
 Clearing a room pays **coins**, more for later (harder) rooms — room 1 gives 1, room 45 gives 14. Finishing a whole game type pays a bonus: **100 for Classic, 20 for Orbit**.
