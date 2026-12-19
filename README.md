@@ -287,12 +287,12 @@ The HUD tells you whether you are **orbiting** (jump to launch) or **flying** (g
 ### The secret
 The **Dawn icon sits in the top-left of the main menu** — a small portrait of Dawn in a rounded frame. Pressing it leads to the **garden**: a drawn backdrop with sky and drifting clouds, a picket fence, grass with swaying blades, scattered flowers, hedges and a butterfly, with a code box on top.
 
-Type a code and press Enter. There are two:
+Type a code and press Enter. Each code grants its reward **only once**; entering it again reports `CODE ALREADY USED`. There are two:
 
 | Code | Effect |
 | --- | --- |
 | `howdareyou` | unlocks **SHH!** — a black cube with red eyes and no mouth |
-| `moneymoneymoney!` | grants **50 coins** (repeatable) |
+| `moneymoneymoney!` | grants **50 coins** |
 
 The Dawn icon's frame turns gold once you have found the secret. Until then SHH! sits in the characters gallery locked, described only as *"A secret is required to unlock this"*, and it is never listed in the shop.
 

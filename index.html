@@ -2496,6 +2496,7 @@
     coins: 0,             // earned by clearing rooms and game types
     owned: {},            // shop character ids that have been bought
     secretFound: false,   // whether the SHH! code has been entered
+    codesUsed: {},        // code -> true, so each reward is granted only once
     seen: {},             // character ids whose unlock pop-up has been shown
     visited: {}           // room index -> true
   };
@@ -4984,7 +4985,18 @@
     const typed = (game.secretInput || '').trim().toLowerCase();
     const action = SECRET_CODES[typed];
 
+    // Every code pays out only once. A code that has already been used is
+    // remembered in progress.codesUsed and simply reports that.
+    const alreadyUsed = !!progress.codesUsed[typed];
+
     if (action === 'coins') {
+      if (alreadyUsed) {
+        game.secretMsg = { text: 'CODE ALREADY USED', ok: false, t: 0 };
+        Sound.blip(180, 0.2, 'square', 0.05, 90);
+        return;
+      }
+      progress.codesUsed[typed] = true;
+      saveProgress();
       awardCoins(50, 'SECRET CODE');
       game.secretMsg = { text: '+50 COINS', ok: true, t: 0 };
       burst(W / 2, 250, 30, ['#ffd94a', '#fff3b0', '#f5b81f'],
@@ -4995,7 +5007,14 @@
 
     if (action === 'shh') {
       const ch = CHARACTERS.find(c => c.id === 'shh');
+      if (alreadyUsed || (ch && progress.owned[ch.id])) {
+        game.secretMsg = { text: 'CODE ALREADY USED', ok: false, t: 0 };
+        game.secretShake = 0.42;
+        Sound.blip(180, 0.2, 'square', 0.05, 90);
+        return;
+      }
       if (ch && !progress.owned[ch.id]) {
+        progress.codesUsed[typed] = true;
         progress.owned[ch.id] = true;
         progress.secretFound = true;
         saveProgress();
