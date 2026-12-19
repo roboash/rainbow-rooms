@@ -1247,10 +1247,7 @@
         floor(820, 140)
       ],
       spikes: [
-        { x: 268, w: 26, base: 370 },                    // spike on the pillar
-        { x: 500, w: 48, base: 460 },
-        { x: 600, w: 120, base: 400, flip: true },       // hanging under the slab
-        { x: 770, w: 48, base: 460 }
+        { x: 268, w: 26, base: 370 }                     // spike on the pillar
       ],
       movers: [
         { x: 300, y: 300, w: 90, h: 16, ax: 90, period: 3.4 }
@@ -2672,7 +2669,10 @@
     ctx.fillStyle = '#e8e3f5';
     ctx.font = `600 9px ${SANS}`;
     // the requirement can be long; wrap it into at most two short lines
-    const words = c.ach.replace(/\n/g, ' ').split(' ');
+    // Secrets and shop characters have no achievement; fall back to their
+    // description so the banner always has something to say.
+    const reqLine = c.ach || c.desc || '';
+    const words = reqLine.replace(/\n/g, ' ').split(' ');
     const lines = [];
     let line = '';
     for (const w of words) {
@@ -4982,13 +4982,20 @@
       if (ch && !progress.owned[ch.id]) {
         progress.owned[ch.id] = true;
         progress.secretFound = true;
-        progress.seen[ch.id] = true;
         saveProgress();
-        Sound.buy();
+        // announce it with the same banner used for earned characters. It is
+        // deliberately NOT marked as seen, so the pop-up actually shows.
+        notify.queue.push(ch);
+        if (!notify.current) {
+          notify.current = notify.queue.shift();
+          notify.t = 0;
+          Sound.ding();
+        }
         game.secretMsg = { text: 'SHH! UNLOCKED', ok: true, t: 0 };
         burst(W / 2, 250, 30, ['#ff2b2b', '#ffffff', '#7a0d0d'],
           { speed: 240, up: 160, gravity: 620, life: 1.1, size: 3.2 });
         game.secretOpen = false;
+        game.state = 'title';           // leave the garden so the banner is clear
         syncCoinLabel();
       } else {
         game.secretMsg = { text: 'ALREADY UNLOCKED', ok: true, t: 0 };
