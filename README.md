@@ -2,7 +2,7 @@
 
 A tiny platformer built around one rule: **every room is one colour.**
 
-Two game types: **Classic** (45 rooms) and **Orbit** (10 rooms).
+A single game type: **Classic** (45 rooms).
 
 Classic is forty-five short, single-screen rooms, arranged in colour chapters of five: red, orange, yellow, green, blue, purple, pink, brown and grey. The difficulty climbs every room — wider gaps, narrower platforms, faster rides, more spikes — ending with a hidden spike trap, ceiling-hung spikes, a high-jump pillar and a pink finale.
 
@@ -33,9 +33,6 @@ Best played in a desktop browser. On a phone or tablet, landscape orientation gi
 | Quit to menu | The **Quit** button beside the room number |
 | Mute | `M` |
 | Start / play again | `Space`, `Enter`, or tap |
-| Browse game types | `←` `→` or swipe on the select screen |
-| Run around a planet | `←` `→` — you orbit the planet's surface |
-| Launch off a planet | Jump — you fly along the surface normal |
 | Characters | The **Characters** button on the main menu |
 
 Touch: `←` / `→` pads on the left, jump pad on the right.
@@ -264,7 +261,7 @@ Five greys. Grey has no hue, so lightness is the only variable — each room car
 
 ## Game types
 
-Pressing **Play** on the main menu opens a **game type select** screen. One type is shown at a time as a card with an illustrated preview; `←` `→` (or a swipe, or tapping a dimmed side card) slides smoothly to the next type.
+Pressing **Play** on the main menu starts Classic straight away. One type is shown at a time as a card with an illustrated preview; `←` `→` (or a swipe, or tapping a dimmed side card) slides smoothly to the next type.
 
 **Tap the focused preview to start that game type.** There is no Play button on this screen — tapping the card is what begins the game. `Enter` or `Space` works too, and **Back** returns to the menu.
 
@@ -272,17 +269,6 @@ The Classic card shows Dawn mid-jump onto a platform, with a spike on the platfo
 
 ### Classic
 The 45-room platformer described below. One colour per room, jump, ride and climb.
-
-### Orbit
-Ten rooms set in space, against a **black starfield** scattered with faint glowing stars. **Planets are the platforms, and they are circles** — land on one and gravity pulls you to its centre, so you run around the outside of it. Jump and you launch off along the surface normal.
-
-The planets are small and colourful, each with its own look: **Earth** (blue oceans, green continents, a desert and cloud), **Neptune** (cloud bands and a dark storm), a ringed **Saturn** (a tilted ring that passes behind and in front of the body), and occasionally a **gas giant in a fresh colour**. They are purely circular — no separate collision box — so only the surface you stand on matters.
-
-Fly near another planet and its **gravity bends your path**, so you swing around it instead of flying straight past. The pull is strongest when you are close, and tapers as you arrive so you settle onto the surface rather than overshooting.
-
-Each room is a chain of planets leading to a door on the last one. Later rooms add more planets, smaller planets, and spinning spike hazards floating between them — those sit *off* the direct line, so they punish a sloppy route without walling it off.
-
-The HUD tells you whether you are **orbiting** (jump to launch) or **flying** (gravity is pulling you in).
 
 ### The secret
 The **Dawn icon sits in the top-left of the main menu** — a small portrait of Dawn in a rounded frame. Pressing it leads to the **garden**: a drawn backdrop with sky and drifting clouds, a picket fence, grass with swaying blades, scattered flowers, hedges and a butterfly, with a code box on top.
@@ -297,7 +283,7 @@ Type a code and press Enter. Each code grants its reward **only once**; entering
 The Dawn icon's frame turns gold once you have found the secret. Until then SHH! sits in the characters gallery locked, described only as *"A secret is required to unlock this"*, and it is never listed in the shop.
 
 ### Coins and the Shop
-Clearing a room pays **coins**, more for later (harder) rooms — room 1 gives 1, room 45 gives 14. Finishing a whole game type pays a bonus: **100 for Classic, 20 for Orbit**.
+Clearing a room pays **coins**, more for later (harder) rooms — room 1 gives 1, room 45 gives 14. Finishing the game pays a **100 coin** bonus.
 
 The main menu has a **Shop** button showing your balance. Characters there are bought with coins rather than earned:
 - **Cinder** — 40
@@ -310,7 +296,7 @@ Bought characters behave like any other: pick them on the Characters screen and 
 
 ## Characters
 
-The main menu has a **Characters** button that opens a gallery of sixteen characters. Every one uses the **same basic body shape** as the player, so the silhouette and the 24x32 hitbox never change — but each has its **own drawn face and body detail**, so they are told apart by shape rather than just colour.
+The main menu has a **Characters** button that opens a gallery of fifteen characters. Every one uses the **same basic body shape** as the player, so the silhouette and the 24x32 hitbox never change — but each has its **own drawn face and body detail**, so they are told apart by shape rather than just colour.
 
 | Character | Look |
 | --- | --- |
@@ -322,7 +308,6 @@ The main menu has a **Characters** button that opens a gallery of sixteen charac
 | Speedrunner | a racing visor with a glow-through stripe and speed lines |
 | Flawless | calmly closed eyes and a halo |
 | Champion | star eyes and a crown |
-| Orbiter | a space helmet with a ringed planet reflected in the visor |
 | Robot | square glowing eyes, antenna, toggle switch and a red lever |
 | Cinder | glowing ember eyes and flames off the head |
 | Jade | leaf-shaped eyes and a two-leaf sprout |
@@ -343,7 +328,6 @@ Nine are unlocked by achievements, which are tracked in `localStorage` and persi
 | Speedrunner | beat Classic in under 4 minutes |
 | Flawless | beat the game with no deaths |
 | Champion | beat all 45 rooms |
-| Orbiter | beat all 10 orbit rooms |
 | Completionist | unlock every other character |
 
 Locked characters appear dimmed with a padlock and their unlock requirement. Tap an unlocked one to select it; the choice is saved and used in every room.
@@ -354,7 +338,7 @@ Characters you had already earned before a session are not announced again, so a
 
 ## Background
 
-The menu and victory screens use a full-screen rainbow. **Every Classic room** uses a mint green background scattered with small colourful **curly, wrinkly blobs**, whatever its palette — a dark room still gets a mint backdrop, so the rooms stay visually consistent. Orbit rooms are the only exception, using a dark starfield backdrop. The shapes themselves are **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
+The menu and victory screens use a full-screen rainbow. **Every Classic room** uses a mint green background scattered with small colourful **curly, wrinkly blobs**, whatever its palette — a dark room still gets a mint backdrop, so the rooms stay visually consistent. There are no exceptions: every room keeps the mint backdrop. The shapes themselves are **curly, wrinkly blobs** — wobbly hand-drawn outlines, open squiggles and blobby peanuts. There are no triangles, squares or hexagons.
 
 Shapes are scattered across the whole screen but **never overlap each other** — each one records its true maximum extent (including the wobble of its outline) and any candidate that would touch an existing shape is rejected. They are also **kept clear of every level object** — platforms, spikes, moving platforms, the door and the spawn point are all computed per room and excluded, so nothing is ever drawn behind something you need to see.
 

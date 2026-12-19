@@ -2402,7 +2402,7 @@
   }
 
   function loadRoom(i) {
-    if (game.mode !== 'orbit') noteRoomVisited(i);
+    noteRoomVisited(i);
     const def = ROOMS[i];
     const pal = makePalette(def.hue, def.mode);
     game.roomIndex = i;
@@ -2458,8 +2458,6 @@
       desc: 'Calm eyes, a halo', face: 'flawless', ach: 'Beat the game with no deaths' },
     { id: 'champion',  name: 'Champion',   body: '#ffd54f', ink: '#3d2c00',
       desc: 'Star eyes, a crown', face: 'champion', ach: 'Beat all 45 rooms' },
-    { id: 'orbiter', name: 'Orbiter', body: '#6b7bff', ink: '#0a1030',
-      desc: 'Space helmet, planet visor', face: 'orbiter', ach: 'Beat all 10 orbit rooms' },
     // ---- shop characters: bought with coins, no achievement required ----
     { id: 'robot',     name: 'Robot',      body: '#9aa4b0', ink: '#151a22',
       desc: 'Square eyes, levers, switches', face: 'robot', price: 100 },
@@ -2492,7 +2490,6 @@
     totalDeaths: 0,
     tricked: false,       // died to a hidden spike
     trailBeaten: false,   // cleared all 10 trail rooms
-    orbitBeaten: false,   // cleared all 10 orbit rooms
     coins: 0,             // earned by clearing rooms and game types
     owned: {},            // shop character ids that have been bought
     secretFound: false,   // whether the SHH! code has been entered
@@ -2541,7 +2538,6 @@
     if (ch.id === 'champion')   return progress.beatGame;
     if (ch.id === 'speedrun')   return progress.beatGame && progress.bestRunTime !== null && progress.bestRunTime < 240;
     if (ch.id === 'flawless')   return progress.beatGame && progress.bestRunDeaths === 0;
-    if (ch.id === 'orbiter') return !!progress.orbitBeaten;
     if (ch.id === 'completionist') {
       return CHARACTERS.every(c => c.id === 'completionist' || isUnlocked(c));
     }
@@ -2737,13 +2733,6 @@
     checkUnlocks();
   }
 
-  function noteOrbitBeaten() {
-    progress.orbitBeaten = true;
-    awardCoins(20, 'ORBIT COMPLETE');
-    saveProgress();
-    checkUnlocks();
-  }
-
   function noteGameBeaten(runTime, runDeaths) {
     progress.beatGame = true;
     if (progress.bestRunTime === null || runTime < progress.bestRunTime) progress.bestRunTime = runTime;
@@ -2800,7 +2789,6 @@
   }
 
   function respawn() {
-    if (game.mode === 'orbit') { loadOrbitRoom(game.roomIndex); game.state = 'play'; return; }
     game.state = 'play';
     game.shake = 0;
     game.particles = [];
@@ -2886,7 +2874,7 @@
     if (!tr.switched && tr.t >= 0.4) {
       tr.switched = true;
       if (tr.last) { finishRun(); return; }
-      if (tr.orbit) loadOrbitRoom(tr.next); else loadRoom(tr.next);
+      loadRoom(tr.next);
       game.reveal = 0;
     }
     if (!tr.last && tr.t >= 0.86) {
@@ -3384,7 +3372,6 @@
     speedrun:      drawSpeedrunFace,
     flawless:      drawFlawlessFace,
     champion:      drawChampionFace,
-    orbiter:       drawOrbiterFace,
     robot:         drawRobotFeatures,
     cinder:        drawCinderFace,
     jade:          drawJadeFace,
@@ -3646,35 +3633,6 @@
     ctx.strokeStyle = '#a8791a';
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.restore();
-  }
-
-  // Orbiter: a space helmet with a visor and a planet reflected in it.
-  function drawOrbiterFace(ink, blinking) {
-    ctx.save();
-    // helmet shell
-    ctx.fillStyle = 'rgba(220,232,255,0.20)';
-    ctx.beginPath(); ctx.arc(0, -21, 11.4, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.55)';
-    ctx.lineWidth = 1.4;
-    ctx.stroke();
-    // visor
-    ctx.fillStyle = 'rgba(16,26,52,0.92)';
-    ctx.beginPath(); ctx.ellipse(0, -21, 8.4, 6.4, 0, 0, TAU); ctx.fill();
-    // the reflection: a tiny ringed planet and a star
-    ctx.fillStyle = '#7fb2ff';
-    ctx.beginPath(); ctx.arc(-2.4, -21.6, 2.4, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#cfe0ff';
-    ctx.lineWidth = 0.9;
-    ctx.beginPath(); ctx.ellipse(-2.4, -21.6, 4, 1.5, -0.4, 0, TAU); ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(3.6, -23, 0.9, 0, TAU); ctx.fill();
-    // a small antenna on the helmet
-    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(7, -30); ctx.lineTo(11, -35); ctx.stroke();
-    ctx.fillStyle = '#8fd0ff';
-    ctx.beginPath(); ctx.arc(11.4, -35.6, 1.8, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
@@ -4057,638 +4015,11 @@
     ctx.restore();
   }
 
-  // A black backdrop with faint glowing stars for the Orbit rooms.
-  function makeStarfield(seed) {
-    const c = document.createElement('canvas');
-    c.width = W * 2; c.height = H * 2;
-    const g = c.getContext('2d');
-    g.scale(2, 2);
-    const rnd = mulberry32(seed);
-
-    // deep black, with the faintest cold wash at the top
-    g.fillStyle = '#000000';
-    g.fillRect(0, 0, W, H);
-    const wash = g.createRadialGradient(W * 0.5, H * 0.1, 40, W * 0.5, H * 0.1, H * 1.1);
-    wash.addColorStop(0, 'rgba(30,40,80,0.30)');
-    wash.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = wash;
-    g.fillRect(0, 0, W, H);
-
-    // a few soft nebulae
-    for (let i = 0; i < 5; i++) {
-      const nx = rnd() * W, ny = rnd() * H;
-      const nr = 90 + rnd() * 190;
-      const hue = [212, 268, 300, 190][(rnd() * 4) | 0];
-      const nb = g.createRadialGradient(nx, ny, 1, nx, ny, nr);
-      nb.addColorStop(0, hsl(hue, 70, 55, 0.055));
-      nb.addColorStop(1, hsl(hue, 70, 55, 0));
-      g.fillStyle = nb;
-      g.fillRect(nx - nr, ny - nr, nr * 2, nr * 2);
-    }
-
-    // faint glowing stars: a bright core with a soft halo
-    const STARS = 260;
-    for (let i = 0; i < STARS; i++) {
-      const sx = rnd() * W, sy = rnd() * H;
-      const big = rnd() < 0.10;                     // a few stand out
-      const r = big ? 1.5 + rnd() * 1.5 : 0.4 + rnd() * 0.9;
-      const a = big ? 0.55 + rnd() * 0.4 : 0.14 + rnd() * 0.42;
-      const tint = rnd();
-      const col = tint < 0.14 ? '#bcd4ff' : tint < 0.26 ? '#ffe6c2' : '#ffffff';
-      // halo: a soft glow around the star
-      const halo = g.createRadialGradient(sx, sy, 0, sx, sy, r * 5);
-      halo.addColorStop(0, col);
-      halo.addColorStop(0.3, col);
-      halo.addColorStop(1, 'rgba(0,0,0,0)');
-      g.globalAlpha = a * 0.45;
-      g.fillStyle = halo;
-      g.beginPath(); g.arc(sx, sy, r * 5, 0, TAU); g.fill();
-      // core
-      g.globalAlpha = a;
-      g.fillStyle = col;
-      g.beginPath(); g.arc(sx, sy, r, 0, TAU); g.fill();
-    }
-    g.globalAlpha = 1;
-    return c;
-  }
-
-  /* ------------------------------------------------------------------ */
-  /*  orbit mode                                                        */
-  /* ------------------------------------------------------------------ */
-  // Ten rooms of planets. A planet is a CIRCLE you can stand on: land on one and
-  // gravity pulls you to its centre, so you walk around the outside of it. Jump
-  // and you launch along the surface normal; fly close to another planet and
-  // its pull bends your path, so you swing around it before you land.
-  const ORBIT_ROOMS = 10;
-
-  function orbitTuning(i) {
-    const t = i / (ORBIT_ROOMS - 1);
-    return {
-      // how hard a planet tugs on a passing player (the swing)
-      pull: 210 + t * 300,
-      planets: 3 + Math.min(3, Math.floor(t * 3.4)),
-      spikes: i >= 3,
-      small: i >= 5
-    };
-  }
-
-  function startOrbitRun(index) {
-    Sound.init();
-    game.mode = 'orbit';
-    game.runTime = 0;
-    game.deaths = 0;
-    game.newBest = false;
-    game.state = 'play';
-    game.reveal = 1;
-    game.shake = 0;
-    game.transition = null;
-    loadOrbitRoom(index);
-  }
-
-  // ------------------------------------------------------------------
-  //  planet types
-  // ------------------------------------------------------------------
-  // Each planet gets a kind so the rooms are colourful and varied: Earth,
-  // Neptune, a ringed Saturn, and gas giants in random new colours.
-  const PLANET_KINDS = [
-    { id: 'earth',   name: 'Earth' },
-    { id: 'neptune', name: 'Neptune' },
-    { id: 'saturn',  name: 'Saturn', ring: true },
-    { id: 'gas',     name: 'Gas giant' }
-  ];
-
-  // A spread of colours for the "new colour" gas giants, so they differ room to
-  // room rather than repeating one palette.
-  const GAS_HUES = [318, 12, 42, 96, 158, 190, 232, 272, 300, 348];
-
-  function pickPlanetKind(rnd, index) {
-    // guarantee the first few rooms show the named planets, then mix freely
-    if (index === 0) return 'earth';
-    if (index === 1) return 'neptune';
-    if (index === 2) return 'saturn';
-    const roll = rnd();
-    if (roll < 0.30) return 'earth';
-    if (roll < 0.55) return 'neptune';
-    if (roll < 0.75) return 'saturn';
-    return 'gas';
-  }
-
-  // Build the visual description for a planet: base colours, bands, spots.
-  function makePlanetLook(kind, rnd, roomIndex) {
-    if (kind === 'earth') {
-      return {
-        kind,
-        base: '#2f7fd0', deep: '#1a4f96', lit: '#5aa8ea',
-        land: '#54c05e', land2: '#3d9a46', sand: '#d8c47a',
-        ice: '#e8f4ff',
-        atmo: 'rgba(120,190,255,0.42)',
-        spots: true
-      };
-    }
-    if (kind === 'neptune') {
-      return {
-        kind,
-        base: '#2f5fd0', deep: '#1b3a92', lit: '#6f9bf0',
-        band: 'rgba(255,255,255,0.13)',
-        storm: '#16265e',
-        atmo: 'rgba(110,150,255,0.40)'
-      };
-    }
-    if (kind === 'saturn') {
-      return {
-        kind, ring: true,
-        base: '#d8bd7a', deep: '#a8873f', lit: '#f0dda6',
-        band: 'rgba(120,90,40,0.20)',
-        ringCol: '#e0cd97', ringDark: 'rgba(120,95,50,0.55)',
-        atmo: 'rgba(240,220,160,0.32)'
-      };
-    }
-    // gas giant in a fresh colour: offset by the room so consecutive gas giants
-    // across rooms never land on the same hue
-    const hue = GAS_HUES[(((rnd() * GAS_HUES.length) | 0) + (roomIndex || 0) * 3) % GAS_HUES.length];
-    return {
-      kind: 'gas',
-      hue,
-      base: hsl(hue, 62, 58), deep: hsl(hue, 66, 38), lit: hsl(hue, 70, 74),
-      band: hsl(hue, 60, 88, 0.20),
-      spot: hsl((hue + 30) % 360, 70, 46),
-      atmo: hsl(hue, 80, 66, 0.38)
-    };
-  }
-
-  // Draw one planet, with its rings behind or in front of the body.
-  function drawPlanet(pl, t) {
-    const look = pl.look;
-    const r = pl.r;
-
-    // atmosphere glow
-    const gl = ctx.createRadialGradient(pl.x, pl.y, r * 0.85, pl.x, pl.y, r * 1.9);
-    gl.addColorStop(0, look.atmo);
-    gl.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = gl;
-    ctx.beginPath(); ctx.arc(pl.x, pl.y, r * 1.9, 0, TAU); ctx.fill();
-
-    // the back half of a ring, drawn behind the body
-    if (look.ring) drawRing(pl, look, true);
-
-    // body
-    const bg = ctx.createRadialGradient(
-      pl.x - r * 0.36, pl.y - r * 0.36, r * 0.12,
-      pl.x, pl.y, r * 1.06);
-    bg.addColorStop(0, look.lit);
-    bg.addColorStop(0.55, look.base);
-    bg.addColorStop(1, look.deep);
-    ctx.fillStyle = bg;
-    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, TAU); ctx.fill();
-
-    // clip everything else to the disc
-    ctx.save();
-    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, TAU); ctx.clip();
-
-    if (look.kind === 'earth') {
-      // continents: a few soft green blobs
-      ctx.fillStyle = look.land;
-      const seeds = look.spots || [];
-      for (const s of seeds) {
-        ctx.beginPath();
-        ctx.ellipse(pl.x + s.dx * r, pl.y + s.dy * r, s.rx * r, s.ry * r, s.rot, 0, TAU);
-        ctx.fill();
-      }
-      // a hint of desert and cloud
-      ctx.fillStyle = look.sand;
-      ctx.beginPath();
-      ctx.ellipse(pl.x + r * 0.22, pl.y + r * 0.30, r * 0.22, r * 0.13, 0.4, 0, TAU);
-      ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,0.20)';
-      ctx.beginPath();
-      ctx.ellipse(pl.x - r * 0.25, pl.y - r * 0.15, r * 0.42, r * 0.11, -0.3, 0, TAU);
-      ctx.fill();
-    } else if (look.kind === 'neptune') {
-      // horizontal cloud bands
-      for (let k = -3; k <= 3; k++) {
-        ctx.fillStyle = k % 2 === 0 ? look.band : 'rgba(0,0,0,0.07)';
-        ctx.beginPath();
-        ctx.ellipse(pl.x, pl.y + k * r * 0.26, r * 1.1, r * 0.10, 0, 0, TAU);
-        ctx.fill();
-      }
-      // the great dark spot
-      ctx.fillStyle = look.storm;
-      ctx.beginPath();
-      ctx.ellipse(pl.x + r * 0.18, pl.y + r * 0.24, r * 0.30, r * 0.19, 0.25, 0, TAU);
-      ctx.fill();
-    } else {
-      // banded gas giant (Saturn and the random-colour ones)
-      for (let k = -3; k <= 3; k++) {
-        const dark = k % 2 === 0;
-        ctx.fillStyle = dark ? look.band : 'rgba(0,0,0,0.10)';
-        ctx.beginPath();
-        ctx.ellipse(pl.x, pl.y + k * r * 0.25, r * 1.12, r * 0.11, 0, 0, TAU);
-        ctx.fill();
-      }
-      if (look.spot) {
-        ctx.fillStyle = look.spot;
-        ctx.beginPath();
-        ctx.ellipse(pl.x + r * 0.20, pl.y + r * 0.20, r * 0.24, r * 0.15, 0.2, 0, TAU);
-        ctx.fill();
-      }
-    }
-
-    // terminator: a gentle shade on the side away from the light, so the planet
-    // still reads clearly. (A hard terminator crushed the surface detail.)
-    const term = ctx.createLinearGradient(
-      pl.x - r * 0.7, pl.y - r * 0.7,
-      pl.x + r * 0.85, pl.y + r * 0.85);
-    term.addColorStop(0, 'rgba(255,255,255,0.10)');
-    term.addColorStop(0.45, 'rgba(0,0,0,0)');
-    term.addColorStop(1, 'rgba(0,0,0,0.34)');
-    ctx.fillStyle = term;
-    ctx.beginPath(); ctx.arc(pl.x, pl.y, r, 0, TAU); ctx.fill();
-
-    ctx.restore();
-
-    // rim light
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.arc(pl.x, pl.y, r - 0.5, 0, TAU); ctx.stroke();
-
-    // the front half of the ring, drawn over the body
-    if (look.ring) drawRing(pl, look, false);
-  }
-
-  // A Saturn-style ring, tilted. `back` draws only the part behind the planet.
-  function drawRing(pl, look, back) {
-    const r = pl.r;
-    ctx.save();
-    ctx.translate(pl.x, pl.y);
-    ctx.rotate(-0.36);                    // tilt
-    ctx.scale(1, 0.30);                   // squash to an ellipse
-
-    const inner = r * 1.45, outer = r * 2.35;
-    ctx.lineWidth = outer - inner;
-    ctx.strokeStyle = look.ringCol;
-    ctx.globalAlpha = 0.75;
-
-    // Two arcs: the back half (upper) and the front half (lower). Because the
-    // ring is drawn in squashed space, angles 0..PI are the far side.
-    ctx.beginPath();
-    if (back) ctx.arc(0, 0, (inner + outer) / 2, Math.PI, TAU);
-    else ctx.arc(0, 0, (inner + outer) / 2, 0, Math.PI);
-    ctx.stroke();
-
-    // a darker inner gap line for detail
-    ctx.globalAlpha = 0.35;
-    ctx.strokeStyle = look.ringDark;
-    ctx.lineWidth = (outer - inner) * 0.28;
-    ctx.beginPath();
-    if (back) ctx.arc(0, 0, inner + (outer - inner) * 0.34, Math.PI, TAU);
-    else ctx.arc(0, 0, inner + (outer - inner) * 0.34, 0, Math.PI);
-    ctx.stroke();
-
-    ctx.restore();
-  }
-
-  function loadOrbitRoom(i) {
-    game.roomIndex = i;
-    const T = orbitTuning(i);
-    game.def = {
-      name: 'Orbit ' + (i + 1), mode: 'charcoal',
-      spawn: { x: 90, foot: 300 },
-      hint: 'RUN AROUND THE PLANETS'
-    };
-    const pal = makePalette(268, 'charcoal');       // deep violet space
-    game.pal = pal;
-    game.backdrop = makeStarfield(7000 + i * 53);
-    game.floaters = [];   // orbit uses the starfield instead
-
-    // Planets as circles. The first is under the player; the rest lead to the
-    // door, further apart and smaller as the rooms go on.
-    // Planets are spread evenly across the usable width, not by accumulating
-    // gaps - accumulating pushed the later ones off the right edge and made
-    // them overlap. The radii shrink a little as the rooms go on, so the
-    // surface-to-surface gaps grow even though the spacing is fixed.
-    // Smaller planets. Each is a circle with a look of its own - Earth, Neptune,
-    // a ringed Saturn, or a gas giant in a fresh colour - so the rooms are
-    // varied and colourful against the black starfield.
-    const baseR = T.small ? 26 : 33;
-    const count = T.planets;
-    const X0 = 130, X1 = 800;   // keep every planet within pull range
-    const rnd = mulberry32(9100 + i * 37);
-    const planets = [];
-    for (let k = 0; k < count; k++) {
-      const f = count > 1 ? k / (count - 1) : 0;
-      // later planets are a little smaller, so the route climbs
-      const r = baseR + (k === 0 ? 4 : 0) - f * 4;
-      const kind = pickPlanetKind(rnd, k);
-      const look = makePlanetLook(kind, rnd, i);
-      // Earth needs a few continent blobs, generated once so they do not jitter
-      if (kind === 'earth') {
-        look.spots = [];
-        for (let q = 0; q < 4; q++) {
-          look.spots.push({
-            dx: (rnd() - 0.5) * 1.1, dy: (rnd() - 0.5) * 1.1,
-            rx: 0.18 + rnd() * 0.24, ry: 0.12 + rnd() * 0.18,
-            rot: rnd() * TAU
-          });
-        }
-      }
-      planets.push({
-        x: X0 + (X1 - X0) * f,
-        y: 330 - f * 60 + Math.sin(k * 1.9 + i) * 40,
-        r, kind, look
-      });
-    }
-    // the door sits on the last planet's top
-    const last = planets[planets.length - 1];
-    const exit = { x: last.x - 24, base: last.y - last.r };
-
-    game.level = {
-      solids: [],                       // planets are the platforms here
-      movers: [], keys: [],
-      spikes: [],
-      exit: {
-        x: exit.x, y: exit.base - 68, w: 48, h: 68, base: exit.base,
-        trigger: { x: exit.x, y: exit.base - 68, w: 70, h: 68 }
-      }
-    };
-    game.planets = planets;
-    game.spikes = [];
-    if (T.spikes) {
-      // Floating spike hazards BETWEEN planets, but offset off the direct line
-      // so the straight planet-to-planet arc stays flyable. They punish a
-      // sloppy line without walling the route off.
-      for (let k = 1; k < planets.length; k++) {
-        const a = planets[k - 1], b = planets[k];
-        const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        // push the hazard perpendicular to the a->b line
-        const dx = b.x - a.x, dy = b.y - a.y;
-        const len = Math.max(1, Math.hypot(dx, dy));
-        const px = -dy / len, py = dx / len;
-        const off = 78 + k * 6;
-        game.spikes.push({ x: mx + px * off, y: my + py * off, r: 11, spin: 0 });
-      }
-    }
-    // the player starts standing on the first planet
-    const p0 = planets[0];
-    game.player = {
-      x: p0.x, y: p0.y - p0.r - 32, w: 24, h: 32,
-      vx: 0, vy: 0,
-      onGround: false, coyote: 0, buffer: 0,
-      facing: 1, ride: null, squash: 0, dustT: 0,
-      // orbit state
-      planet: null, ang: 0, angVel: 0, r: 0
-    };
-    game.orbitT = 0;
-    input.queue = false;
-  }
-
-  // Which planet (if any) is the player standing on? A planet holds you if you
-  // are on its surface and gravity is pulling you into it.
-  function planetUnder(p) {
-    if (!game.planets) return null;
-    for (const pl of game.planets) {
-      const dx = p.x + p.w / 2 - pl.x, dy = p.y + p.h / 2 - pl.y;
-      const d = Math.hypot(dx, dy);
-      if (d <= pl.r + 30) return pl;
-    }
-    return null;
-  }
-
-  // Stick the player to a planet: convert their position to an angle on the
-  // circle and let them run around it.
-  function attachToPlanet(p, pl) {
-    p.planet = pl;
-    p.r = pl.r;
-    const dx = (p.x + p.w / 2) - pl.x;
-    const dy = (p.y + p.h) - pl.y;              // feet on the surface
-    p.ang = Math.atan2(dy, dx);
-    p.angVel = 0;
-    p.onGround = true;
-    p.vy = 0;
-  }
-
-  function updateOrbit(dt) {
-    const p = game.player;
-    if (!p) return;
-    const T = orbitTuning(game.roomIndex);
-    game.orbitT += dt;
-
-    // spin the floating hazards
-    for (const s of game.spikes) s.spin += dt * 1.6;
-
-    const dir = (input.right ? 1 : 0) - (input.left ? 1 : 0);
-    if (dir !== 0) p.facing = dir;
-
-    // ---- standing on a planet: run around the circle ----
-    if (p.planet) {
-      const pl = p.planet;
-      // walking speed around the surface, as angular velocity
-      const target = dir * (RUN / Math.max(20, p.r));
-      const acc = dir !== 0 ? 22 : 16;
-      if (p.angVel < target) p.angVel = Math.min(target, p.angVel + acc * dt);
-      else if (p.angVel > target) p.angVel = Math.max(target, p.angVel - acc * dt);
-
-      // jump leaves the surface along the outward normal. The buffer comes
-      // straight from input, since orbit does not run the platformer physics.
-      if (input.queue) { p.buffer = BUFFER; input.queue = false; }
-      else p.buffer = Math.max(0, (p.buffer || 0) - dt);
-
-      // jump leaves the surface along the outward normal
-      if (p.buffer > 0 && p.coyote > 0) {
-        const nx = Math.cos(p.ang), ny = Math.sin(p.ang);
-        p.x = pl.x + nx * (p.r + p.h) - p.w / 2;
-        p.y = pl.y + ny * (p.r + p.h) - p.h;
-        p.vx = nx * JUMP_V * 0.52;
-        p.vy = ny * JUMP_V * 0.52;
-        p.planet = null;
-        p.onGround = false;
-        p.coyote = 0;
-        p.buffer = 0;
-        jumpFX();
-        return;
-      }
-
-      p.ang += p.angVel * dt;
-      // recompute position so feet sit on the surface
-      const nx = Math.cos(p.ang), ny = Math.sin(p.ang);
-      p.x = pl.x + nx * (p.r + p.h) - p.w / 2;
-      p.y = pl.y + ny * (p.r + p.h) - p.h;
-      p.onGround = true;
-      p.coyote = COYOTE;
-
-      // hazard check while orbiting
-      if (orbitHazardHit(p)) return;
-      if (orbitAtDoor(p)) return;
-      return;
-    }
-
-    // ---- free flight: gravity from the nearest planet(s) ----
-    let gx = 0, gy = 0;
-    let nearest = null, nearestD = Infinity;
-    for (const pl of game.planets) {
-      const dx = pl.x - (p.x + p.w / 2);
-      const dy = pl.y - (p.y + p.h / 2);
-      const d = Math.max(1, Math.hypot(dx, dy));
-      if (d < nearestD) { nearestD = d; nearest = pl; }
-      // pull falls off with distance
-      // taper the pull as the player gets close, so they do not accelerate
-      // into an overshoot right at the surface
-      const close = clamp((d - pl.r) / 150, 0.35, 1);
-      const strength = T.pull * (pl.r / 32) * close / (1 + (d / 340) * (d / 340));
-      gx += (dx / d) * strength;
-      gy += (dy / d) * strength;
-    }
-    // gravity only really grabs you when reasonably close
-    const near = nearest && nearestD < nearest.r + 270;
-    if (near) {
-      p.vx += gx * dt;
-      p.vy += gy * dt;
-      // The swing: a gentle sideways bend so you curve around a planet you fly
-      // close to. It is a modest fixed acceleration (not a multiple of your
-      // speed, which previously flung the player past everything).
-      const dx = nearest.x - (p.x + p.w / 2), dy = nearest.y - (p.y + p.h / 2);
-      const d = Math.max(1, Math.hypot(dx, dy));
-      const nx = dx / d, ny = dy / d;
-      const closeness = clamp((nearest.r + 130 - d) / 130, 0, 1);
-      const swing = 230 * closeness;
-      p.vx += -ny * swing * dt * (p.facing || 1);
-      p.vy += nx * swing * dt * (p.facing || 1);
-    } else {
-      p.vy += GRAV * 0.55 * dt;                 // gentle drift in deep space
-    }
-    p.vy = Math.min(MAX_FALL, p.vy);
-
-    // horizontal control in flight (reduced)
-    if (dir !== 0) {
-      p.vx += dir * 380 * dt;
-      p.vx = clamp(p.vx, -RUN * 1.5, RUN * 1.5);
-    }
-
-    p.x += p.vx * dt;
-    p.y += p.vy * dt;
-    if (p.x < 0) { p.x = 0; p.vx = Math.abs(p.vx) * 0.35; }
-    if (p.x + p.w > W) { p.x = W - p.w; p.vx = -Math.abs(p.vx) * 0.35; }
-
-    // ---- landing: touch a planet surface while moving into it ----
-    // The catch radius grows with approach speed. The pull accelerates you as
-    // you close in, so a fast arrival can cross the whole planet in a frame or
-    // two - a fixed radius would miss it entirely.
-    const speedNow = Math.hypot(p.vx, p.vy);
-    const catchPad = p.h * 1.15 + Math.min(46, speedNow * 0.075);
-    for (const pl of game.planets) {
-      const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
-      const dx = cx - pl.x, dy = cy - pl.y;
-      const d = Math.hypot(dx, dy);
-      if (d <= pl.r + catchPad && d >= pl.r - 8) {
-        // moving toward the planet centre?
-        const nx = dx / Math.max(1, d), ny = dy / Math.max(1, d);
-        const radial = p.vx * nx + p.vy * ny;
-        if (radial <= 0) {
-          attachToPlanet(p, pl);
-          landFX(Math.abs(radial));
-          return;
-        }
-      }
-    }
-
-    // fell off the world
-    if (p.y > H + 140) { die(); return; }
-
-    if (orbitHazardHit(p)) return;
-    if (orbitAtDoor(p)) return;
-  }
-
-  function orbitHazardHit(p) {
-    for (const s of game.spikes) {
-      const dx = (p.x + p.w / 2) - s.x, dy = (p.y + p.h / 2) - s.y;
-      if (Math.hypot(dx, dy) < s.r + 13) { die('spike'); return true; }
-    }
-    return false;
-  }
-
-  function orbitAtDoor(p) {
-    const e = game.level.exit;
-    if (p.x + p.w > e.x && p.x < e.x + e.w &&
-        p.y + p.h > e.y && p.y < e.y + e.h) { completeRoom(); return true; }
-    return false;
-  }
-
-  /* ---- orbit drawing ------------------------------------------------ */
-
-  function drawOrbitWorld() {
-    const pal = game.pal;
-    ctx.drawImage(game.backdrop, 0, 0, W, H);
-    // no decorative blobs here - the starfield is the backdrop
-
-    // planets, each with its own look
-    for (const pl of game.planets) drawPlanet(pl, game.roomT);
-
-    // the door on the last planet
-    drawDoorGlow(game.level.exit, pal);
-    drawDoor(game.level.exit, pal);
-
-    // floating spike hazards
-    for (const s of game.spikes) {
-      ctx.save();
-      ctx.translate(s.x, s.y);
-      ctx.rotate(s.spin);
-      ctx.fillStyle = pal.hazard;
-      for (let k = 0; k < 6; k++) {
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(Math.cos(k * TAU / 6) * s.r * 1.7, Math.sin(k * TAU / 6) * s.r * 1.7);
-        ctx.lineTo(Math.cos((k + 1) * TAU / 6) * s.r * 1.7, Math.sin((k + 1) * TAU / 6) * s.r * 1.7);
-        ctx.closePath();
-        ctx.fill();
-      }
-      ctx.fillStyle = pal.hazardEdge;
-      ctx.beginPath(); ctx.arc(0, 0, s.r * 0.35, 0, TAU); ctx.fill();
-      ctx.restore();
-    }
-
-    drawParticles();
-    drawPlayer(pal);
-  }
-
-  function drawOrbitHUD() {
-    const pal = game.pal;
-    ctx.save();
-    ctx.textAlign = 'left';
-    ctx.fillStyle = '#0b0f0d';
-    ctx.shadowColor = 'rgba(255,255,255,0.65)';
-    ctx.shadowBlur = 5;
-    ctx.font = `700 17px ${MONO}`;
-    ctx.fillText(pad2(game.roomIndex + 1), 32, 34);
-    ctx.globalAlpha = 0.62;
-    ctx.font = `500 12px ${MONO}`;
-    const nw = ctx.measureText('00').width;
-    ctx.fillText('/ ' + pad2(ORBIT_ROOMS), 32 + nw + 7, 35);
-    ctx.globalAlpha = 0.78;
-    ctx.font = `600 10px ${SANS}`;
-    textSpaced(game.def.name.toUpperCase(), 32, 55, 2.2, 'left');
-
-    ctx.textAlign = 'center';
-    ctx.globalAlpha = 0.7;
-    ctx.font = `700 10px ${SANS}`;
-    textSpaced(game.player.planet ? 'ORBITING · JUMP TO LAUNCH' : 'FLYING · GRAVITY PULLS YOU IN',
-      W / 2, 34, 1.8, 'center');
-
-    ctx.textAlign = 'right';
-    ctx.globalAlpha = 0.9;
-    ctx.font = `600 17px ${MONO}`;
-    textSpaced(fmtTime(game.runTime), W - 32, 60, 1, 'right');
-    ctx.globalAlpha = 0.7;
-    ctx.font = `600 10px ${SANS}`;
-    textSpaced('DEATHS ' + game.deaths, W - 32, 81, 1.8, 'right');
-    ctx.restore();
-  }
-
   // Game type select: one card at a time, sliding smoothly between them.
   // Left/right arrows (or a swipe / tap on the arrows) move to the next type.
   const GAME_TYPES = [
     { id: 'classic', name: 'CLASSIC', tag: '45 ROOMS',
       blurb: 'One colour per room. Jump, ride and climb\nthrough all 45 rooms.' },
-    { id: 'orbit', name: 'ORBIT', tag: '10 ROOMS',
-      blurb: 'Run around planets and leap between them.\nGravity bends your path as you fly past.' }
   ];
 
   function drawGameSelect() {
@@ -5867,10 +5198,7 @@
         game.runTime += dt;
         game.roomT += dt;
         game.enterT += dt;
-        // Orbit has its own physics: planets replace the normal platformer
-        // update entirely, so the two never fight over position or velocity.
-        if (game.mode === 'orbit') updateOrbit(dt);
-        else updatePlayer(dt);
+        updatePlayer(dt);
         break;
       case 'dying':
         game.dyingT += dt;
@@ -5913,12 +5241,11 @@
         (Math.random() * 2 - 1) * game.shake
       );
     }
-    if (game.mode === 'orbit') { if (game.level) drawOrbitWorld(); }
-    else if (game.level) drawRoomWorld();
+    if (game.level) drawRoomWorld();
     ctx.restore();
 
     if (game.state === 'play' || game.state === 'dying' || game.state === 'paused') {
-      if (game.mode === 'orbit') drawOrbitHUD(); else drawHUD();
+      drawHUD();
       drawHint();
       if (notify.current) drawNotify();
     }
@@ -5960,8 +5287,7 @@
     if (game.state !== 'select') return;
     game.mode = GAME_TYPES[Math.round(game.selectTarget)].id;
     Sound.ui();
-    if (game.mode === 'orbit') startOrbitRun(0);
-    else startRun(0);
+    startRun(0);
   }
 
   function primaryAction() {
@@ -5979,17 +5305,8 @@
   startBtn.addEventListener('click', e => {
     e.preventDefault();
     e.stopPropagation();
-    if (game.state === 'title') {
-      // go to the game type select screen first
-      game.state = 'select';
-      game.selectT = 0;
-      game.selectX = GAME_TYPES.findIndex(t => t.id === game.mode);
-      if (game.selectX < 0) game.selectX = 0;
-      game.selectTarget = game.selectX;
-      Sound.ui();
-    } else if (game.state === 'win') {
-      startRun(0);
-    }
+    // Classic is the only game type now, so Play starts it directly.
+    if (game.state === 'title' || game.state === 'win') startRun(0);
   });
   startBtn.addEventListener('pointerdown', e => e.stopPropagation());
 
@@ -6404,9 +5721,9 @@
       game, input, ROOMS, Sound,
       startRun, loadRoom, resetPlayer, die, completeRoom, finishRun,
       CHARACTERS, progress, isUnlocked, currentCharacter, saveProgress, saveCharacter,
-      startOrbitRun, loadOrbitRoom, ORBIT_ROOMS, GAME_TYPES, orbitTuning, buyCharacter, shopItems,
-      notify, checkUnlocks, noteRoomVisited, noteDeath, noteGameBeaten, noteOrbitBeaten,
-      roomCoinReward, awardCoins, buyCharacter, shopItems, completeRoom,
+      buyCharacter, shopItems, GAME_TYPES,
+      notify, checkUnlocks, noteRoomVisited, noteDeath, noteGameBeaten,
+      roomCoinReward, awardCoins, completeRoom,
       teleport(x, footY) {
         const p = game.player;
         p.x = x; p.y = footY - p.h; p.vx = 0; p.vy = 0; p.onGround = false; p.ride = null;
