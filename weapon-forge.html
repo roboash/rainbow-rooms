@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Weapon Forge — Weapon Ideas for Games</title>
+<meta name="description" content="A forge of weapon ideas for games. Every weapon has a profile: what it does, and its damage on a 1-11 scale measured in one hit at maximum power.">
+<style>
+/* ============================================================
+   WEAPON FORGE
+   ============================================================ */
+:root{
+  --bg:#0b0d12;
+  --bg-2:#11141c;
+  --panel:#151924;
+  --panel-2:#1b2030;
+  --line:#252c3d;
+  --line-2:#333c52;
+  --ink:#e8ecf5;
+  --ink-dim:#a3adc2;
+  --ink-faint:#6c768d;
+  --ember:#ff7a29;
+  --ember-2:#ffab5e;
+  --hot:#ff3d3d;
+  --cool:#4fc3ff;
+  --radio:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --maxw:1180px;
+}
+
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  /* faint anvil-spark texture */
+  content:"";
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  z-index:0;
+  background:
+    radial-gradient(900px 500px at 12% -10%, rgba(255,122,41,.09), transparent 60%),
+    radial-gradient(700px 500px at 92% 0%, rgba(79,195,255,.06), transparent 60%);
+}
+a{color:var(--ember-2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 22px;position:relative;z-index:1}
+
+/* ---------- header ---------- */
+header.site{
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(21,25,36,.92),rgba(11,13,18,.92));
+  backdrop-filter:blur(8px);
+  position:sticky;top:0;z-index:40;
+}
+.site-inner{
+  max-width:var(--maxw);margin:0 auto;padding:12px 22px;
+  display:flex;align-items:center;gap:18px;flex-wrap:wrap;
+}
+.brand{display:flex;align-items:center;gap:11px;cursor:pointer;background:none;border:0;padding:0;color:inherit;font:inherit}
+.brand:hover{text-decoration:none}
+.brand .mark{
+  width:30px;height:30px;flex:none;border-radius:7px;
+  background:linear-gradient(150deg,var(--ember),#b8330a);
+  display:grid;place-items:center;
+  box-shadow:0 0 0 1px rgba(255,171,94,.28), 0 4px 14px rgba(255,90,20,.28);
+}
+.brand .mark svg{width:18px;height:18px;display:block}
+.brand .name{font-weight:800;letter-spacing:.14em;font-size:14.5px;text-transform:uppercase}
+.brand .name b{color:var(--ember);font-weight:800}
+header.site nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header.site nav a{
+  color:var(--ink-dim);font-size:13.5px;font-weight:600;
+  padding:6px 11px;border-radius:7px;text-decoration:none;border:1px solid transparent;
+}
+header.site nav a:hover{color:var(--ink);background:var(--panel);border-color:var(--line)}
+header.site nav a.on{color:var(--ember-2);background:rgba(255,122,41,.1);border-color:rgba(255,122,41,.32)}
+
+/* ---------- hero ---------- */
+.hero{padding:58px 0 30px;border-bottom:1px solid var(--line)}
+.eyebrow{
+  font-family:var(--radio);font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--ember);margin:0 0 14px;
+}
+.hero h1{
+  margin:0 0 16px;font-size:clamp(34px,6vw,58px);line-height:1.03;
+  letter-spacing:-.028em;font-weight:800;
+}
+.hero h1 em{font-style:normal;color:var(--ember);}
+.hero p.lede{max-width:64ch;color:var(--ink-dim);font-size:17px;margin:0 0 26px}
+.hero p.lede b{color:var(--ink)}
+
+/* ---------- damage scale strip ---------- */
+.scale{border-bottom:1px solid var(--line);background:rgba(17,20,28,.55)}
+.scale-inner{max-width:var(--maxw);margin:0 auto;padding:26px 22px 30px}
+.scale h2{
+  font-family:var(--radio);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ink-faint);margin:0 0 16px;font-weight:600;
+}
+.rungs{display:grid;gap:6px}
+@media(min-width:901px){.rungs{grid-template-columns:repeat(var(--rungs,10),1fr)}}
+@media(max-width:900px){.rungs{grid-template-columns:repeat(5,1fr)}}
+@media(max-width:520px){.rungs{grid-template-columns:repeat(2,1fr)}}
+.rung{
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  padding:9px 7px;text-align:center;cursor:pointer;min-width:0;
+  transition:transform .12s ease,border-color .12s ease;
+}
+.rung:hover{transform:translateY(-3px);border-color:var(--line-2)}
+.rung.bare{cursor:default;opacity:.42}
+.rung.bare:hover{transform:none;border-color:var(--line)}
+.rung .n{font-family:var(--radio);font-size:16px;font-weight:700;display:block;line-height:1.2}
+.rung .bar{height:4px;border-radius:3px;margin:7px 0 8px;background:currentColor;opacity:.85}
+.rung .t{font-size:10.5px;line-height:1.3;color:var(--ink-faint);display:block;overflow-wrap:anywhere}
+.scale-note{
+  margin:18px 0 0;font-size:13.5px;color:var(--ink-faint);max-width:78ch;
+}
+.scale-note b{color:var(--ink-dim)}
+
+/* ---------- controls ---------- */
+.controls{
+  display:flex;gap:12px;align-items:center;flex-wrap:wrap;
+  padding:26px 0 6px;
+}
+.search{
+  position:relative;flex:1 1 260px;min-width:200px;max-width:380px;
+}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink-faint)}
+.search input{
+  width:100%;padding:10px 12px 10px 34px;border-radius:9px;
+  background:var(--panel);border:1px solid var(--line);color:var(--ink);
+  font:inherit;font-size:14.5px;
+}
+.search input:focus{outline:none;border-color:var(--ember);box-shadow:0 0 0 3px rgba(255,122,41,.14)}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{
+  background:var(--panel);border:1px solid var(--line);color:var(--ink-dim);
+  padding:7px 12px;border-radius:20px;font-size:12.5px;font-weight:600;cursor:pointer;
+  font-family:inherit;transition:all .12s ease;
+}
+.chip:hover{color:var(--ink);border-color:var(--line-2)}
+.chip.on{background:rgba(255,122,41,.13);border-color:rgba(255,122,41,.45);color:var(--ember-2)}
+.count{
+  margin:16px 0 4px;font-family:var(--radio);font-size:12px;
+  color:var(--ink-faint);letter-spacing:.08em;text-transform:uppercase;
+}
+
+/* ---------- grid ---------- */
+.grid{
+  display:grid;gap:16px;padding:14px 0 70px;
+  grid-template-columns:repeat(auto-fill,minmax(288px,1fr));
+}
+.card{
+  background:var(--panel);border:1px solid var(--line);border-radius:13px;
+  padding:17px 17px 15px;cursor:pointer;position:relative;overflow:hidden;
+  display:flex;flex-direction:column;gap:11px;
+  transition:transform .14s ease,border-color .14s ease,background .14s ease;
+  text-align:left;color:inherit;font:inherit;
+}
+.card::after{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:var(--tier);opacity:.9;
+}
+.card:hover{transform:translateY(-3px);border-color:var(--line-2);background:var(--panel-2);text-decoration:none}
+.card:focus-visible{outline:2px solid var(--ember);outline-offset:2px}
+.card-top{display:flex;align-items:flex-start;gap:12px}
+.card-icon{
+  width:44px;height:44px;flex:none;border-radius:10px;
+  background:var(--bg-2);border:1px solid var(--line);
+  display:grid;place-items:center;font-size:23px;line-height:1;
+}
+.card h3{margin:0;font-size:17px;letter-spacing:-.01em;line-height:1.25}
+.card .tag{
+  display:inline-block;margin-top:5px;font-family:var(--radio);font-size:10px;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--ink-faint);
+}
+.card p{margin:0;font-size:13.6px;color:var(--ink-dim);line-height:1.55;flex:1}
+.dmg-row{display:flex;align-items:center;gap:9px;margin-top:auto}
+.dmg-num{
+  font-family:var(--radio);font-size:14px;font-weight:700;
+  color:var(--tier);flex:none;min-width:44px;
+}
+.dmg-track{flex:1;height:6px;background:#0a0c11;border-radius:4px;overflow:hidden;border:1px solid var(--line)}
+.dmg-fill{height:100%;border-radius:3px;background:var(--tier);transition:width .3s ease}
+.dmg-tier{font-size:10.5px;color:var(--ink-faint);flex:none;font-family:var(--radio);letter-spacing:.06em}
+
+/* ---------- profile page ---------- */
+.profile{padding:24px 0 80px}
+.crumbs{
+  font-family:var(--radio);font-size:12px;color:var(--ink-faint);
+  letter-spacing:.06em;margin-bottom:20px;
+}
+.crumbs a{color:var(--ink-dim)}
+.crumbs span{opacity:.5;margin:0 7px}
+
+.p-head{
+  display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap;
+  padding-bottom:24px;border-bottom:1px solid var(--line);
+}
+.p-icon{
+  width:88px;height:88px;flex:none;border-radius:16px;
+  background:linear-gradient(160deg,var(--panel-2),var(--bg-2));
+  border:1px solid var(--line-2);display:grid;place-items:center;font-size:44px;line-height:1;
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+}
+.p-title{flex:1 1 340px;min-width:260px}
+.p-title h1{margin:0 0 8px;font-size:clamp(28px,4.6vw,42px);letter-spacing:-.025em;line-height:1.06;font-weight:800}
+.p-tags{display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+.tag-pill{
+  font-family:var(--radio);font-size:10.5px;letter-spacing:.13em;text-transform:uppercase;
+  border:1px solid var(--line-2);color:var(--ink-dim);border-radius:20px;padding:4px 11px;
+}
+.tag-pill.hot{border-color:rgba(255,122,41,.45);color:var(--ember-2);background:rgba(255,122,41,.08)}
+
+/* the big damage dial */
+.dial{
+  flex:none;width:190px;border-radius:14px;padding:16px 16px 14px;
+  background:var(--panel);border:1px solid var(--line-2);text-align:center;
+  border-top:3px solid var(--tier);
+}
+.dial .lbl{font-family:var(--radio);font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-faint)}
+.dial .val{font-family:var(--radio);font-size:40px;font-weight:700;line-height:1.05;color:var(--tier);margin:4px 0 0}
+.dial .val small{font-size:17px;color:var(--ink-faint);font-weight:600}
+.dial .tier{font-size:12px;color:var(--ink-dim);font-weight:600;margin-top:2px}
+.dial .perk{font-size:11px;color:var(--ink-faint);margin-top:8px;line-height:1.4}
+
+.p-body{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:34px;padding-top:30px}
+@media(max-width:820px){.p-body{grid-template-columns:1fr;gap:26px}}
+
+.sec{margin-bottom:30px}
+.sec h2{
+  font-family:var(--radio);font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--ember);margin:0 0 12px;font-weight:600;
+}
+.sec p{margin:0 0 13px;color:var(--ink-dim);font-size:15.4px;line-height:1.68}
+.sec p strong{color:var(--ink);font-weight:600}
+.sec p:last-child{margin-bottom:0}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:11px 13px}
+.stat .k{font-family:var(--radio);font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:var(--ink-faint)}
+.stat .v{font-size:15px;font-weight:600;margin-top:3px}
+.stat .v.hi{color:var(--ember-2)}
+
+/* damage context ladder */
+.ladder{display:flex;flex-direction:column;gap:5px}
+.lrow{
+  display:flex;align-items:center;gap:10px;padding:7px 11px;border-radius:8px;
+  background:var(--panel);border:1px solid var(--line);font-size:12.8px;color:var(--ink-faint);
+}
+.lrow.me{border-color:var(--line-2);background:var(--panel-2);color:var(--ink)}
+.lrow .ln{font-family:var(--radio);font-weight:700;width:26px;flex:none;text-align:right}
+.lrow .lt{flex:1}
+.lrow .lm{font-family:var(--radio);font-size:10px;letter-spacing:.1em;color:var(--ember);flex:none}
+
+.box{
+  background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--tier);
+  border-radius:11px;padding:15px 17px;
+}
+.box h3{margin:0 0 8px;font-size:12px;font-family:var(--radio);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint);font-weight:600}
+.box ul{margin:0;padding-left:19px;color:var(--ink-dim);font-size:14px;line-height:1.62}
+.box li{margin-bottom:6px}
+.box li:last-child{margin-bottom:0}
+.box li b{color:var(--ink)}
+
+.pnav{
+  display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  margin-top:44px;padding-top:24px;border-top:1px solid var(--line);
+}
+.pnav a{
+  flex:1 1 220px;background:var(--panel);border:1px solid var(--line);border-radius:11px;
+  padding:13px 16px;text-decoration:none;color:inherit;transition:border-color .12s ease,background .12s ease;
+}
+.pnav a:hover{border-color:var(--line-2);background:var(--panel-2);text-decoration:none}
+.pnav .dir{font-family:var(--radio);font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--ink-faint)}
+.pnav .nm{font-weight:600;font-size:15px;margin-top:3px}
+.pnav .right{text-align:right}
+
+.back{
+  display:inline-flex;align-items:center;gap:7px;margin-bottom:22px;
+  font-size:13.5px;font-weight:600;color:var(--ink-dim);
+  background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 13px;
+}
+.back:hover{color:var(--ink);border-color:var(--line-2);text-decoration:none}
+
+/* ---------- misc ---------- */
+.empty{text-align:center;padding:60px 20px;color:var(--ink-faint);grid-column:1/-1}
+.empty b{display:block;color:var(--ink-dim);font-size:17px;margin-bottom:6px}
+footer.site{
+  border-top:1px solid var(--line);padding:26px 0 40px;
+  color:var(--ink-faint);font-size:13px;background:rgba(17,20,28,.5);
+}
+footer.site .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+.hidden{display:none !important}
+::selection{background:rgba(255,122,41,.32)}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <div class="site-inner">
+    <button class="brand" onclick="location.hash='#/'">
+      <span class="mark">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#12141a" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 20h18"/><path d="M6.5 20 9 9h6l2.5 11"/><path d="M8 13h8"/>
+        </svg>
+      </span>
+      <span class="name">Weapon<b>Forge</b></span>
+    </button>
+    <nav id="nav">
+      <a href="#/" data-nav="home">Armoury</a>
+    </nav>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Weapon Forge — weapon ideas for games. Every rating is <b>one hit, at the weapon's strongest</b>.</span>
+    <span id="footScale">Damage scale 1–11 · 17 weapons forged</span>
+  </div>
+</footer>
+
+<script>
+/* ============================================================
+   DAMAGE SCALE
+   1  = almost harmless          5  = destroying a town
+   10 = leveling the world
+   All ratings are ONE HIT, at the strongest the weapon can be.
+   ============================================================ */
+const TIERS = [
+  {n:1,  name:"Harmless",     tier:"Barely a scratch", color:"#7d8798", blurb:"A bruise, a sting, a bad afternoon."},
+  {n:2,  name:"Light",        tier:"One person hurt",  color:"#8fa06a", blurb:"One person is having a very bad day."},
+  {n:3,  name:"Lethal",       tier:"One person dead",  color:"#b3a95c", blurb:"Reliably kills a single unarmoured target."},
+  {n:4,  name:"Devastating",  tier:"A small squad",    color:"#d4a03f", blurb:"Ends a small group, or one hardened target."},
+  {n:5,  name:"Town-Killer",  tier:"A whole town",     color:"#f0862c", blurb:"Destroys a town. The scale's anchor point."},
+  {n:6,  name:"City-Killer",  tier:"A city district",  color:"#f26a25", blurb:"Erases a city district in a single strike."},
+  {n:7,  name:"Regional",     tier:"A whole region",   color:"#f24d2c", blurb:"Felt for hundreds of kilometres. Maps change."},
+  {n:8,  name:"Continental",  tier:"A continent",      color:"#ef3434", blurb:"A coastline is rewritten. Weather shifts."},
+  {n:9,  name:"World-Ender",  tier:"The world",        color:"#e0215c", blurb:"Levels the world. Nothing on it survives."},
+  {n:10, name:"Galactic",     tier:"Entire galaxies",  color:"#c31ad6", blurb:"Not one galaxy — all of them. The sky goes dark."},
+  {n:11, name:"Multiversal",  tier:"Entire multiverses", color:"#7b2ff7", blurb:"Every universe at once. There is nothing outside it to survive."}
+];
+const MAX_DMG = TIERS.length;
+const tierOf = n => TIERS[Math.max(0, Math.min(MAX_DMG - 1, Math.round(n) - 1))];
+
+/* ============================================================
+   WEAPON ROSTER
+   ============================================================ */
+const WEAPONS = [
+{
+  id:"nuke", name:"Nuke", icon:"☢️", dmg:5,
+  kind:"Explosive", klass:"Nuclear",
+  tagline:"One bomb, one town, and nothing standing where it used to be.",
+  stats:{ "Type":"Fission / thermonuclear", "Delivery":"ICBM, bomber, or hand-thrown by someone having a day", "Yield":"Unbounded", "Blast Radius":"Global", "Cooldown":"One use, then credits" },
+  desc:[
+    "A nuke is the end of the conversation. It is not a weapon you aim so much as a decision you make and then live inside the consequences of. On detonation it converts a chunk of matter into energy, and that energy does not stop at the edge of the building, the city, or the horizon — it keeps going until the atmosphere has finished arguing about it.",
+    "The <strong>direct</strong> effect is a fireball hot enough to unmake structures, an overpressure wave that flattens everything standing for kilometres, and a thermal pulse that sets the sky on fire well beyond the blast line. Where it lands is simply <em>gone</em> — not damaged, not ruined, gone — and the town it was aimed at is a crater with a rim where the streets used to start. That is the 5: one bomb, one town, erased.",
+    "What keeps it at 5 rather than higher is that it <strong>stops</strong>. Terrible as it is, a nuke is a local event. The <strong>indirect</strong> effect is worse and travels further — fallout drifts, crops fail, the sun dims under dust — but the planet keeps its shape and the survivors inherit a world that is measurably worse than the one the bomb interrupted. It ends a place, not a world.",
+    "In games, the nuke is best treated as a <strong>narrative event with a timer</strong>, not a gun. Give the player the launch key and thirty seconds of silence. Let them press it."
+  ],
+  notes:[
+    "<b>Counterplay is the fantasy.</b> The fun is defusing it, not firing it.",
+    "<b>Screen it.</b> A white-out, then a low rumble, then nothing but wind.",
+    "<b>Warn the player.</b> Show the blast radius on the map. Let them count.",
+    "<b>It stops at the town.</b> The horror is the scale, not the apocalypse."
+  ]
+},
+{
+  id:"dynamite", name:"Dynamite", icon:"🧨", dmg:5,
+  kind:"Explosive", klass:"Throwable",
+  tagline:"A thrown countdown. Simple, loud, and negotiable with the terrain.",
+  stats:{ "Type":"Nitroglycerin-based explosive", "Delivery":"Thrown, planted, or bundled", "Fuse":"Adjustable — 1s to 30s", "Blast Radius":"~15 m per stick", "Cooldown":"3s per throw" },
+  desc:[
+    "Dynamite is a bundle of nitroglycerin stabilised into a stick you can hold, which is exactly as sensible as it sounds. Light it, throw it, and then have a firm opinion about where you are standing. It does not need a power source, a battery, or a licence — it needs a fuse and a decision.",
+    "One stick will gut a room and drop a load-bearing wall. A <strong>full case, packed and tamped properly</strong>, is where the 5 comes from: properly placed, that is enough to bring down the buildings around it — a bridge span, a tunnel mouth, a street — until there is no town left standing where there used to be one. The blast is directional in practice — walls, doors and earth all channel it — so clever placement beats raw quantity almost every time.",
+    "Its real character is the <strong>delay</strong>. Dynamite gives everyone in the room a few seconds to reconsider. In a game, that is where the tension lives: the beep that gets faster, the countdown you can hear through a wall."
+  ],
+  notes:[
+    "<b>Fuse is the mechanic.</b> Let players cut it, extend it, or gamble on it.",
+    "<b>Chain it.</b> Explosions triggering other explosives is free level design.",
+    "<b>Breach, don't just kill.</b> The best dynamite opens a path."
+  ]
+},
+{
+  id:"sniper-rifle", name:"Sniper Rifle", icon:"🎯", dmg:4,
+  kind:"Ranged", klass:"Precision",
+  tagline:"One shot, one target, one kilometre of nothing but arithmetic.",
+  stats:{ "Type":"Bolt-action anti-materiel rifle", "Delivery":"Hitscan, extreme range", "Calibre":".50 BMG", "Effective Range":"1,800 m", "Cooldown":"1.4s bolt cycle" },
+  desc:[
+    "A sniper rifle is a physics problem that resolves in your favour. Everything about it is about <strong>removing variables</strong> — the wind, the drop, the heartbeat, the distance — until the only thing left is the trigger. The bullet arrives long before the sound does, so the target never gets the courtesy of knowing.",
+    "Against people it is instantly, unceremoniously lethal, and against <strong>materiel</strong> — engines, optics, communications, a lightly armoured vehicle's crew — it is a scalpel that costs a fortune per cut. It will not level a building. It was never trying to. Its damage is <strong>precise and total on a single point</strong>, which is a 4 on this scale and a 10 in the hands of someone patient.",
+    "The fantasy is not the damage. It is the <strong>setup</strong>: find the ridge, read the wind, wait forty minutes, and take one breath."
+  ],
+  notes:[
+    "<b>Reward stillness.</b> Sway, breath-hold, and bipods make the shot feel earned.",
+    "<b>Punish noise.</b> Every miss relocates the enemy.",
+    "<b>Give it a spotter.</b> Two-player sniping is its own genre."
+  ]
+},
+{
+  id:"sledgehammer", name:"Sledgehammer", icon:"🔨", dmg:3,
+  kind:"Melee", klass:"Blunt",
+  tagline:"Ten kilograms of steel on a stick. Slow, loud, personal.",
+  stats:{ "Type":"Two-handed striking weapon", "Delivery":"Melee swing", "Head Weight":"10 kg", "Reach":"0.9 m", "Cooldown":"1.1s swing" },
+  desc:[
+    "A sledgehammer does not cut, pierce, or burn. It <strong>transfers force</strong>, and it transfers it all at once. Bone, glass, drywall, concrete, plate armour, a locked door — the hammer's opinion is identical in every case, and the opinion is 'no'.",
+    "Against a person it is catastrophic at close range: a single clean hit breaks what it lands on, and the armour that stops a blade does almost nothing against blunt trauma. Against <strong>structures</strong> it is the quiet workhorse of the whole armoury — it opens doors, smashes barricades, and breaks the supports that hold a roof up. Give it a few minutes and it will take down a wall; that is the high end of its 3.",
+    "It is also the most <strong>honest</strong> weapon here. You have to walk to the thing you want to break, and it can see you coming."
+  ],
+  notes:[
+    "<b>Charge attacks.</b> Wind-up, then a hit that staggers anything.",
+    "<b>Stamina pressure.</b> Every swing costs, so every swing should matter.",
+    "<b>Environmental kills.</b> Let the hammer break the floor under enemies."
+  ]
+},
+{
+  id:"sword", name:"Sword", icon:"⚔️", dmg:3,
+  kind:"Melee", klass:"Blade",
+  tagline:"A metre of sharpened steel. The oldest answer there is.",
+  stats:{ "Type":"One-handed straight sword", "Delivery":"Melee slash or thrust", "Blade Length":"90 cm", "Reach":"1.1 m", "Cooldown":"0.5s swing" },
+  desc:[
+    "A sword is the most <strong>efficient way ever devised to kill one person</strong>. It is light enough to swing all day, long enough to keep a spear at bay, and sharp enough that the damage comes from the edge rather than the weight behind it. Where a hammer breaks what it hits, a sword simply goes through it.",
+    "Against an unarmoured target it is <strong>decisively lethal</strong> — a single clean cut opens an artery or opens a torso, and the fight is over in one motion. Against armour it struggles, which is exactly the trade: the sword wins the duel and loses the plate fight. It will not touch a wall, a door, or a vehicle in any way that matters, and that is the honest ceiling of its 3.",
+    "Its real quality is <strong>speed and control</strong>. It is the only weapon here that is genuinely fast, which makes it a weapon of skill rather than of scale."
+  ],
+  notes:[
+    "<b>Parry beats damage.</b> Give it a block and a riposte; that is the whole fantasy.",
+    "<b>Directional swings.</b> Slash, thrust and overhead should each have a use.",
+    "<b>It is a duel weapon.</b> One enemy at a time is where it sings."
+  ]
+},
+{
+  id:"pistol", name:"Pistol", icon:"🔫", dmg:3,
+  kind:"Ranged", klass:"Sidearm",
+  tagline:"Small, light, and always loaded. The weapon you never put down.",
+  stats:{ "Type":"Semi-automatic handgun", "Delivery":"Hitscan, short range", "Calibre":"9×19mm", "Effective Range":"50 m", "Cooldown":"0.3s per shot" },
+  desc:[
+    "A pistol is not a powerful weapon. It is a <strong>convenient</strong> one. It weighs almost nothing, it fits in one hand, and it is the thing you reach for when the fight arrives earlier than you planned. In a game it is the weapon that is always there, which is worth more than any statistic.",
+    "One round is <strong>not reliably lethal</strong> — that is the honest case against it — but a burst of three at close range is, and against an unarmoured human being at conversational distance a pistol ends the encounter. It cannot penetrate real armour, it cannot reach past fifty metres with any accuracy, and it will never trouble a structure. That is a 3.",
+    "What makes it work is <strong>availability</strong>. It is the fallback that is never taken away, the sidearm that covers a reload, and the last thing between a player and a death screen."
+  ],
+  notes:[
+    "<b>Make it the floor.</b> It should be the weapon you always have, never the one you want.",
+    "<b>Ammo economy.</b> Scarce rounds make every shot a decision.",
+    "<b>Headshots reward aim.</b> Let precision beat calibre at close range."
+  ]
+},
+{
+  id:"stick", name:"Stick", icon:"🪵", dmg:1,
+  kind:"Melee", klass:"Improvised",
+  tagline:"A branch you picked up off the ground. It is better than nothing.",
+  stats:{ "Type":"Improvised blunt object", "Delivery":"Melee swing", "Length":"70 cm", "Reach":"0.8 m", "Cooldown":"0.6s swing" },
+  desc:[
+    "A stick is what you have when you have nothing. It is a length of wood, unmodified, unsharpened, and completely honest about what it is. It will not cut, it will not pierce, and it will not break anything you could not break with your hands — but it does let you hit someone from slightly further away than they can hit you, and that is not nothing.",
+    "Against a person it <strong>hurts and bruises</strong>. A solid blow to the head can daze, stagger, or in a bad case knock someone out, but a stick does not reliably kill anyone who is defending themselves. Against armour, a door, a wall, or a vehicle it is simply the wrong tool, and the user will find that out quickly. That is a 1: <strong>almost harmless</strong>, and the scale needs a floor for a reason.",
+    "What makes a stick good is <strong>where you find it</strong>. It is the first weapon in every survival game because it is the first weapon in every survival situation — free, immediate, and disposable."
+  ],
+  notes:[
+    "<b>It is the tutorial weapon.</b> Let players feel weak for ten minutes.",
+    "<b>Breakable.</b> A stick that snaps teaches resource pressure instantly.",
+    "<b>Upgrade path.</b> Stick to club to spear is a whole progression in one object."
+  ]
+},
+{
+  id:"plasma-gun", name:"Plasma Gun", icon:"🔆", dmg:5,
+  kind:"Energy", klass:"Directed",
+  tagline:"Hold the trigger and it keeps cutting. Let go and the world comes back.",
+  stats:{ "Type":"Directed plasma projector", "Delivery":"Sustained beam — hold to fire", "Temperature":"~20,000 °C", "Effective Range":"200 m", "Cooldown":"Vents when released" },
+  desc:[
+    "A plasma gun does not fire bullets. It fires a <strong>continuous beam</strong> — a screaming line of superheated gas, blinding white at the core and bleeding through violet into a furious glowing red at its edges, so bright it lights up the whole room and paints everything in it the colour of the inside of a furnace. You hold the trigger and the beam simply <em>stays there</em>, and everything the line touches ceases to be solid.",
+    "The beam does not stop at the first thing it hits. It <strong>keeps cutting</strong>, sweeping through whatever is in front of it — armour, walls, cover, people — as long as the trigger is held. Against a person it is instantly, unceremoniously lethal. Against <strong>structures</strong> it is patient and total: hold it steady on a load-bearing column and the steel inside the concrete turns to liquid and runs out, and the building falls into the hole. Held on a street and swept slowly across it, that is the 5.",
+    "Everything about it is built around the <strong>hold</strong>. There is no magazine, no reload and no rate of fire — just a heat gauge climbing the entire time you are firing, screaming louder as it rises. Let go and the beam snaps out, the glow dies, and the weapon vents the heat it just made. Hold too long and it does not jam; it <strong>fails catastrophically</strong>, in your hands, at whatever temperature it had reached."
+  ],
+  notes:[
+    "<b>The beam is the weapon.</b> Not a projectile — a continuous line you sweep.",
+    "<b>Purple core, red bloom.</b> White-hot centre, violet body, red glow on every surface.",
+    "<b>Heat climbs while held.</b> The gauge is the ammo, the timer, and the threat.",
+    "<b>Melts what you look at.</b> Cover should stop existing, not just stop bullets.",
+    "<b>Overheat is lethal.</b> Push it too far and it kills the person holding it."
+  ]
+},
+{
+  id:"brass-knuckles", name:"Brass Knuckles", icon:"🥊", dmg:2,
+  kind:"Melee", klass:"Fist Load",
+  tagline:"Four ounces of brass that turn a punch into a problem.",
+  stats:{ "Type":"Fist load", "Delivery":"Melee punch", "Weight":"120 g", "Reach":"Arm's length", "Cooldown":"0.4s punch" },
+  desc:[
+    "Brass knuckles do not make you stronger. They concentrate what you already had into a much smaller area, and <strong>that is the entire trick</strong>. A bare fist spreads its force across the whole knuckle; four ounces of brass focuses the same punch onto a hard ridge, and the difference between a bruise and a broken jaw is entirely a question of surface area.",
+    "Against a person it <strong>breaks things</strong> — teeth, cheekbones, ribs, and the willingness to keep standing there. It is genuinely dangerous in a street fight and genuinely useless in almost every other context: it will not cut, it cannot reach past arm's length, and against armour, a helmet, or anything with an engine it does nothing at all. That is a 2: <strong>one person hurt</strong>, badly, but only that one person.",
+    "Its real quality is <strong>concealment</strong>. It weighs nothing, it fits in a pocket, and it turns the weapon you always carry — your hands — into something that ends fights."
+  ],
+  notes:[
+    "<b>Fists, but better.</b> Keep the fast punch animations; just raise the damage.",
+    "<b>Illegal to carry.</b> Make it a weapon that costs the player something to be seen with.",
+    "<b>No reach.</b> The counter is space — spears, guns, and running away."
+  ]
+},
+{
+  id:"taser", name:"Taser", icon:"⚡", dmg:2,
+  kind:"Energy", klass:"Less-Lethal",
+  tagline:"It does not kill you. It just takes your body away for thirty seconds.",
+  stats:{ "Type":"Conducted energy weapon", "Delivery":"Wired dart, 10.6 m", "Voltage":"50,000 V", "Effective Range":"10 m", "Cooldown":"1 cartridge, then reload" },
+  desc:[
+    "A taser fires two barbed darts on trailing wires and dumps a charge straight into the target's <strong>nervous system</strong>. It does not injure the body so much as seize control of it: the muscles lock, the legs stop working, and the person goes down mid-sentence and stays down for as long as the current runs. There is no wound to recover from, which is exactly the point.",
+    "Against a person it is <strong>utterly and reliably incapacitating</strong> — a single hit drops almost anyone, regardless of size or fitness. But that is all it does. It cannot kill in one hit, it does nothing to armour that stops the darts, and it is useless against anything larger or less alive than a person. That is a 2: <strong>one person hurt</strong>, briefly and completely.",
+    "Its genius is <strong>restraint</strong>. It is the only weapon here designed to end a fight without ending a life, which makes it the most interesting tool in the armoury for anyone writing a character who has to make that choice."
+  ],
+  notes:[
+    "<b>Time is the damage.</b> The enemy is out for thirty seconds — spend them well.",
+    "<b>One cartridge.</b> Reloading under pressure is the whole tension.",
+    "<b>It fails on the wrong target.</b> Armour, distance, or bulk should shrug it off."
+  ]
+},
+{
+  id:"slingshot", name:"Slingshot", icon:"🪃", dmg:1,
+  kind:"Ranged", klass:"Improvised",
+  tagline:"A rubber band, a forked stick, and a rock you found nearby.",
+  stats:{ "Type":"Elastic projectile launcher", "Delivery":"Single stone, hand-drawn", "Draw Weight":"~5 kg", "Effective Range":"25 m", "Cooldown":"1.2s reload" },
+  desc:[
+    "A slingshot is a toy that is also, technically, a weapon. It stores a small amount of energy in a stretched band and delivers it as a <strong>sharp sting</strong> — enough to raise a welt, break skin, crack a window, or put out an eye if you are lucky and cruel. It is not enough to stop a determined adult, and it is nowhere near enough to stop anything wearing armour.",
+    "Its one genuine strength is <strong>silence and reach</strong>. It makes almost no noise, costs nothing to reload, and lets you hit something twenty-five metres away without ever being seen. A slingshot will not win a fight. It will, however, break a lamp, pop a tyre, distract a guard, or hunt something small enough to eat. That is a 1: <strong>almost harmless</strong>, and it earns its place by being the only weapon here that is genuinely quiet.",
+    "In games it is the perfect <strong>puzzle tool</strong> — a thing you use on the environment rather than on people."
+  ],
+  notes:[
+    "<b>Break things, not people.</b> Its best targets are lamps, locks and bottles.",
+    "<b>Silent by default.</b> The one weapon that never gives away your position.",
+    "<b>Ammo is everywhere.</b> Stones are free; make the player notice that."
+  ]
+},
+{
+  id:"golf-club", name:"Golf Club", icon:"🏌️", dmg:2,
+  kind:"Melee", klass:"Improvised",
+  tagline:"A long, light shaft with a heavy head. Surprisingly good at this.",
+  stats:{ "Type":"Improvised swung weapon", "Delivery":"Melee swing", "Length":"1.1 m", "Reach":"1.3 m", "Cooldown":"0.7s swing" },
+  desc:[
+    "A golf club is a <strong>lever with a weight on the end</strong>, which is the same description that fits a mace. The shaft is thin and light so it can be swung fast, and the head carries all the mass, so a full swing delivers a startling amount of force for something designed to move a small ball a long way. It is also, in the right hands, one of the most reach-heavy improvised weapons there is.",
+    "Against a person it <strong>hurts badly</strong> — a solid hit to the head or a limb will drop someone, and a shot to the knee ends a fight immediately. But a club is thin, and thin means it breaks: catch a raised forearm, a wall or a doorframe at full speed and the shaft snaps. It will not cut, it will not pierce, and it cannot meaningfully damage a structure. That is a 2: <strong>one person hurt</strong>, and then probably a broken club.",
+    "Its appeal is <strong>plausibility</strong>. It is the weapon of someone who grabbed what was in the garage, and every swing carries the risk of the thing falling apart in their hands."
+  ],
+  notes:[
+    "<b>Durability, not damage.</b> A club that snaps mid-fight is the whole story.",
+    "<b>Big reach, light hit.</b> Keep the range advantage and the low damage.",
+    "<b>Improvised feel.</b> No ammo, no training — just a household object used badly."
+  ]
+},
+{
+  id:"minigun", name:"Minigun", icon:"🌀", dmg:3,
+  kind:"Ranged", klass:"Heavy",
+  tagline:"Six barrels, thousands of rounds, and absolutely no subtlety.",
+  stats:{ "Type":"Rotary multi-barrel machine gun", "Delivery":"Fully automatic, spin-up delay", "Calibre":"7.62mm", "Rate of Fire":"3,000 rpm", "Cooldown":"0.6s spin-up to fire" },
+  desc:[
+    "A minigun is not accurate, elegant or efficient. It is a <strong>volume-of-fire weapon</strong>: six rotating barrels throwing three thousand rounds a minute into roughly the direction you are pointing, on the theory that enough bullets in an area will eventually find everything in it. It does not aim so much as <em>saturate</em>.",
+    "Against a person it is <strong>absurdly, almost comically lethal</strong> — the rounds arrive faster than a body can fall, and cover that would stop a rifle is chewed to pieces within seconds. Against a <strong>vehicle, a barricade, or a doorway full of enemies</strong> it is a shredder. But the rounds are ordinary rifle ammunition: it will not bring down a building, it will not penetrate real armour plate, and it cannot destroy anything larger than what a few thousand rifle rounds can reach. That is a 3.",
+    "Its real cost is <strong>you</strong>. It weighs as much as a person, needs a power source or a very strong back, takes half a second to spin up before it fires at all, and pins you in place the moment you pull the trigger."
+  ],
+  notes:[
+    "<b>Spin-up is the tell.</b> That rising whine gives everyone time to hide.",
+    "<b>Root the player.</b> Firing should slow you to a crawl.",
+    "<b>Ammo is the real enemy.</b> Three thousand rounds a minute empties a belt fast."
+  ]
+},
+{
+  id:"shotgun", name:"Shotgun", icon:"💥", dmg:3,
+  kind:"Ranged", klass:"Close Quarters",
+  tagline:"Point it at a room and the room stops arguing.",
+  stats:{ "Type":"Pump-action smoothbore", "Delivery":"12-gauge spread, hitscan", "Pellets":"9 per shell", "Effective Range":"20 m", "Cooldown":"0.9s pump cycle" },
+  desc:[
+    "A shotgun fires a fistful of lead pellets at once instead of a single bullet, and that changes everything about how it behaves. It does not need to be aimed precisely — it needs to be <strong>pointed at the general area</strong> of something within about twenty metres, and the spread does the rest. Inside that range it is the most reliable killer of a person ever built.",
+    "Against a single unarmoured target it is <strong>instantly and messily lethal</strong>, and against a <strong>group standing close together</strong> or an enemy charging down a corridor it is unmatched — one shell ends multiple problems at once. It is also a genuinely effective breaching tool, blowing doors off hinges and wrecking locks and hinges. What it cannot do is reach: past twenty metres the pellets scatter and lose the energy to matter. That is a 3.",
+    "Its character is <strong>proximity</strong>. The shotgun is the weapon that makes a small room into a death trap, and the one you want when something comes through a doorway."
+  ],
+  notes:[
+    "<b>Range falloff is the balance.</b> Devastating up close, useless at distance.",
+    "<b>Breaching.</b> Let it open doors, locks and thin walls.",
+    "<b>Pellet spread.</b> Show the pattern; make the player learn the cone."
+  ]
+},
+{
+  id:"nuclear-missile", name:"Nuclear Missile", icon:"🚀", dmg:6,
+  kind:"Explosive", klass:"Nuclear",
+  tagline:"A nuke that flies. The warhead arrives on its own schedule.",
+  stats:{ "Type":"MIRV ballistic missile", "Delivery":"Self-propelled, intercontinental", "Yield":"~1 megaton", "Blast Radius":"15 km total destruction", "Cooldown":"One launch, no recall" },
+  desc:[
+    "A nuclear missile is a nuke with a <strong>delivery problem solved</strong>. Instead of a bomber that has to survive the trip, the warhead rides a rocket out of the atmosphere, arcs over the curve of the planet, and comes down on a city that has no idea it is already over. There is no interception window worth mentioning, no warning worth the name, and nothing the target can do but watch the sky.",
+    "What lands is a <strong>one-megaton warhead</strong>, and the difference between that and a basic bomb is not the fireball — it is the <em>reach</em>. Everything within a few kilometres is simply gone. Everything within fifteen is flattened, burned, or on fire. The blast wave keeps going long after the light has faded, and the fallout rides the wind into the next country, which is where the real accounting happens. That is the 6: not one town, but <strong>a city and everything around it</strong>, removed from the map in a single launch.",
+    "It sits below the truly planetary weapons for one honest reason: a missile is still a <strong>regional event</strong>. It ends a city, poisons a region, and shifts the weather — and the world keeps its shape. That distinction is the whole point of the scale."
+  ],
+  notes:[
+    "<b>It is already in the air.</b> The tension is the flight time, not the aiming.",
+    "<b>No counterplay.</b> Give the player the warning and nothing else. Let them run.",
+    "<b>Fallout drifts.</b> The blast is the first act; the wind is the second."
+  ]
+},
+{
+  id:"mega-hydro-bomb", name:"Mega Hydro Bomb", icon:"🌊", dmg:8,
+  kind:"Explosive", klass:"Thermonuclear",
+  tagline:"Dropped in an ocean, it does not destroy a city. It deletes a coastline.",
+  stats:{ "Type":"High-yield thermonuclear depth charge", "Delivery":"Air-dropped, detonates underwater", "Yield":"~100 megatons", "Blast Radius":"Continental — via the sea", "Cooldown":"One detonation" },
+  desc:[
+    "The mega hydro bomb is a thermonuclear device built to be detonated <strong>underwater</strong>, and water is what makes it terrifying. Air is compressible and forgiving; water is not. A hundred megatons released below the surface does not bloom upward into a fireball — it drives a <strong>wall of displaced ocean</strong> outward in every direction at the speed of sound, and that wall does not stop at the beach.",
+    "The detonation vaporises everything at the point of the blast, throws a column of steam and seawater into the stratosphere, and sends a <strong>tsunami kilometres high</strong> racing for every coastline within reach. Ports, cities, harbours, and islands are not damaged — they are <em>washed off the map</em>. The shockwave is felt on the far side of the ocean. The steam thrown into the upper atmosphere blocks sunlight for a season, crops fail on every continent, and the weather never entirely goes back to what it was. That is the 8: <strong>a coastline rewritten</strong>, and the consequences arriving on every shore after it.",
+    "It is the single most destructive thing here short of something that ends the planet outright, and unlike a missile it cannot be aimed at anything — only <em>released</em> into an ocean and waited on."
+  ],
+  notes:[
+    "<b>The ocean is the weapon.</b> Place it well and the sea does the rest.",
+    "<b>Waves are the timer.</b> Show the arrival clock on every coastline.",
+    "<b>Global consequences.</b> The sky, the crops and the weather should all change."
+  ]
+},
+{
+  id:"omnipotent-neutron-hyperbeam-blaster", name:"Omnipotent Neutron Hyperbeam Blaster", icon:"✴️", dmg:11,
+  kind:"Energy", klass:"Omnipotent",
+  tagline:"A beam that fires through every universe at once, and hits all of them.",
+  stats:{ "Type":"Omnipotent neutron hyperbeam projector", "Delivery":"Sustained beam, fires across all realities", "Output":"Unbounded — the concept of a limit does not apply", "Effective Range":"Every multiverse, simultaneously", "Cooldown":"None. It does not need one" },
+  desc:[
+    "The Omnipotent Neutron Hyperbeam Blaster is not a weapon in any sense the rest of this catalogue recognises. It is a <strong>neutron beam with no upper bound</strong>, fired along an axis that does not exist in any single universe — so it does not travel <em>through</em> the multiverse, it simply <em>is</em>, at once, in all of them. There is no cover to take, no distance to put between yourself and it, and no version of you in any branch of reality that the beam has not already reached.",
+    "The beam <strong>passes through everything</strong>. Not by burning through it — by declining to acknowledge it. Matter, energy, armour, shields, stars, galaxies, the fundamental forces holding a universe together, and the laws of physics that describe them are all equally transparent to it. Where the beam falls, the universe it falls on does not explode, collapse or burn: it stops being a thing that exists, and every timeline that ever branched from it stops with it. Held on a single spot for a moment, it deletes a universe. Swept slowly across the sky, that is the 11: <strong>entire multiverses</strong>, unmade together, in one continuous pull of the trigger.",
+    "It is rated at the top of the scale and there is nothing above it, because there is no <em>above</em> — the scale itself is a thing the beam could delete. What makes it interesting is the contradiction built into the name: a weapon described as <strong>omnipotent</strong> has no need to be aimed, no need to be fired twice, and no meaningful cost. In a game that makes it useless. The only honest place for it is the last thirty seconds of a story, held by someone who should not have it."
+  ],
+  notes:[
+    "<b>Fire it once.</b> It has exactly one interesting moment, and it is the end.",
+    "<b>No counterplay exists.</b> Do not invent any. That is the entire point.",
+    "<b>It erases the scale too.</b> Nothing in the catalogue survives it, including the catalogue.",
+    "<b>Give it to the villain.</b> The player's job is to stop the trigger being pulled.",
+    "<b>Then cut to black.</b> No aftermath, no rubble, no survivors — nothing to show."
+  ]
+},
+];
+
+/* ============================================================
+   ROUTER
+   ============================================================ */
+const app = document.getElementById("app");
+const nav = document.getElementById("nav");
+
+function dmgRow(w){
+  const t = tierOf(w.dmg);
+  return `<div class="dmg-row" style="--tier:${t.color}">
+    <span class="dmg-num">DMG ${w.dmg}</span>
+    <span class="dmg-track"><span class="dmg-fill" style="width:${(w.dmg/MAX_DMG)*100}%"></span></span>
+    <span class="dmg-tier">${t.tier}</span>
+  </div>`;
+}
+
+function card(w){
+  const t = tierOf(w.dmg);
+  return `<a class="card" href="#/weapon/${w.id}" style="--tier:${t.color}">
+    <div class="card-top">
+      <div class="card-icon">${w.icon}</div>
+      <div>
+        <h3>${w.name}</h3>
+        <span class="tag">${w.kind} · ${w.klass}</span>
+      </div>
+    </div>
+    <p>${w.tagline}</p>
+    ${dmgRow(w)}
+  </a>`;
+}
+
+let filter = "all", query = "";
+
+function renderHome(){
+  const kinds = ["all", ...new Set(WEAPONS.map(w=>w.kind))];
+  app.innerHTML = `
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow">Weapon ideas for games</p>
+      <h1>Seventeen weapons.<br>Every one rated on <em>what one hit can do.</em></h1>
+      <p class="lede">Weapon Forge is a catalogue of weapons built for games — from a sledgehammer that
+      breaks a door to a nuke that removes the map. Each one has a full
+      profile: <b>what it does</b>, how it plays, and where it lands on the damage scale.</p>
+    </div>
+  </section>
+
+  <section class="scale">
+    <div class="scale-inner">
+      <h2>The damage scale · 1 to ${MAX_DMG}</h2>
+      <div class="rungs" id="rungs" style="--rungs:${MAX_DMG}"></div>
+      <p class="scale-note">
+        <b>How to read a rating:</b> every number is <b>one hit, at the strongest the weapon can be</b>.
+        Not a magazine, not a combo, not a sustained barrage — the single best possible strike.
+        <b>1</b> is almost harmless. <b>5</b> is destroying a town. <b>9</b> is the world. <b>10</b> is entire galaxies. <b>11</b> is entire multiverses.
+        Ratings describe <b>scale</b>, not quality: a sniper rifle at 4 is not worse than dynamite at 5,
+        it is simply a smaller event.
+      </p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="controls">
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search by name…" value="${query.replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}" autocomplete="off">
+      </label>
+      <div class="chips" id="chips">
+        ${kinds.map(k=>`<button class="chip${filter===k?" on":""}" data-f="${k}">${k==="all"?"All weapons":k}</button>`).join("")}
+      </div>
+    </div>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+  </div>`;
+
+  document.getElementById("rungs").innerHTML = TIERS.map(t=>{
+    const has = WEAPONS.some(w=>w.dmg===t.n);
+    return `
+    <div class="rung${has?"":" bare"}" ${has?`data-goto="${t.n}"`:"aria-disabled=\"true\""} style="color:${t.color}" title="${t.name} — ${t.blurb}${has?"":" (no weapon at this rating yet)"}">
+      <span class="n">${t.n}</span>
+      <span class="bar"></span>
+      <span class="t">${t.tier}</span>
+    </div>`;}).join("");
+
+  const grid = document.getElementById("grid");
+  const count = document.getElementById("count");
+  const q = document.getElementById("q");
+
+  function draw(){
+    const q = query.trim().toLowerCase();
+    const list = WEAPONS
+      .filter(w => filter==="all" || w.kind===filter)
+      .filter(w => !q || w.name.toLowerCase().startsWith(q))
+      .sort((a,b)=>a.dmg-b.dmg || a.name.localeCompare(b.name));
+    count.textContent = list.length + (list.length===1?" weapon":" weapons") + (filter==="all"?"":" · "+filter) + (query?` · starts with “${query}”`:"");
+    grid.innerHTML = list.length
+      ? list.map(card).join("")
+      : `<div class="empty"><b>No weapon starts with “${query.trim()}”.</b>
+         Search matches the <em>start</em> of a weapon's name only — try the first few letters.</div>`;
+  }
+
+  q.addEventListener("input", e => { query = e.target.value; draw(); });
+  document.getElementById("chips").addEventListener("click", e => {
+    const b = e.target.closest(".chip"); if(!b) return;
+    filter = b.dataset.f;
+    [...document.querySelectorAll(".chip")].forEach(c=>c.classList.toggle("on", c===b));
+    draw();
+  });
+  app.querySelectorAll("[data-goto]").forEach(r => r.addEventListener("click", () => {
+    const n = r.dataset.goto;
+    const w = WEAPONS.slice().sort((a,b)=>a.dmg-b.dmg).find(w=>w.dmg===Number(n));
+    if(w) location.hash = "#/weapon/"+w.id;
+  }));
+
+  draw();
+}
+
+function renderWeapon(id){
+  const w = WEAPONS.find(x=>x.id===id);
+  if(!w){ renderMissing(); return; }
+  const t = tierOf(w.dmg);
+  const sorted = WEAPONS.slice().sort((a,b)=>a.dmg-b.dmg || a.name.localeCompare(b.name));
+  const i = sorted.findIndex(x=>x.id===w.id);
+  const prev = sorted[(i-1+sorted.length)%sorted.length];
+  const next = sorted[(i+1)%sorted.length];
+
+  app.innerHTML = `<div class="wrap profile">
+    <a class="back" href="#/">← Back to the armoury</a>
+    <div class="p-head">
+      <div class="p-icon">${w.icon}</div>
+      <div class="p-title">
+        <h1>${w.name}</h1>
+        <p style="margin:0;color:var(--ink-dim);font-size:16.5px">${w.tagline}</p>
+        <div class="p-tags">
+          <span class="tag-pill">${w.kind}</span>
+          <span class="tag-pill">${w.klass}</span>
+          <span class="tag-pill hot">${t.name}</span>
+        </div>
+      </div>
+      <div class="dial" style="--tier:${t.color}">
+        <div class="lbl">Damage</div>
+        <div class="val">${w.dmg}<small> / ${MAX_DMG}</small></div>
+        <div class="tier">${t.tier}</div>
+        <div class="perk">One hit, at maximum power</div>
+      </div>
+    </div>
+
+    <div class="p-body">
+      <div>
+        <div class="sec">
+          <h2>What it does</h2>
+          ${w.desc.map(p=>`<p>${p}</p>`).join("")}
+        </div>
+
+        <div class="sec">
+          <h2>Where it sits on the scale</h2>
+          <div class="ladder">
+            ${TIERS.map(x=>`<div class="lrow${x.n===w.dmg?" me":""}">
+              <span class="ln" style="color:${x.color}">${x.n}</span>
+              <span class="lt">${x.blurb}</span>
+              ${x.n===w.dmg?`<span class="lm">◀ ${w.name}</span>`:""}
+            </div>`).join("")}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec">
+          <h2>Specs</h2>
+          <div class="stats">
+            ${Object.entries(w.stats).map(([k,v])=>`<div class="stat"><div class="k">${k}</div><div class="v${k==="Yield"||k==="Blast Radius"?" hi":""}">${v}</div></div>`).join("")}
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>Design notes</h2>
+          <div class="box" style="--tier:${t.color}">
+            <h3>Making it fun</h3>
+            <ul>${w.notes.map(n=>`<li>${n}</li>`).join("")}</ul>
+          </div>
+        </div>
+
+        <div class="sec">
+          <h2>Rating check</h2>
+          <p style="font-size:14px;color:var(--ink-faint);margin:0">
+            <strong style="color:var(--ink-dim)">${w.name}</strong> is rated <strong style="color:${t.color}">${w.dmg}/10</strong>
+            — ${t.blurb.toLowerCase()} Measured as a single hit at the weapon's strongest possible configuration.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <div class="pnav">
+      <a href="#/weapon/${prev.id}"><div class="dir">← Previous · DMG ${prev.dmg}</div><div class="nm">${prev.icon} ${prev.name}</div></a>
+      <a class="right" href="#/weapon/${next.id}"><div class="dir">Next · DMG ${next.dmg} →</div><div class="nm">${next.icon} ${next.name}</div></a>
+    </div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+
+function renderScale(){
+  app.innerHTML = `<div class="wrap profile">
+    <a class="back" href="#/">← Back to the armoury</a>
+    <div class="p-title" style="margin-bottom:10px">
+      <h1>The Damage Scale</h1>
+      <p style="color:var(--ink-dim);max-width:70ch;margin:8px 0 0;font-size:16.5px">
+        Every weapon in the Forge is rated from <b>1</b> to <b>10</b>. The rating is always
+        <b>one hit, at the strongest the weapon can be</b> — never a magazine, a combo, or a
+        sustained bombardment. It describes the <b>size of the event</b>, not how good the weapon is.
+      </p>
+    </div>
+    <div class="ladder" style="margin-top:26px">
+      ${TIERS.map(t=>{
+        const ws = WEAPONS.filter(w=>w.dmg===t.n);
+        return `<div class="lrow${ws.length?" me":""}" style="padding:13px 15px">
+          <span class="ln" style="color:${t.color};font-size:17px">${t.n}</span>
+          <span class="lt">
+            <b style="color:${t.color}">${t.name}</b> · <span style="color:var(--ink-dim)">${t.blurb}</span>
+            ${ws.length?`<div style="margin-top:5px;font-size:12.5px">${ws.map(w=>`<a href="#/weapon/${w.id}">${w.icon} ${w.name}</a>`).join(" &nbsp;·&nbsp; ")}</div>`:""}
+          </span>
+          <span class="lm">${t.tier}</span>
+        </div>`;
+      }).join("")}
+    </div>
+    <div class="sec" style="margin-top:32px">
+      <h2>Anchor points</h2>
+      <p><strong>1 — almost harmless.</strong> The floor of the scale. A thrown rock, a training round, a
+      stun that stings more than it stops. It is on the scale so that everything above it has somewhere to start.</p>
+      <p><strong>5 — destroying a town.</strong> The middle of the scale and the reference point for
+      everything else. A single strike that removes a town: its buildings, its centre, the reason people
+      lived there. Anything at 5 or above is measured against that sentence.</p>
+      <p><strong>10 — entire galaxies.</strong> Not a large explosion, not a dead planet,
+      not even a single galaxy — <em>all of them</em>, everywhere, at once. Where 9 ends a world, 10 ends
+      every sky that world ever sat under.</p>
+      <p><strong>11 — entire multiverses.</strong> The ceiling, and the last rung there will ever be.
+      Not one universe, not every galaxy in one universe — <em>every universe, all of them, at once</em>,
+      including the timelines that branched off and the ones that never happened. Where 10 ends the sky,
+      11 ends the idea of a sky. There is exactly one rating at the top and it should be almost
+      impossible to earn.</p>
+    </div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+
+function renderAbout(){
+  app.innerHTML = `<div class="wrap profile">
+    <a class="back" href="#/">← Back to the armoury</a>
+    <div class="p-title">
+      <h1>About Weapon Forge</h1>
+      <p style="color:var(--ink-dim);max-width:70ch;margin:10px 0 0;font-size:16.5px">
+        A catalogue of weapon ideas for games — the kind you sketch on a whiteboard at 2am and
+        then have to make work in an engine.
+      </p>
+    </div>
+    <div class="p-body" style="grid-template-columns:minmax(0,1fr)">
+      <div>
+        <div class="sec">
+          <h2>Why a damage scale</h2>
+          <p>Weapon ideas usually fail for one of two reasons: they are <strong>boring</strong>, or they are
+          <strong>unbounded</strong>. A damage number per weapon solves the second problem by forcing every
+          entry onto the same ruler, so a sledgehammer and a nuke can be compared honestly and neither
+          one gets to be vaguely "very strong".</p>
+          <p>The ruler here is deliberately <strong>narrative rather than numeric</strong>. Rating things
+          1–11 in hit points only tells you how a fight ends. Rating them in <em>places that no longer
+          exist</em> tells you what the weapon is actually for — and that is what the rest of the design
+          falls out of.</p>
+        </div>
+        <div class="sec">
+          <h2>The rule</h2>
+          <p><strong>One hit. Maximum power.</strong> Every rating assumes the single best strike the weapon
+          can produce — fully charged, perfectly placed, at the strongest configuration it is ever built in.
+          A sniper rifle's 4 is a headshot at 1.8 km, not a graze. Dynamite's 7 is a properly tamped full
+          case, not one stick behind a door. The nuke's 10 is the nuke.</p>
+        </div>
+        <div class="sec">
+          <h2>Reading a profile</h2>
+          <p>Each weapon has a <strong>damage dial</strong>, a <strong>plain-language description</strong> of
+          what it does and how the rating was arrived at, a <strong>spec block</strong> for the stats that
+          matter, a <strong>ladder</strong> showing it against all ten ratings, and <strong>design notes</strong>
+          on the one thing that makes it fun to actually use.</p>
+        </div>
+      </div>
+    </div>
+  </div>`;
+  window.scrollTo(0,0);
+}
+
+function renderMissing(){
+  app.innerHTML = `<div class="wrap profile">
+    <div class="empty" style="padding:100px 20px">
+      <b>That weapon is not in the forge.</b>
+      It may have been scrapped, or the link may be wrong.<br><br>
+      <a class="back" href="#/">← Back to the armoury</a>
+    </div>
+  </div>`;
+}
+
+/* ---------- boot ---------- */
+function route(){
+  const h = location.hash || "#/";
+  const m = h.match(/^#\/weapon\/(.+)$/);
+  let key = "home";
+  if(m){ renderWeapon(decodeURIComponent(m[1])); key = "weapon"; }
+  else if(h.startsWith("#/scale")){ renderScale(); key = "scale"; }
+  else if(h.startsWith("#/about")){ renderAbout(); key = "about"; }
+  else renderHome();
+
+  [...nav.querySelectorAll("a")].forEach(a=>a.classList.toggle("on", a.dataset.nav===key));
+  const h1 = app.querySelector("h1");
+  document.title = (key==="weapon"||key==="scale"||key==="about") && h1
+    ? h1.textContent.replace(/\s+/g," ").trim() + " — Weapon Forge"
+    : "Weapon Forge — Weapon Ideas for Games";
+}
+window.addEventListener("hashchange", route);
+document.getElementById("footScale").textContent =
+  `Damage scale 1–${MAX_DMG} · ${WEAPONS.length} weapons forged`;
+route();
+document.addEventListener("keydown", e=>{
+  if(e.key==="/" && !/input|textarea/i.test(document.activeElement.tagName)){
+    const q = document.getElementById("q"); if(q){ e.preventDefault(); q.focus(); }
+  }
+});
+</script>
+</body>
+</html>

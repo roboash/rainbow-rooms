@@ -362,3 +362,71 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 `preview.png` is a montage of rooms 1, 3, 6, 9, 11 and 12.
 
 `raccoon-io.html` is an unrelated earlier prototype kept in the folder for reference; it is not part of the game.
+
+---
+
+# Weapon Forge
+
+A catalogue of weapon ideas for games. Seventeen weapons, each with its own profile explaining
+**what it does** and where it lands on a **damage scale from 1 to 11**.
+
+Open `weapon-forge.html`, or serve the folder and visit `http://localhost:8000/weapon-forge.html`.
+
+No build step, no dependencies, no assets — everything lives in `weapon-forge.html`.
+
+## The damage scale
+
+Every rating is **one hit, at the strongest the weapon can be** — never a magazine, a combo or a
+sustained barrage. It measures the **size of the event**, not how good the weapon is.
+
+| Rating | Tier | One hit, at maximum power |
+| --- | --- | --- |
+| **1** | Barely a scratch | Almost harmless — a bruise, a sting |
+| **2** | One person hurt | One person is having a very bad day |
+| **3** | One person dead | Reliably kills a single unarmoured target |
+| **4** | A small squad | Ends a small group, or one hardened target |
+| **5** | A whole town | **Destroying a town** — the scale's anchor point |
+| **6** | A city district | Erases a city district in a single strike |
+| **7** | A whole region | Felt for hundreds of kilometres; maps change |
+| **8** | A continent | A coastline is rewritten; weather shifts |
+| **9** | The world | **Levels the world** — nothing on it survives |
+| **10** | Entire galaxies | Not one galaxy — all of them; the sky goes dark |
+| **11** | Entire multiverses | Every universe at once; the scale itself is deleted |
+
+## The weapons
+
+| Weapon | DMG | Kind | What one hit does |
+| --- | --- | --- | --- |
+| Stick | **1** | Melee | Bruises and dazes; almost harmless |
+| Slingshot | **1** | Ranged | A hard sting; breaks windows, not people |
+| Brass Knuckles | **2** | Melee | Turns a punch into a broken jaw |
+| Golf Club | **2** | Melee | Long reach, a heavy head, and a shaft that snaps |
+| Taser | **2** | Energy | Drops one person for thirty seconds, unharmed |
+| Sledgehammer | **3** | Melee | Breaks bone, glass and doors; a few minutes takes down a wall |
+| Sword | **3** | Melee | One clean cut ends a single unarmoured target |
+| Pistol | **3** | Ranged | A burst at close range; not reliably lethal in one round |
+| Shotgun | **3** | Ranged | One shell clears a room; useless past 20 m |
+| Minigun | **3** | Ranged | 3,000 rounds a minute saturate everything in front of you |
+| Sniper Rifle | **4** | Ranged | One precise, instantly lethal shot at 1.8 km |
+| Dynamite | **5** | Explosive | A packed case levels a town |
+| Nuke | **5** | Explosive | One bomb erases a town and leaves a crater |
+| Plasma Gun | **5** | Energy | A held beam that cuts through armour, cover and load-bearing columns |
+| Nuclear Missile | **6** | Explosive | A one-megaton warhead takes the city and everything around it |
+| Mega Hydro Bomb | **8** | Explosive | Detonated underwater, it washes a coastline off the map |
+| Omnipotent Neutron Hyperbeam Blaster | **11** | Energy | Fires through every universe at once and unmakes all of them |
+
+## Reading a profile
+
+Each weapon has its own page with a **damage dial**, a plain-language description of what it does
+and how the rating was reached, a **spec block**, a **ladder** showing it against all ten ratings,
+and **design notes** on the one thing that makes it fun to use.
+
+## Features
+
+- Hash-routed profile pages (`#/weapon/nuke`) — shareable links, and browser back/forward work.
+- Live prefix search on weapon names — type the first few letters and only weapons that *start* with it are shown.
+- Filter chips by weapon kind (Energy, Explosive, Melee, Ranged).
+- Clickable damage-scale rungs jump straight to a weapon at that rating.
+- The damage scale strip on the armoury is clickable — each rung jumps to a weapon at that rating.
+- Press `/` anywhere to jump to the search box.
+- Responsive down to 320 px with no horizontal overflow.
