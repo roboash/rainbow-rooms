@@ -85,18 +85,24 @@ header.site nav a:hover{color:var(--ink);background:var(--panel);border-color:va
 header.site nav a.on{color:var(--ember-2);background:rgba(255,122,41,.1);border-color:rgba(255,122,41,.32)}
 
 /* ---------- hero ---------- */
-.hero{padding:58px 0 30px;border-bottom:1px solid var(--line)}
+.hero{padding:48px 0 34px;border-bottom:1px solid var(--line)}
 .eyebrow{
   font-family:var(--radio);font-size:11.5px;letter-spacing:.24em;text-transform:uppercase;
-  color:var(--ember);margin:0 0 14px;
+  color:var(--ember);margin:0 0 16px;
 }
-.hero h1{
-  margin:0 0 16px;font-size:clamp(34px,6vw,58px);line-height:1.03;
-  letter-spacing:-.028em;font-weight:800;
+/* The rating explainer is the first thing on the page, so it is set as
+   readable body copy rather than a heading. */
+.hero .hero-note{
+  max-width:80ch;margin:0;color:var(--ink-dim);
+  font-size:clamp(16px,1.5vw,19px);line-height:1.68;
 }
-.hero h1 em{font-style:normal;color:var(--ember);}
-.hero p.lede{max-width:64ch;color:var(--ink-dim);font-size:17px;margin:0 0 26px}
-.hero p.lede b{color:var(--ink)}
+.hero .hero-note b{color:var(--ink)}
+/* Keeps a real heading on the page for screen readers and search engines
+   without showing a title above the rating explainer. */
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;
+}
 
 /* ---------- damage scale strip ---------- */
 .scale{border-bottom:1px solid var(--line);background:rgba(17,20,28,.55)}
@@ -121,10 +127,6 @@ header.site nav a.on{color:var(--ember-2);background:rgba(255,122,41,.1);border-
 .rung .n{font-family:var(--radio);font-size:16px;font-weight:700;display:block;line-height:1.2}
 .rung .bar{height:4px;border-radius:3px;margin:7px 0 8px;background:currentColor;opacity:.85}
 .rung .t{font-size:10.5px;line-height:1.3;color:var(--ink-faint);display:block;overflow-wrap:anywhere}
-.scale-note{
-  margin:18px 0 0;font-size:13.5px;color:var(--ink-faint);max-width:78ch;
-}
-.scale-note b{color:var(--ink-dim)}
 
 /* ---------- controls ---------- */
 .controls{
@@ -327,7 +329,7 @@ footer.site .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:
 <footer class="site">
   <div class="wrap">
     <span>Weapon Forge — weapon ideas for games. Every rating is <b>one hit, at the weapon's strongest</b>.</span>
-    <span id="footScale">Damage scale 0–11 · 21 weapons forged</span>
+    <span id="footScale">Damage scale 0–11 · 19 weapons forged</span>
   </div>
 </footer>
 
@@ -515,7 +517,7 @@ const WEAPONS = [
 },
 {
   id:"taser", name:"Taser", icon:"⚡", dmg:2,
-  kind:"Energy", klass:"Less-Lethal",
+  kind:"Ranged", klass:"Less-Lethal",
   tagline:"It does not kill you. It just takes your body away for thirty seconds.",
   stats:{ "Type":"Conducted energy weapon", "Delivery":"Wired dart, 10.6 m", "Voltage":"50,000 V", "Effective Range":"10 m", "Cooldown":"1 cartridge, then reload" },
   desc:[
@@ -627,7 +629,7 @@ const WEAPONS = [
 },
 {
   id:"omnipotent-neutron-hyperbeam-blaster", name:"Omnipotent Neutron Hyperbeam Blaster", icon:"✴️", dmg:11,
-  kind:"Energy", klass:"Omnipotent",
+  kind:"Ranged", klass:"Omnipotent",
   tagline:"A beam that fires through every universe at once, and hits all of them.",
   stats:{ "Type":"Omnipotent neutron hyperbeam projector", "Delivery":"Sustained beam, fires across all realities", "Output":"Unbounded — the concept of a limit does not apply", "Effective Range":"Every multiverse, simultaneously", "Cooldown":"None. It does not need one" },
   desc:[
@@ -645,13 +647,14 @@ const WEAPONS = [
 },
 {
   id:"fart-gun", name:"Fart Gun", icon:"💨", dmg:0,
-  kind:"Energy", klass:"Chemical",
+  kind:"Explosive", klass:"Chemical",
   tagline:"It does no damage at all. It does something much worse.",
   stats:{ "Type":"Compressed gas projector", "Delivery":"Short-range aerosol cloud", "Damage":"None — by design", "Effective Range":"6 m cone", "Cooldown":"1.5s between blasts" },
   desc:[
     "The fart gun is the only weapon in this catalogue that is rated at <strong>zero</strong>, and it earns that rating honestly: it cannot hurt anyone, break anything, or leave a mark of any kind. It fires a compressed cloud of weaponised stench that smells precisely as bad as the name promises, and that is the entire payload.",
     "What it does instead is <strong>everything that is not damage</strong>. A direct hit makes a person gag, recoil, and lose their train of thought; a well-placed cloud clears a room, empties a corridor, or forces an enemy to break cover and find air. Guards abandon posts. Squadmates break formation. Anyone with a sensitive nose is functionally disabled for as long as the cloud hangs there, and it hangs there for a while.",
-    "It is, genuinely, the most <strong>tactically interesting</strong> weapon here, because it is the only one where the answer is never 'kill it'. It is crowd control, area denial, distraction and comedy in a single canister — and in a game with a stealth system, being able to move an enemy without being detected is worth more than any amount of damage."
+    "It is, genuinely, the most <strong>tactically interesting</strong> weapon here, because it is the only one where the answer is never 'kill it'. It is crowd control, area denial, distraction and comedy in a single canister — and in a game with a stealth system, being able to move an enemy without being detected is worth more than any amount of damage.",
+    "It is filed under <strong>Explosive</strong>, which is technically a joke and technically correct. Nothing about it detonates, but a fart gun is undeniably a device that releases a pressurised cloud of gas with a loud noise and a devastating effect on everyone in the room — which is also a fair description of every other weapon in this section. The classification committee has stopped taking questions."
   ],
   notes:[
     "<b>Zero damage, real utility.</b> It moves people; it never kills them.",
@@ -675,38 +678,6 @@ const WEAPONS = [
     "<b>Charge loudly.</b> Forty seconds of rising whine is the whole encounter.",
     "<b>One shot changes the level.</b> The crater should persist for the rest of the game.",
     "<b>Ammunition as plot.</b> A gram is a campaign objective, not a pickup."
-  ]
-},
-{
-  id:"tectonic-driver", name:"Tectonic Driver", icon:"🌍", dmg:9,
-  kind:"Exotic", klass:"Planetary",
-  tagline:"It does not destroy the world. It just reminds the world it is molten inside.",
-  stats:{ "Type":"Seismic resonance driver", "Delivery":"Emplaced, drills to the mantle", "Effect":"Induced planetary seismic event", "Blast Radius":"Global", "Cooldown":"One emplacement, irreversible" },
-  desc:[
-    "The tectonic driver is not an explosive. It is a <strong>hammer for the planet</strong>. Driven into the crust and fired, it sends a resonance pulse down through the rock that arrives at the mantle in phase with the plates above it, and the plates do what plates do when they are encouraged: they move, all at once, everywhere.",
-    "The result is not a blast but a <strong>planet-wide earthquake</strong>. Every fault line on Earth slips simultaneously. Coastal cities vanish under a wall of water that crosses the ocean in hours, inland cities fall into ground that liquefies beneath them, and the volcanoes that were dormant join in because the pressure holding them shut has just been removed. The ash goes into the stratosphere and stays there; sunlight drops, crops fail, and the survivors are not rebuilding a civilisation so much as <em>inventorying a ruin</em>. That is the 9: <strong>the world</strong> — not shattered, not gone, but unmistakably ended as a place anyone can live.",
-    "It is at 9 rather than 10 because the planet itself survives. The rock is still here. There is simply nobody left on it to care."
-  ],
-  notes:[
-    "<b>The countdown is the game.</b> Once it is planted, the player is racing it.",
-    "<b>Show it from orbit.</b> The scale of the effect is the horror, not the gore.",
-    "<b>No undoing it.</b> There is no disarm, no fix, no second act."
-  ]
-},
-{
-  id:"galaxy-eater", name:"Galaxy Eater", icon:"🌌", dmg:10,
-  kind:"Exotic", klass:"Cosmic",
-  tagline:"A hunger with a gravity well. Galaxies go in, nothing comes out.",
-  stats:{ "Type":"Self-sustaining cosmic anomaly", "Delivery":"Deployed, then it feeds itself", "Mass":"Growing — one galaxy per cycle", "Blast Radius":"Intergalactic", "Cooldown":"None. It does not stop" },
-  desc:[
-    "The galaxy eater is not fired. It is <strong>released</strong>, and then it is a problem for the universe. It is a self-sustaining region of collapsed space that has been engineered — if that is the word — to do one thing: consume. It draws in matter the way a drain draws water, and crucially it <strong>grows with every meal</strong>. Stars, nebulae, black holes, entire solar systems: all of it goes in, and all of it makes the thing larger and hungrier than it was.",
-    "There is no defeating it, because there is nothing to defeat — it is a region of space behaving according to rules that happen to be fatal. Fed a single galaxy it becomes large enough to reach the next one, and the next, swallowing them one at a time until the sky is <strong>empty of everything but it</strong>. Every star that ever had a planet, and every planet that ever had anything on it, ends up in the same place, and the place is not a place. That is the 10: <strong>entire galaxies</strong>, all of them, and the sky goes dark because there is nothing left shining in it.",
-    "It sits below the 11 because it still has to <em>travel</em>. It takes galaxies one at a time, in order, and it needs time to cross the dark between them. That is the only mercy it offers: the universe gets to watch it coming."
-  ],
-  notes:[
-    "<b>It is a clock, not a gun.</b> The player's job is to stop it being deployed.",
-    "<b>Show the sky emptying.</b> One star at a time is far worse than a flash.",
-    "<b>Cannot be fought.</b> Only prevented — and only before it is switched on."
   ]
 },
 ];
@@ -755,10 +726,14 @@ function renderHome(){
   <section class="hero">
     <div class="wrap">
       <p class="eyebrow">Weapon ideas for games</p>
-      <h1>Twenty-one weapons.<br>Every one rated on <em>what one hit can do.</em></h1>
-      <p class="lede">Weapon Forge is a catalogue of weapons built for games — from a sledgehammer that
-      breaks a door to a nuke that removes the map. Each one has a full
-      profile: <b>what it does</b>, how it plays, and where it lands on the damage scale.</p>
+      <h1 class="sr-only">Weapon Forge — weapon ideas for games, rated 0 to ${MAX_DMG}</h1>
+      <p class="hero-note">
+        <b>How to read a rating:</b> every number is <b>one hit, at the strongest the weapon can be</b>.
+        Not a magazine, not a combo, not a sustained barrage — the single best possible strike.
+        <b>0</b> is no damage at all. <b>1</b> is almost harmless. <b>5</b> is destroying a town. <b>9</b> is the world. <b>10</b> is entire galaxies. <b>11</b> is entire multiverses.
+        Ratings describe <b>scale</b>, not quality: a sniper rifle at 4 is not worse than dynamite at 5,
+        it is simply a smaller event.
+      </p>
     </div>
   </section>
 
@@ -766,13 +741,6 @@ function renderHome(){
     <div class="scale-inner">
       <h2>The damage scale · ${MIN_DMG} to ${MAX_DMG}</h2>
       <div class="rungs" id="rungs"></div>
-      <p class="scale-note">
-        <b>How to read a rating:</b> every number is <b>one hit, at the strongest the weapon can be</b>.
-        Not a magazine, not a combo, not a sustained barrage — the single best possible strike.
-        <b>0</b> is no damage at all. <b>1</b> is almost harmless. <b>5</b> is destroying a town. <b>9</b> is the world. <b>10</b> is entire galaxies. <b>11</b> is entire multiverses.
-        Ratings describe <b>scale</b>, not quality: a sniper rifle at 4 is not worse than dynamite at 5,
-        it is simply a smaller event.
-      </p>
     </div>
   </section>
 

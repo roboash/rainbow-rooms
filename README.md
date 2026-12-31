@@ -367,7 +367,7 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 
 # Weapon Forge
 
-A catalogue of weapon ideas for games. Twenty-one weapons, each with its own profile explaining
+A catalogue of weapon ideas for games. Nineteen weapons, each with its own profile explaining
 **what it does** and where it lands on a **damage scale from 0 to 11**.
 
 Open `weapon-forge.html`, or serve the folder and visit `http://localhost:8000/weapon-forge.html`.
@@ -398,12 +398,12 @@ sustained barrage. It measures the **size of the event**, not how good the weapo
 
 | Weapon | DMG | Kind | What one hit does |
 | --- | --- | --- | --- |
-| Fart Gun | **0** | Energy | No damage — clears a room and moves people instead |
+| Fart Gun | **0** | Explosive | No damage — clears a room and moves people instead |
 | Stick | **1** | Melee | Bruises and dazes; almost harmless |
 | Slingshot | **1** | Ranged | A hard sting; breaks windows, not people |
 | Brass Knuckles | **2** | Melee | Turns a punch into a broken jaw |
 | Golf Club | **2** | Melee | Long reach, a heavy head, and a shaft that snaps |
-| Taser | **2** | Energy | Drops one person for thirty seconds, unharmed |
+| Taser | **2** | Ranged | Drops one person for thirty seconds, unharmed |
 | Sledgehammer | **3** | Melee | Breaks bone, glass and doors; a few minutes takes down a wall |
 | Sword | **3** | Melee | One clean cut ends a single unarmoured target |
 | Pistol | **3** | Ranged | A burst at close range; not reliably lethal in one round |
@@ -416,9 +416,7 @@ sustained barrage. It measures the **size of the event**, not how good the weapo
 | Nuclear Missile | **6** | Explosive | A one-megaton warhead takes the city and everything around it |
 | Antimatter Cannon | **7** | Energy | One gram cancels a region and redraws the map |
 | Mega Hydro Bomb | **8** | Explosive | Detonated underwater, it washes a coastline off the map |
-| Tectonic Driver | **9** | Exotic | Every fault line slips at once; the world ends |
-| Galaxy Eater | **10** | Exotic | A growing hunger that swallows galaxies one at a time |
-| Omnipotent Neutron Hyperbeam Blaster | **11** | Energy | Fires through every universe at once and unmakes all of them |
+| Omnipotent Neutron Hyperbeam Blaster | **11** | Ranged | Fires through every universe at once and unmakes all of them |
 
 ## Reading a profile
 
@@ -430,7 +428,7 @@ and **design notes** on the one thing that makes it fun to use.
 
 - Hash-routed profile pages (`#/weapon/nuke`) — shareable links, and browser back/forward work.
 - Live prefix search on weapon names — type the first few letters and only weapons that *start* with it are shown.
-- Filter chips by weapon kind (Energy, Exotic, Explosive, Melee, Ranged).
+- Filter chips by weapon kind (Energy, Explosive, Melee, Ranged).
 - Clickable damage-scale rungs jump straight to a weapon at that rating.
 - The damage scale strip on the armoury is clickable — each rung jumps to a weapon at that rating.
 - Press `/` anywhere to jump to the search box.
