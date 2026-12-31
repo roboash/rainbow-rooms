@@ -338,6 +338,7 @@ footer.site .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:
    All ratings are ONE HIT, at the strongest the weapon can be.
    ============================================================ */
 const TIERS = [
+  {n:0,  name:"Effect-Only",  tier:"No damage",        color:"#6b7280", blurb:"Hurts nothing. Does something else entirely."},
   {n:1,  name:"Harmless",     tier:"Barely a scratch", color:"#7d8798", blurb:"A bruise, a sting, a bad afternoon."},
   {n:2,  name:"Light",        tier:"One person hurt",  color:"#8fa06a", blurb:"One person is having a very bad day."},
   {n:3,  name:"Lethal",       tier:"One person dead",  color:"#b3a95c", blurb:"Reliably kills a single unarmoured target."},
@@ -350,8 +351,14 @@ const TIERS = [
   {n:10, name:"Galactic",     tier:"Entire galaxies",  color:"#c31ad6", blurb:"Not one galaxy — all of them. The sky goes dark."},
   {n:11, name:"Multiversal",  tier:"Entire multiverses", color:"#7b2ff7", blurb:"Every universe at once. There is nothing outside it to survive."}
 ];
-const MAX_DMG = TIERS.length;
-const tierOf = n => TIERS[Math.max(0, Math.min(MAX_DMG - 1, Math.round(n) - 1))];
+const MIN_DMG = TIERS[0].n;                       // 0 — effect-only
+const MAX_DMG = TIERS[TIERS.length - 1].n;        // 11 — entire multiverses
+// Look the tier up by its rating, not by array position, so the scale can
+// start at 0 and still stay in sync with the data.
+const tierOf = n => {
+  const t = Math.round(n);
+  return TIERS.find(x => x.n === t) || TIERS[0];
+};
 
 /* ============================================================
    WEAPON ROSTER
@@ -635,6 +642,24 @@ const WEAPONS = [
     "<b>Then cut to black.</b> No aftermath, no rubble, no survivors — nothing to show."
   ]
 },
+{
+  id:"fart-gun", name:"Fart Gun", icon:"💨", dmg:0,
+  kind:"Energy", klass:"Chemical",
+  tagline:"It does no damage at all. It does something much worse.",
+  stats:{ "Type":"Compressed gas projector", "Delivery":"Short-range aerosol cloud", "Damage":"None — by design", "Effective Range":"6 m cone", "Cooldown":"1.5s between blasts" },
+  desc:[
+    "The fart gun is the only weapon in this catalogue that is rated at <strong>zero</strong>, and it earns that rating honestly: it cannot hurt anyone, break anything, or leave a mark of any kind. It fires a compressed cloud of weaponised stench that smells precisely as bad as the name promises, and that is the entire payload.",
+    "What it does instead is <strong>everything that is not damage</strong>. A direct hit makes a person gag, recoil, and lose their train of thought; a well-placed cloud clears a room, empties a corridor, or forces an enemy to break cover and find air. Guards abandon posts. Squadmates break formation. Anyone with a sensitive nose is functionally disabled for as long as the cloud hangs there, and it hangs there for a while.",
+    "It is, genuinely, the most <strong>tactically interesting</strong> weapon here, because it is the only one where the answer is never 'kill it'. It is crowd control, area denial, distraction and comedy in a single canister — and in a game with a stealth system, being able to move an enemy without being detected is worth more than any amount of damage."
+  ],
+  notes:[
+    "<b>Zero damage, real utility.</b> It moves people; it never kills them.",
+    "<b>Area denial.</b> A cloud nobody wants to walk through is a wall.",
+    "<b>Break stealth safely.</b> Noise and smell without a body to find.",
+    "<b>Comedy is a mechanic.</b> Gag animations and reactions are the reward.",
+    "<b>It should fail on robots.</b> No nose, no problem — that's the counter."
+  ]
+},
 ];
 
 /* ============================================================
@@ -647,7 +672,7 @@ function dmgRow(w){
   const t = tierOf(w.dmg);
   return `<div class="dmg-row" style="--tier:${t.color}">
     <span class="dmg-num">DMG ${w.dmg}</span>
-    <span class="dmg-track"><span class="dmg-fill" style="width:${(w.dmg/MAX_DMG)*100}%"></span></span>
+    <span class="dmg-track"><span class="dmg-fill" style="width:${((w.dmg - MIN_DMG)/(MAX_DMG - MIN_DMG))*100}%"></span></span>
     <span class="dmg-tier">${t.tier}</span>
   </div>`;
 }
@@ -684,12 +709,12 @@ function renderHome(){
 
   <section class="scale">
     <div class="scale-inner">
-      <h2>The damage scale · 1 to ${MAX_DMG}</h2>
+      <h2>The damage scale · ${MIN_DMG} to ${MAX_DMG}</h2>
       <div class="rungs" id="rungs" style="--rungs:${MAX_DMG}"></div>
       <p class="scale-note">
         <b>How to read a rating:</b> every number is <b>one hit, at the strongest the weapon can be</b>.
         Not a magazine, not a combo, not a sustained barrage — the single best possible strike.
-        <b>1</b> is almost harmless. <b>5</b> is destroying a town. <b>9</b> is the world. <b>10</b> is entire galaxies. <b>11</b> is entire multiverses.
+        <b>0</b> is no damage at all. <b>1</b> is almost harmless. <b>5</b> is destroying a town. <b>9</b> is the world. <b>10</b> is entire galaxies. <b>11</b> is entire multiverses.
         Ratings describe <b>scale</b>, not quality: a sniper rifle at 4 is not worse than dynamite at 5,
         it is simply a smaller event.
       </p>
@@ -820,7 +845,7 @@ function renderWeapon(id){
         <div class="sec">
           <h2>Rating check</h2>
           <p style="font-size:14px;color:var(--ink-faint);margin:0">
-            <strong style="color:var(--ink-dim)">${w.name}</strong> is rated <strong style="color:${t.color}">${w.dmg}/10</strong>
+            <strong style="color:var(--ink-dim)">${w.name}</strong> is rated <strong style="color:${t.color}">${w.dmg}/${MAX_DMG}</strong>
             — ${t.blurb.toLowerCase()} Measured as a single hit at the weapon's strongest possible configuration.
           </p>
         </div>
@@ -841,7 +866,7 @@ function renderScale(){
     <div class="p-title" style="margin-bottom:10px">
       <h1>The Damage Scale</h1>
       <p style="color:var(--ink-dim);max-width:70ch;margin:8px 0 0;font-size:16.5px">
-        Every weapon in the Forge is rated from <b>1</b> to <b>10</b>. The rating is always
+        Every weapon in the Forge is rated from <b>0</b> to <b>11</b>. The rating is always
         <b>one hit, at the strongest the weapon can be</b> — never a magazine, a combo, or a
         sustained bombardment. It describes the <b>size of the event</b>, not how good the weapon is.
       </p>
@@ -861,8 +886,13 @@ function renderScale(){
     </div>
     <div class="sec" style="margin-top:32px">
       <h2>Anchor points</h2>
-      <p><strong>1 — almost harmless.</strong> The floor of the scale. A thrown rock, a training round, a
-      stun that stings more than it stops. It is on the scale so that everything above it has somewhere to start.</p>
+      <p><strong>0 — no damage.</strong> The floor of the scale, and the only rating that measures
+      nothing at all. A weapon at 0 cannot hurt a person, break an object, or leave a mark — it affects
+      the world some other way entirely: gagging, blinding, distracting, revealing, or moving things
+      around. It is on the scale so that damage has a genuine zero to be measured against.</p>
+      <p><strong>1 — almost harmless.</strong> The lowest rating that actually hurts. A thrown rock, a
+      training round, a stun that stings more than it stops. It is on the scale so that everything
+      above it has somewhere to start.</p>
       <p><strong>5 — destroying a town.</strong> The middle of the scale and the reference point for
       everything else. A single strike that removes a town: its buildings, its centre, the reason people
       lived there. Anything at 5 or above is measured against that sentence.</p>
@@ -950,7 +980,7 @@ function route(){
 }
 window.addEventListener("hashchange", route);
 document.getElementById("footScale").textContent =
-  `Damage scale 1–${MAX_DMG} · ${WEAPONS.length} weapons forged`;
+  `Damage scale ${MIN_DMG}–${MAX_DMG} · ${WEAPONS.length} weapons forged`;
 route();
 document.addEventListener("keydown", e=>{
   if(e.key==="/" && !/input|textarea/i.test(document.activeElement.tagName)){

@@ -367,8 +367,8 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 
 # Weapon Forge
 
-A catalogue of weapon ideas for games. Seventeen weapons, each with its own profile explaining
-**what it does** and where it lands on a **damage scale from 1 to 11**.
+A catalogue of weapon ideas for games. Eighteen weapons, each with its own profile explaining
+**what it does** and where it lands on a **damage scale from 0 to 11**.
 
 Open `weapon-forge.html`, or serve the folder and visit `http://localhost:8000/weapon-forge.html`.
 
@@ -381,6 +381,7 @@ sustained barrage. It measures the **size of the event**, not how good the weapo
 
 | Rating | Tier | One hit, at maximum power |
 | --- | --- | --- |
+| **0** | No damage | Effect-only — hurts nothing, does something else entirely |
 | **1** | Barely a scratch | Almost harmless — a bruise, a sting |
 | **2** | One person hurt | One person is having a very bad day |
 | **3** | One person dead | Reliably kills a single unarmoured target |
@@ -397,6 +398,7 @@ sustained barrage. It measures the **size of the event**, not how good the weapo
 
 | Weapon | DMG | Kind | What one hit does |
 | --- | --- | --- | --- |
+| Fart Gun | **0** | Energy | No damage — clears a room and moves people instead |
 | Stick | **1** | Melee | Bruises and dazes; almost harmless |
 | Slingshot | **1** | Ranged | A hard sting; breaks windows, not people |
 | Brass Knuckles | **2** | Melee | Turns a punch into a broken jaw |
