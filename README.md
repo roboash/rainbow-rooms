@@ -365,9 +365,9 @@ The in-room HUD (room number, room name, progress ticks, timer and death count) 
 
 ---
 
-# Weapon Forge
+# Weapon Vault
 
-A catalogue of weapon ideas for games. Nineteen weapons, each with its own profile explaining
+A catalogue of weapon ideas for games. Twenty-one weapons, each with its own profile explaining
 **what it does** and where it lands on a **damage scale from 0 to 11**.
 
 Open `weapon-forge.html`, or serve the folder and visit `http://localhost:8000/weapon-forge.html`.
@@ -411,11 +411,13 @@ sustained barrage. It measures the **size of the event**, not how good the weapo
 | Minigun | **3** | Ranged | 3,000 rounds a minute saturate everything in front of you |
 | Sniper Rifle | **4** | Ranged | One precise, instantly lethal shot at 1.8 km |
 | Dynamite | **5** | Explosive | A packed case levels a town |
-| Nuke | **5** | Explosive | One bomb erases a town and leaves a crater |
-| Plasma Gun | **5** | Energy | A held beam that cuts through armour, cover and load-bearing columns |
+| Nuke | **6** | Explosive | One bomb erases a city and leaves a crater |
+| Plasma Gun | **5** | Cosmic | A held beam that cuts through armour, cover and load-bearing columns |
 | Nuclear Missile | **6** | Explosive | A one-megaton warhead takes the city and everything around it |
 | Antimatter Cannon | **7** | Energy | One gram cancels a region and redraws the map |
 | Mega Hydro Bomb | **8** | Explosive | Detonated underwater, it washes a coastline off the map |
+| Ouroboros | **9** | Cosmic | Eats its own tail and unmakes the world along its whole history |
+| Neutron Star | **9** | Energy | A dead sun's gravity pulls the world inward and strips it bare |
 | Omnipotent Neutron Hyperbeam Blaster | **11** | Ranged | Fires through every universe at once and unmakes all of them |
 
 ## Reading a profile
@@ -428,7 +430,7 @@ and **design notes** on the one thing that makes it fun to use.
 
 - Hash-routed profile pages (`#/weapon/nuke`) — shareable links, and browser back/forward work.
 - Live prefix search on weapon names — type the first few letters and only weapons that *start* with it are shown.
-- Filter chips by weapon kind (Energy, Explosive, Melee, Ranged).
+- Filter chips by weapon kind (Cosmic, Energy, Explosive, Melee, Ranged).
 - Clickable damage-scale rungs jump straight to a weapon at that rating.
 - The damage scale strip on the armoury is clickable — each rung jumps to a weapon at that rating.
 - Press `/` anywhere to jump to the search box.

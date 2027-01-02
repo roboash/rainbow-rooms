@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Weapon Forge — Weapon Ideas for Games</title>
+<title>Weapon Vault — Weapon Ideas for Games</title>
 <meta name="description" content="A forge of weapon ideas for games. Every weapon has a profile: what it does, and its damage on a 1-11 scale measured in one hit at maximum power.">
 <style>
 /* ============================================================
@@ -316,7 +316,7 @@ footer.site .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:
           <path d="M3 20h18"/><path d="M6.5 20 9 9h6l2.5 11"/><path d="M8 13h8"/>
         </svg>
       </span>
-      <span class="name">Weapon<b>Forge</b></span>
+      <span class="name">Weapon<b>Vault</b></span>
     </button>
     <nav id="nav">
       <a href="#/" data-nav="home">Armoury</a>
@@ -328,8 +328,8 @@ footer.site .wrap{display:flex;gap:16px;justify-content:space-between;flex-wrap:
 
 <footer class="site">
   <div class="wrap">
-    <span>Weapon Forge — weapon ideas for games. Every rating is <b>one hit, at the weapon's strongest</b>.</span>
-    <span id="footScale">Damage scale 0–11 · 19 weapons forged</span>
+    <span>Weapon Vault — weapon ideas for games. Every rating is <b>one hit, at the weapon's strongest</b>.</span>
+    <span id="footScale">Damage scale 0–11 · 21 weapons forged</span>
   </div>
 </footer>
 
@@ -368,14 +368,14 @@ const tierOf = n => {
    ============================================================ */
 const WEAPONS = [
 {
-  id:"nuke", name:"Nuke", icon:"☢️", dmg:5,
+  id:"nuke", name:"Nuke", icon:"☢️", dmg:6,
   kind:"Explosive", klass:"Nuclear",
-  tagline:"One bomb, one town, and nothing standing where it used to be.",
+  tagline:"One bomb, one city, and nothing standing where it used to be.",
   stats:{ "Type":"Fission / thermonuclear", "Delivery":"ICBM, bomber, or hand-thrown by someone having a day", "Yield":"Unbounded", "Blast Radius":"Global", "Cooldown":"One use, then credits" },
   desc:[
     "A nuke is the end of the conversation. It is not a weapon you aim so much as a decision you make and then live inside the consequences of. On detonation it converts a chunk of matter into energy, and that energy does not stop at the edge of the building, the city, or the horizon — it keeps going until the atmosphere has finished arguing about it.",
-    "The <strong>direct</strong> effect is a fireball hot enough to unmake structures, an overpressure wave that flattens everything standing for kilometres, and a thermal pulse that sets the sky on fire well beyond the blast line. Where it lands is simply <em>gone</em> — not damaged, not ruined, gone — and the town it was aimed at is a crater with a rim where the streets used to start. That is the 5: one bomb, one town, erased.",
-    "What keeps it at 5 rather than higher is that it <strong>stops</strong>. Terrible as it is, a nuke is a local event. The <strong>indirect</strong> effect is worse and travels further — fallout drifts, crops fail, the sun dims under dust — but the planet keeps its shape and the survivors inherit a world that is measurably worse than the one the bomb interrupted. It ends a place, not a world.",
+    "The <strong>direct</strong> effect is a fireball hot enough to unmake structures, an overpressure wave that flattens everything standing for kilometres, and a thermal pulse that sets the sky on fire well beyond the blast line. Where it lands is simply <em>gone</em> — not damaged, not ruined, gone — and the city it was aimed at is a crater with a rim where the streets used to start. Everything in the surrounding districts is flattened or burning. That is the 6: one bomb, one city, erased.",
+    "What keeps it at 6 rather than higher is that it <strong>stops</strong>. Terrible as it is, a nuke is a bounded event. The <strong>indirect</strong> effect is worse and travels much further — fallout drifts, crops fail across a continent, the sun dims under dust — but the planet keeps its shape and the survivors inherit a world that is measurably worse than the one the bomb interrupted. It ends a city and poisons a region. It does not end the world.",
     "In games, the nuke is best treated as a <strong>narrative event with a timer</strong>, not a gun. Give the player the launch key and thirty seconds of silence. Let them press it."
   ],
   notes:[
@@ -483,7 +483,7 @@ const WEAPONS = [
 },
 {
   id:"plasma-gun", name:"Plasma Gun", icon:"🔆", dmg:5,
-  kind:"Energy", klass:"Directed",
+  kind:"Cosmic", klass:"Directed",
   tagline:"Hold the trigger and it keeps cutting. Let go and the world comes back.",
   stats:{ "Type":"Directed plasma projector", "Delivery":"Sustained beam — hold to fire", "Temperature":"~20,000 °C", "Effective Range":"200 m", "Cooldown":"Vents when released" },
   desc:[
@@ -680,6 +680,40 @@ const WEAPONS = [
     "<b>Ammunition as plot.</b> A gram is a campaign objective, not a pickup."
   ]
 },
+{
+  id:"ouroboros", name:"Ouroboros", icon:"🐍", dmg:9,
+  kind:"Cosmic", klass:"Recursive",
+  tagline:"A weapon that eats itself, and takes the world with it on the way round.",
+  stats:{ "Type":"Self-consuming causal loop", "Delivery":"Emplaced, then self-sustaining", "Mechanism":"Retroactive cause", "Blast Radius":"The world — across all of its history", "Cooldown":"One loop. It cannot be fired twice" },
+  desc:[
+    "The Ouroboros is a serpent eating its own tail, and that image is the entire operating manual. It does not destroy the world going <em>forward</em>. It destroys the world by <strong>closing a loop in time</strong> — it makes the end of everything the cause of the beginning, so that the universe is not ended at a moment but is instead <em>unmade along its whole length at once</em>. There is no before the weapon and no after it, because the weapon has made both of those the same moment.",
+    "The effect is not an explosion and not a wave. It is a <strong>contradiction arriving everywhere simultaneously</strong>. Every point in the world's history is informed at once that it is also the last point, and matter does not survive being told that. Buildings do not fall, they <em>un-happen</em>. People do not die so much as become people who were never born, and the record of them goes with them — no graves, no memory, no gap where the memory should be. The world does not end. It is <strong>levelled in the most literal sense available</strong>: it is no longer a thing that occurred. That is the 9: <strong>the world</strong>, and nothing on it survives, including its past.",
+    "It stops at 9 rather than 10 because the loop is <strong>local to one world</strong>. The stars are untouched, the galaxy keeps turning, and the rest of the universe carries on without ever learning that one small planet has been deleted from every point in its own timeline. The Ouroboros is a closed circle. It has no reach beyond its own tail."
+  ],
+  notes:[
+    "<b>It is already happening.</b> The horror is that the loop has no start to prevent.",
+    "<b>Show it sideways.</b> Let the player watch history collapse out of order.",
+    "<b>No wreckage.</b> Nothing to find, nothing to bury, nothing to remember.",
+    "<b>The snake is the tell.</b> Let the icon be the only warning anyone gets."
+  ]
+},
+{
+  id:"neutron-star", name:"Neutron Star", icon:"⭐", dmg:9,
+  kind:"Energy", klass:"Stellar",
+  tagline:"A dead sun's worth of gravity, aimed. The world ends by falling inward.",
+  stats:{ "Type":"Captured stellar core, magnetically bottled", "Delivery":"Deployed, then released", "Mass":"~1.4 solar masses in 20 km", "Blast Radius":"Planetary — via gravity and radiation", "Cooldown":"One release, irreversible" },
+  desc:[
+    "A neutron star is what is left when a sun dies and collapses past every limit matter has. It packs <strong>one and a half suns into a sphere twenty kilometres across</strong>, and the result is an object whose gravity is so extreme that its own atoms have been crushed into neutrons. The weapon does not build one. It <strong>captures one</strong>, bottles it in a magnetic cage that costs a civilisation to maintain, and drops it on a world.",
+    "The moment the cage fails, the planet stops being a planet and becomes <strong>a falling object</strong>. Everything on the surface is pulled toward a point at hundreds of thousands of kilometres per second — buildings, oceans, bedrock and atmosphere all peeling upward and inward in the same motion, compressed and shredded as they go. There is no impact to survive and no shelter to reach, because the shelter is also falling. The released radiation sterilises the hemisphere instantly, the crust cracks under tidal stress, and what is left behind is <strong>not a crater but an absence</strong> — a stripped core and a sky full of debris that will never fall back. That is the 9: <strong>the world</strong>, ended not by fire but by gravity.",
+    "It stops at 9 rather than 10 because a neutron star is still <strong>one object in one place</strong>. It devours the world it is dropped on and then simply sits there, a dead star in a dead orbit. The rest of the galaxy is untouched, and the stars that were already shining keep shining."
+  ],
+  notes:[
+    "<b>Gravity is the kill, not the blast.</b> Show things falling upward and inward.",
+    "<b>The cage is the weak point.</b> Give the player a chance to break the containment.",
+    "<b>It outlives the level.</b> The star stays in orbit afterwards, still lethal.",
+    "<b>Silence it.</b> No explosion sound — just a rising wind and then nothing."
+  ]
+},
 ];
 
 /* ============================================================
@@ -726,7 +760,7 @@ function renderHome(){
   <section class="hero">
     <div class="wrap">
       <p class="eyebrow">Weapon ideas for games</p>
-      <h1 class="sr-only">Weapon Forge — weapon ideas for games, rated 0 to ${MAX_DMG}</h1>
+      <h1 class="sr-only">Weapon Vault — weapon ideas for games, rated 0 to ${MAX_DMG}</h1>
       <p class="hero-note">
         <b>How to read a rating:</b> every number is <b>one hit, at the strongest the weapon can be</b>.
         Not a magazine, not a combo, not a sustained barrage — the single best possible strike.
@@ -936,7 +970,7 @@ function renderAbout(){
   app.innerHTML = `<div class="wrap profile">
     <a class="back" href="#/">← Back to the armoury</a>
     <div class="p-title">
-      <h1>About Weapon Forge</h1>
+      <h1>About Weapon Vault</h1>
       <p style="color:var(--ink-dim);max-width:70ch;margin:10px 0 0;font-size:16.5px">
         A catalogue of weapon ideas for games — the kind you sketch on a whiteboard at 2am and
         then have to make work in an engine.
@@ -998,8 +1032,8 @@ function route(){
   [...nav.querySelectorAll("a")].forEach(a=>a.classList.toggle("on", a.dataset.nav===key));
   const h1 = app.querySelector("h1");
   document.title = (key==="weapon"||key==="scale"||key==="about") && h1
-    ? h1.textContent.replace(/\s+/g," ").trim() + " — Weapon Forge"
-    : "Weapon Forge — Weapon Ideas for Games";
+    ? h1.textContent.replace(/\s+/g," ").trim() + " — Weapon Vault"
+    : "Weapon Vault — Weapon Ideas for Games";
 }
 window.addEventListener("hashchange", route);
 document.getElementById("footScale").textContent =
