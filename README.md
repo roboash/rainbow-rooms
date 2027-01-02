@@ -429,6 +429,7 @@ and **design notes** on the one thing that makes it fun to use.
 ## Features
 
 - Hash-routed profile pages (`#/weapon/nuke`) — shareable links, and browser back/forward work.
+- Every weapon has a hand-drawn **pixel-art icon** — a 16×16 grid rendered to inline SVG, so it stays crisp at any size with no image files.
 - Live prefix search on weapon names — type the first few letters and only weapons that *start* with it are shown.
 - Filter chips by weapon kind (Cosmic, Energy, Explosive, Melee, Ranged).
 - Clickable damage-scale rungs jump straight to a weapon at that rating.
